@@ -109,6 +109,12 @@ const LoginPage = () => {
 
         <GoogleAuthButton mode="login" disabled={loading} />
 
+        {/* Es una app de vino: la consulta sin cuenta pide lo mismo que el registro, ser mayor de edad. */}
+        <Link to="/invitado" className="auth-invitado">
+          Entrar como invitado
+          <span>Solo consulta · mayores de 18</span>
+        </Link>
+
         <div className="auth-footer">
           <div className="auth-footer__row">
             <span>¿No tenés cuenta?</span>

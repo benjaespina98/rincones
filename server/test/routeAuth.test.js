@@ -23,6 +23,8 @@ const path = require("node:path");
  * revisó, no para todos los que se llamen igual.
  */
 const PUBLICAS = new Set([
+  // La consulta de un invitado: sólo el catálogo curado, con límite propio (ver catalog.routes.js).
+  "catalog.routes.js: get /public/search",
   "auth.routes.js: post /login",
   "auth.routes.js: post /register",
   // Es otra forma de entrar (o crear cuenta): no hay sesión previa, la

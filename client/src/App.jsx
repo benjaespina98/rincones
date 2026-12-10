@@ -20,6 +20,7 @@ import "./styles/shared/WineDetailPage.css";
 // Páginas cargadas de forma diferida para achicar el bundle inicial.
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const GuestPage = lazy(() => import("./pages/GuestPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const PrivacidadPage = lazy(() => import("./pages/PrivacidadPage"));
@@ -136,6 +137,8 @@ function App() {
         {/* Public Routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        {/* Consulta sin cuenta: no usa ninguna ruta protegida. */}
+        <Route path="/invitado" element={<GuestPage />} />
         <Route path="/admin" element={<AdminLoginPage />} />
         {/* Panel de admin: rutas de verdad bajo /admin/panel, cada sección con
             su propia URL (deep-link, botón atrás) en vez de pestañas armadas

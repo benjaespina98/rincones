@@ -20,6 +20,12 @@ export const searchWines = async (query) => {
   return Array.isArray(data?.data) ? data.data : [];
 };
 
+/** La consulta de un invitado (sin sesión): sólo el catálogo curado. Lanza si falla. */
+export const searchWinesGuest = async (q) => {
+  const { data } = await api.get("/catalog/public/search", { params: { q } });
+  return Array.isArray(data?.data) ? data.data : [];
+};
+
 /**
  * Vinos destacados para la home Descubrí (catálogo curado, sin gastar cuota IA).
  *
