@@ -1,9 +1,26 @@
 const { Router } = require("express");
+const rateLimit = require("express-rate-limit");
+const { almacenCompartido } = require("../middleware/almacenRateLimit");
 const { authenticate, requireCuentaCompleta } = require("../middleware/auth.middleware");
 const { aiLimiter, aiDailyLimiter } = require("../middleware/aiLimiter");
 const catalogController = require("../controllers/catalog.controller");
 
 const router = Router();
+
+/**
+ * La única ruta del catálogo sin sesión: la consulta de un invitado. Sólo lee el catálogo curado (datos fijos en
+ * memoria): ni IA, ni base de datos, ni nada cargado por usuarios. El límite por IP, compartido entre instancias, frena el
+ * abuso; no impide que alguien paciente copie el catálogo, que es sólo identidad de vinos.
+ */
+const invitadoLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 60,
+  store: almacenCompartido("invitado"),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Hiciste muchas búsquedas seguidas. Esperá unos minutos." },
+});
+router.get("/public/search", invitadoLimiter, catalogController.publicSearch);
 
 // GET /api/catalog/search?q=... - vinos conocidos, catálogo argentino primero.
 router.get("/search", authenticate, requireCuentaCompleta, aiLimiter, aiDailyLimiter, catalogController.search);

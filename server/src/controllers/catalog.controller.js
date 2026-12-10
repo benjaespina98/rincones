@@ -1,4 +1,17 @@
 const catalogService = require("../services/catalog.service");
+
+const TOPE_INVITADO = 20;
+
+/** GET /api/catalog/public/search?q= (sin sesión). Campos elegidos a mano: nada más que identidad del vino. */
+const publicSearch = (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
+  if (q.length < 2) return res.status(200).json({ data: [] });
+  const data = catalogService
+    .searchCatalog(q)
+    .slice(0, TOPE_INVITADO)
+    .map(({ name, winery, varietal, region, type }) => ({ name, winery, varietal, region, type }));
+  return res.status(200).json({ data });
+};
 const wineReviews = require("../services/wineReviews.service");
 const recommendations = require("../services/recommendations.service");
 const Wine = require("../models/wine.model");
@@ -616,6 +629,7 @@ const removeReview = async (req, res, next) => {
 };
 
 module.exports = {
+  publicSearch,
   search,
   describe,
   recipe,

@@ -77,6 +77,7 @@ test("las rutas del producto exigen la cuenta completa", () => {
     assert.ok(lista.length > 0, `${archivo}: no se encontró ninguna ruta`);
     for (const [, verbo, ruta, resto] of lista) {
       if (ruta === "/photo") continue; // dada de baja: sólo contesta 410
+      if (archivo === "catalog" && ruta === "/public/search") continue; // consulta de invitado: sólo el catálogo curado
       assert.match(resto, /\brequireCuentaCompleta\b/, `${archivo}: ${verbo} ${ruta}`);
     }
   }

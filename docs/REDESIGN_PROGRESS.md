@@ -585,3 +585,9 @@ Sigue sin verificar: iPhone real (la pulsación larga y el callout de iOS, que s
 foto, precio y ficha como cualquier otro; sólo la uva sin bodega cuenta como relleno. Al catálogo público sigue sin
 publicarse salvo que el curado lo conozca. Costo aceptado: dos botellas distintas de la misma bodega, uva y año con el
 nombre sin leer se suman en una.
+
+## Modo invitado (2026-12-10)
+
+- `/invitado`: consulta sin cuenta (buscar en el catálogo curado y concepto del día). Pantalla aparte a propósito: sin bodega,
+  historial ni IA. Único endpoint sin sesión del catálogo: `GET /api/catalog/public/search`, con límite por IP compartido.
+- Por confirmar en producción: que detrás del rewrite de Vercel `req.ip` sea la del visitante y no una común a todos.
