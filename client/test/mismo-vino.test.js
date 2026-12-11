@@ -22,3 +22,11 @@ describe("esElMismoVino", () => {
     expect(esElMismoVino(malbec, { ...malbec, winery: "Otra" })).toBe(false);
   });
 });
+
+describe("agregar algo que ya tiene cosecha", () => {
+  it("la conserva, y sin dato sigue vacía", async () => {
+    const { catalogWineToPayload } = await import("../src/utils/catalogWine");
+    expect(catalogWineToPayload({ name: "Alamos", vintage: 2019 }).vintage).toBe(2019);
+    expect(catalogWineToPayload({ name: "Alamos" }).vintage).toBe("");
+  });
+});

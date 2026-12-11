@@ -92,6 +92,7 @@ export default function GuestPage() {
 
       <footer className="guest__pie">
         <p>Con una cuenta guardás tu bodega, escaneás etiquetas y le preguntás al Sommelier.</p>
+        <p>Contenido para mayores de 18.</p>
         <Link to="/register" className="guest__crear">Crear cuenta</Link>
       </footer>
     </main>

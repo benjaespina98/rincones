@@ -92,6 +92,13 @@ const aplicarACache = (actualizar) => {
 export const reemplazarVinoEnBodega = (wine) =>
   aplicarACache((prev) => prev.map((w) => (w._id === wine?._id ? wine : w)));
 
+/**
+ * Devuelve a las listas montadas un vino que acaba de volver (el "Deshacer" de un borrado). Si todavía no hay caché
+ * no hace nada: la próxima carga lo trae.
+ */
+export const insertarVinoEnBodega = (wine) =>
+  Boolean(wine?._id) && aplicarACache((prev) => [wine, ...prev.filter((w) => w._id !== wine._id)]);
+
 export const useWineCollection = () => {
   const [wines, setWines] = useState(() => cacheDeBodega || []);
   // Sólo se anuncia carga si no hay nada que mostrar. Con caché, lo que sigue

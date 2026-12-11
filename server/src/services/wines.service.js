@@ -663,7 +663,10 @@ async function updateWine(userId, id, payload) {
     image,
   } = payload;
 
+  // La identidad del vino mira primero `line`: si era el mismo texto que el nombre, se corrige junto con él.
+  const lineaCalcada = line === undefined && name !== undefined && wine.line && wine.line === wine.name;
   if (name !== undefined) wine.name = String(name).trim();
+  if (lineaCalcada) wine.line = wine.name;
   if (winery !== undefined) wine.winery = String(winery).trim();
   if (line !== undefined) wine.line = String(line).trim();
   if (vintage !== undefined) wine.vintage = vintage ? parseInt(vintage) : null;

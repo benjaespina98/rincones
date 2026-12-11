@@ -27,8 +27,6 @@ import {
   opcionesDe,
   ordenarVinos,
   resultadosDe,
-  tiposRapidosDe,
-  chipsRapidosDe,
 } from "../utils/bodegaFiltros";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
 import { normalizarVista, pasaVista, VISTA_DESEOS, VISTA_SIN_STOCK } from "../utils/cellarViews";
@@ -58,7 +56,6 @@ import "./BodyPage.css";
 const TIPOS = ["red", "white", "rosé", "sparkling", "fortified"];
 
 /** Cómo se llama cada tipo en plural en los chips de filtro rápido. */
-const TIPOS_PLURAL = { red: "Tintos", white: "Blancos", rosé: "Rosados", sparkling: "Espumantes", fortified: "Fortificados" };
 
 /** El nombre de cada vista, para decir "en Favoritos no hay ninguno" y no
  *  un id técnico. Vive acá y no en el segmentado de más abajo porque este
@@ -174,8 +171,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
   const [vintageFilter, setVintageFilter] = useState(guardados.vintageFilter || "all");
   const [wineryFilter, setWineryFilter] = useState(guardados.wineryFilter || "all");
   const [puntajeMin, setPuntajeMin] = useState(["3", "4", "5"].includes(guardados.puntajeMin) ? guardados.puntajeMin : "all");
-  // Qué dimensión muestran las fichas rápidas de arriba (Tipo, Uva, Región o Bodega).
-  const [dimRapida, setDimRapida] = useState(["tipo", "uva", "region", "bodega"].includes(guardados.dimRapida) ? guardados.dimRapida : "tipo");
   /**
    * Selección múltiple.
    *
@@ -236,7 +231,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
           vintageFilter,
           wineryFilter,
           puntajeMin,
-          dimRapida,
         })
       );
     } catch {
@@ -252,7 +246,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
     vintageFilter,
     wineryFilter,
     puntajeMin,
-    dimRapida,
   ]);
   /**
    * La agrupación ya no es un control: agrupa sola por tipo cuando la lista deja
@@ -435,41 +428,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
   );
 
   const filteredWines = resultados.lista;
-
-  /**
-   * El filtro rápido por tipo: una fila de chips chicos (Todos · Tintos · Blancos…) con cuántos hay de
-   * cada uno EN ESTA VISTA. Con veinte botellas, abrir el panel de filtros para ver sólo los tintos
-   * es tedioso; acá es un toque. Usa el mismo filtro que el panel (`tipoFilter`), así que ficha
-   * de "Tipo" y chip siempre dicen lo mismo. No aparece si la vista sólo tiene un tipo.
-   */
-  const tiposRapidos = useMemo(
-    () => tiposRapidosDe(wines.filter(enLaVista), TIPOS),
-    [wines, enLaVista]
-  );
-
-  /**
-   * Las fichas rápidas por la dimensión elegida (Uva, Región o Bodega), con cuántos hay de cada una
-   * EN ESTA VISTA. Usan los mismos filtros que el panel, así que ficha y panel siempre dicen lo mismo.
-   */
-  const activoDeLaDimension = { uva: varietalFilter, region: regionFilter, bodega: wineryFilter }[dimRapida] || "all";
-  const chipsDeDimension = useMemo(
-    () => (dimRapida === "tipo" ? [] : chipsRapidosDe(wines.filter(enLaVista), dimRapida, { activo: activoDeLaDimension })),
-    [wines, enLaVista, dimRapida, activoDeLaDimension]
-  );
-  const dimensionesConDatos = useMemo(() => {
-    const vistos = wines.filter(enLaVista);
-    return [
-      tiposRapidos.length > 0 && "tipo",
-      chipsRapidosDe(vistos, "uva").length > 0 && "uva",
-      chipsRapidosDe(vistos, "region").length > 0 && "region",
-      chipsRapidosDe(vistos, "bodega").length > 0 && "bodega",
-    ].filter(Boolean);
-  }, [wines, enLaVista, tiposRapidos]);
-  const setActivoDeLaDimension = (valor) => {
-    if (dimRapida === "uva") setVarietalFilter(valor);
-    else if (dimRapida === "region") setRegionFilter(valor);
-    else if (dimRapida === "bodega") setWineryFilter(valor);
-  };
 
   /**
    * Agrupación: el eje con el que se corta la lista.
@@ -1295,77 +1253,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
           una tarjeta de números grandes que se llevaba media pantalla. Va DESPUÉS de las
           fichas de filtro a propósito: describe el resultado del segmentado y de los filtros,
           así que se lee como consecuencia de lo de arriba y no como un encabezado suelto. */}
-      {!loading && !error && dimensionesConDatos.length > 0 && (
-        <div className="bodega-facetas">
-          {/* Con qué se filtra: Tipo, Uva, Región o Bodega. Una sola fila de fichas que cambia con la
-              dimensión elegida, en vez de cuatro filas apiladas. */}
-          {dimensionesConDatos.length > 1 && (
-            <div className="bodega-dim" role="tablist" aria-label="Filtrar por">
-              {dimensionesConDatos.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  role="tab"
-                  aria-selected={dimRapida === d}
-                  className={`bodega-dim__tab ${dimRapida === d ? "is-active" : ""}`}
-                  onClick={() => setDimRapida(d)}
-                >
-                  {{ tipo: "Tipo", uva: "Uva", region: "Región", bodega: "Bodega" }[d]}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {(dimRapida === "tipo" || !dimensionesConDatos.includes(dimRapida)) && tiposRapidos.length > 0 ? (
-            <div className="bodega-tipos" role="group" aria-label="Filtrar por tipo de vino">
-              <button
-                type="button"
-                className={`bodega-tipos__chip ${tipoFilter === "all" ? "is-active" : ""}`}
-                aria-pressed={tipoFilter === "all"}
-                onClick={() => setTipoFilter("all")}
-              >
-                Todos
-              </button>
-              {tiposRapidos.map(({ id, n }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`bodega-tipos__chip ${tipoFilter === id ? "is-active" : ""}`}
-                  aria-pressed={tipoFilter === id}
-                  onClick={() => setTipoFilter(tipoFilter === id ? "all" : id)}
-                >
-                  {TIPOS_PLURAL[id]} <span className="bodega-tipos__n">{n}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            chipsDeDimension.length > 0 && (
-              <div className="bodega-tipos" role="group" aria-label={`Filtrar por ${dimRapida === "uva" ? "uva" : dimRapida === "region" ? "región" : "bodega"}`}>
-                <button
-                  type="button"
-                  className={`bodega-tipos__chip ${activoDeLaDimension === "all" ? "is-active" : ""}`}
-                  aria-pressed={activoDeLaDimension === "all"}
-                  onClick={() => setActivoDeLaDimension("all")}
-                >
-                  Todas
-                </button>
-                {chipsDeDimension.map(({ id, n }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`bodega-tipos__chip ${activoDeLaDimension === id ? "is-active" : ""}`}
-                    aria-pressed={activoDeLaDimension === id}
-                    onClick={() => setActivoDeLaDimension(activoDeLaDimension === id ? "all" : id)}
-                  >
-                    {id} <span className="bodega-tipos__n">{n}</span>
-                  </button>
-                ))}
-              </div>
-            )
-          )}
-        </div>
-      )}
-
       {!loading && !error && (
         <div className="bodega-seleccion-entrada">
           {modoSeleccion ? (

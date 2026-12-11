@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { distribucionPorUva } from "../utils/distribucionPorUva";
 import { resumenDeBodega, frasesDelResumen } from "../utils/bodegaResumen";
 import "./BodegaResumen.css";
 
@@ -32,33 +31,9 @@ export default function BodegaResumen({ wines = [], vista = "instock", className
   // hay que decir, y dos vacíos seguidos es uno de más.
   if (partes.length === 0) return null;
 
-  // Un segmento por uva (coloreado por su tipo), del tamaño de las botellas en «En stock» y de los vinos en el resto.
-  // Sólo en «En stock»: ahí sirve para elegir qué abrir. En «Ya tomados» el desglose por uva está en el perfil.
-  const tipos = vista === "instock" ? distribucionPorUva(wines, { porBotellas: true }) : [];
-
   return (
-    <div className="bres-wrap">
-      <p className={`bres ${className}`.trim()} aria-label="Resumen de lo que estás viendo">
-        {partes.join(" · ")}
-      </p>
-      {tipos.length > 1 && (
-        <>
-          <div className="bres__barra" aria-hidden="true">
-            {tipos.map((g) => (
-              <span key={g.uva} className="bres__seg" data-wine-type={g.tipo} style={{ flexGrow: g.n }} />
-            ))}
-          </div>
-          {/* La barra sola no dice qué es cada color: la leyenda nombra cada uva con su cantidad. */}
-          <ul className="bres__leyenda" aria-label="Por uva">
-            {tipos.map((g) => (
-              <li key={g.uva} className="bres__item" data-wine-type={g.tipo}>
-                <span className="bres__punto" aria-hidden="true" />
-                {g.uva} {g.n}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
+    <p className={`bres ${className}`.trim()} aria-label="Resumen de lo que estás viendo">
+      {partes.join(" · ")}
+    </p>
   );
 }

@@ -2118,7 +2118,7 @@
 .wine-row__qty.tiene-stepper {
   /* Reserva el ancho del stepper (queda debajo, invisible) para que el nombre no lo pise. */
   visibility: hidden;
-  min-width: 104px;
+  min-width: 84px;
 }
 
 /* Sin stock el stepper es sólo el "+": reserva menos. */
@@ -2154,8 +2154,8 @@
 /* Área de toque propia (vertical 44) y sin pisar a los vecinos: los botones de al lado ya no se estiran a lo ancho. */
 .wine-row__stepper-n {
   position: relative;
-  min-width: 32px;
-  height: 32px;
+  min-width: 24px;
+  height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -2171,8 +2171,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
@@ -2185,7 +2185,7 @@
 .wine-row__stepper-btn::after {
   content: "";
   position: absolute;
-  inset: -6px -6px;
+  inset: -8px -6px;
 }
 
 .wine-row__stepper-btn:active:not(:disabled) {
@@ -2338,19 +2338,14 @@
   }
 }
 
-/* En la lista (no en la grilla) el subtítulo y la bodega van en UN renglón cada uno, con puntos suspensivos:
-   la columna de texto es angosta (el stepper reserva 104 px) y partían en 3 y 2 renglones. */
+/* En la lista (no en la grilla): la uva y la cosecha van juntas y, si no entran al lado del tipo, bajan enteras de
+   renglón en vez de cortarse con puntos suspensivos. La bodega sigue en un solo renglón. */
 .wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__sub {
-  flex-wrap: nowrap;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
 }
 
 .wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__varietal {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__winery {
@@ -2362,17 +2357,17 @@
 }
 
 /* La entrada, en Mi Bodega: un renglón, pegado a la línea de resumen. */
+/* Un enlace, no otra caja: la lista de vinos es lo que tiene que arrancar arriba. */
 .esta-noche-entrada {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--line-accent);
-  background: rgb(var(--accent-rgb) / 0.1);
-  color: var(--text);
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent-soft);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -2381,9 +2376,7 @@
 }
 
 .esta-noche-entrada__sub {
-  margin-left: auto;
   color: var(--text-secondary);
-  font-weight: 500;
 }
 
 /* «Se vencen este año»: un renglón de aviso que filtra la lista. Sobrio: es información, no una alarma. */
