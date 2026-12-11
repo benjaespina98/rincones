@@ -248,7 +248,7 @@ router.put("/password", authenticate, passwordLimiter, async (req, res) => {
     // en el schema, así que sin esto llegaba `undefined` a bcrypt.compare y el
     // endpoint tiraba 500 SIEMPRE. Cambiar la contraseña desde el perfil nunca
     // había funcionado — el 500 genérico tapaba la causa.
-    const user = await User.findById(req.user.id).select("+passwordHash");
+    const user = await User.findById(req.user.id).select("+passwordHash +passwordResetToken +passwordResetExpires");
 
     if (!user) {
       return res.status(404).json({ success: false, error: "Usuario no encontrado" });
@@ -278,6 +278,9 @@ router.put("/password", authenticate, passwordLimiter, async (req, res) => {
     }
 
     user.passwordHash = await user.hashPassword(newPassword);
+    // Un enlace de recuperación pedido antes no puede seguir pisando la contraseña nueva.
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
     user.updatedAt = new Date();
     await user.save();
 

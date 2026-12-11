@@ -30,7 +30,7 @@ también acepta `Authorization: Bearer`) salvo las marcadas como públicas. La l
 | `POST` | `/auth/logout` | Público | Cierre de sesión |
 | `POST` | `/auth/forgot-password` | Público | Solicitud de recuperación |
 | `POST` | `/auth/reset-password` | Público | Cambio de contraseña con token |
-| `POST` | `/auth/verify-email` | Público | Verificación del mail |
+| `POST` | `/auth/verify-email` | Público | Verificación del mail: token y, además, sesión de esa cuenta o `password` (si falta, `403` `FALTA_CONTRASENA`) |
 | `GET` | `/auth/me` | Usuario | Usuario autenticado |
 | `POST` | `/auth/resend-verification` | Usuario | Reenvío del mail de verificación |
 

@@ -10,7 +10,6 @@
   background: var(--surface-base);
   color: inherit;
   text-align: left;
-  box-shadow: var(--shadow-sm);
 }
 
 .card__contenido {
@@ -54,10 +53,8 @@
   padding: var(--card-pad-compact);
 }
 
-/* El tinte del tipo, encima de la superficie. Va como background-image para no
-   pisar el background-color de la variante. */
+/* El tipo se reconoce por la banda y el borde, sin degradado sobre la superficie. */
 .card[data-wine-type] {
-  background-image: var(--type-gradient);
   border-color: rgb(var(--type-rgb) / 0.18);
 }
 
@@ -70,7 +67,7 @@
 .card--interactive {
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast),
-    transform var(--transition-fast);
+    transform 300ms var(--ease-ios);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -81,7 +78,7 @@
 }
 
 .card--interactive:active {
-  transform: scale(0.99);
+  transform: scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

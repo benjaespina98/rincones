@@ -346,7 +346,7 @@ test("auth verifyEmail confirma con un token válido", async () => {
   const user = makeVerifiableUser({ token });
   stubFindOneForVerify(user);
 
-  const req = { body: { token, email: user.email } };
+  const req = { user: { id: user._id }, body: { token, email: user.email } };
   const res = createRes();
 
   try {
@@ -404,7 +404,7 @@ test("auth verifyEmail no deja reusar el mismo token dos veces", async () => {
   const user = makeVerifiableUser({ token });
   stubFindOneForVerify(user);
 
-  const req = { body: { token, email: user.email } };
+  const req = { user: { id: user._id }, body: { token, email: user.email } };
 
   try {
     const res1 = createRes();
@@ -419,6 +419,79 @@ test("auth verifyEmail no deja reusar el mismo token dos veces", async () => {
     assert.equal(user.saveCount, 1, "la segunda vez no debe volver a guardar");
   } finally {
     User.findOne = originalFindOne;
+  }
+});
+
+test("auth verifyEmail: el link sin sesión ni contraseña no activa la cuenta ni consume el token", async () => {
+  const originalFindOne = User.findOne;
+  const token = "token-ajeno";
+  const user = makeVerifiableUser({ token });
+  user.passwordHash = await bcrypt.hash("Secret123", 4);
+  stubFindOneForVerify(user);
+
+  try {
+    // Sin nada, con la sesión de otra cuenta y con una contraseña equivocada.
+    for (const [req, code] of [
+      [{ body: { token, email: user.email } }, "FALTA_CONTRASENA"],
+      [{ user: { id: "otra-cuenta" }, body: { token, email: user.email } }, "FALTA_CONTRASENA"],
+      [{ body: { token, email: user.email, password: "Otra12345" } }, "CONTRASENA_INCORRECTA"],
+    ]) {
+      const res = createRes();
+      await authController.verifyEmail(req, res, (err) => { if (err) throw err; });
+      assert.deepEqual([res.statusCode, res.body.code], [403, code]);
+    }
+    assert.equal(user.emailVerified, false);
+    assert.equal(user.saveCount, 0);
+
+    const res = createRes();
+    await authController.verifyEmail(
+      { body: { token, email: user.email, password: "Secret123" } },
+      res,
+      (err) => { if (err) throw err; }
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(user.emailVerified, true);
+  } finally {
+    User.findOne = originalFindOne;
+  }
+});
+
+test("auth resetPassword deja el email verificado y limpia el token de verificación", async () => {
+  const originalFindOne = User.findOne;
+  const originalSecret = process.env.JWT_SECRET;
+  const originalDeleteMany = RefreshToken.deleteMany;
+  process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+  const user = {
+    _id: "user-9",
+    email: "dueno@example.com",
+    role: "user",
+    emailVerified: false,
+    emailVerificationToken: "hash",
+    emailVerificationExpires: new Date(Date.now() + 1000),
+    passwordResetExpires: new Date(Date.now() + 60000),
+    async save() {},
+  };
+  User.findOne = () => ({ select: async () => user });
+  RefreshToken.deleteMany = async () => ({ deletedCount: 1 });
+  const sesiones = stubSessions();
+  const res = createRes();
+
+  try {
+    await authController.resetPassword(
+      { body: { token: "t", email: user.email, newPassword: "Nueva12345" }, get: () => "agente" },
+      res,
+      (err) => { if (err) throw err; }
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.user.emailVerified, true);
+    assert.equal(user.emailVerificationToken, undefined);
+    assert.equal(user.emailVerificationExpires, undefined);
+    assert.equal(user.passwordResetToken, undefined);
+  } finally {
+    sesiones.restore();
+    RefreshToken.deleteMany = originalDeleteMany;
+    User.findOne = originalFindOne;
+    process.env.JWT_SECRET = originalSecret;
   }
 });
 

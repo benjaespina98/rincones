@@ -15,6 +15,9 @@ import { WINE_TYPE_LABELS } from "../data/wineReference";
 // después de cargar un vino que venías siguiendo mostraba el vino en "Quiero
 // probar" Y en la colección, o sea diciendo a la vez "lo quiero" y "lo tengo".
 import { limpiarCacheDeDeseos } from "../hooks/useWishlist";
+// Lo mismo que al agregar desde la búsqueda: el vino sale de Favoritos, hereda corazón y notas, y se devuelve.
+import { quitarDeGuardados, devolverDeseos } from "../hooks/useAddToCellar";
+import { miniatura } from "../utils/image";
 import { successHaptic } from "../utils/haptics";
 import ScanReview from "../components/ScanReview";
 import { trackEvent } from "../services/analyticsApi";
@@ -63,6 +66,27 @@ const toWinePayload = (draft) => ({
   },
 });
 
+/**
+ * Saca de Favoritos el deseo desde el que se tocó "Ya lo tengo". Va por id y no por nombre: en la
+ * revisión se le puede haber cambiado. Si el borrado falla se reintenta una vez.
+ */
+const quitarDeseoDeOrigen = async (origen) => {
+  const heredado = { favorite: origen.deseoFavorito, notes: origen.deseoNotas, borrados: [], quedo: false };
+  try {
+    await deleteWish(origen.desdeGuardado);
+  } catch {
+    try {
+      await deleteWish(origen.desdeGuardado);
+    } catch (err) {
+      // Ya borrado (404) no es un fallo: la lista quedó como se quería.
+      heredado.quedo = err?.response?.status !== 404;
+    }
+  }
+  if (!heredado.quedo && origen.deseoOriginal) heredado.borrados = [origen.deseoOriginal];
+  limpiarCacheDeDeseos();
+  return heredado;
+};
+
 export default function ScanWinePage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -104,7 +128,7 @@ export default function ScanWinePage() {
   }, [legacyQuery, navigate]);
 
   /**
-   * "Ya lo tengo", desde Guardados: la revisión se abre con el vino puesto.
+   * "Ya lo tengo", desde Favoritos: la revisión se abre con el vino puesto.
    *
    * Antes ese botón navegaba a /agregar pelado y la pantalla no se enteraba de
    * nada: quien ya había guardado un vino con su bodega, su uva y su región
@@ -144,10 +168,10 @@ export default function ScanWinePage() {
   // patrón de toast). Vale para los tres niveles de confianza por igual: el
   // toque de guardar ya fue una decisión de la persona, esto es la red de
   // seguridad para el toque equivocado, no una confirmación adicional.
-  // `deseo` es el guardado que este alta va a quitar de Guardados, por si «Deshacer» tiene que
-  // devolverlo. Viaja por parámetro y lo cierra el aviso: con una ref compartida, guardar un segundo
-  // vino antes de que venza el primer aviso hacía que su «Deshacer» devolviera el deseo equivocado.
-  const saveWine = async (draft, deseo = null) => {
+  // `origen` es la revisión de la que salió. Lo que se quite de Favoritos queda en `heredado`, que
+  // cierra el aviso: con una ref compartida, guardar un segundo vino antes de que venza el primer
+  // aviso hacía que su «Deshacer» devolviera el deseo equivocado.
+  const saveWine = async (draft, origen = null) => {
     const payload = toWinePayload(draft);
     const { wine: created, merged, added } = await createWine(payload);
     successHaptic();
@@ -161,6 +185,16 @@ export default function ScanWinePage() {
       source: draft?.source || "escaneo",
       destino: payload.quantity === 0 ? "afuera" : "bodega",
     });
+
+    // Si estaba en Favoritos, sale de ahí (tenerlo en las dos listas es decir "lo quiero" y "lo tengo")
+    // y su corazón y sus notas pasan al vino. Antes de navegar: la ficha tiene que abrir ya con eso.
+    const heredado = origen?.desdeGuardado ? await quitarDeseoDeOrigen(origen) : await quitarDeGuardados(payload);
+    const cambios = {};
+    if (heredado?.favorite && created.favorite !== true) cambios.favorite = true;
+    // Las notas que escribió la persona; si no hay, lo que la etiqueta decía de la elaboración.
+    const notas = heredado?.notes || origen?.ficha || "";
+    if (notas && !String(created.notes || "").trim()) cambios.notes = notas;
+    if (Object.keys(cambios).length > 0) await updateWine(created._id, cambios).catch(() => {});
 
     // Con cero botellas el vino NO entró a tu bodega, entró a tu historial. El
     // aviso tiene que decir lo que pasó: "agregado a tu bodega" mandaría a
@@ -191,24 +225,9 @@ export default function ScanWinePage() {
           removeToast(toastId);
           try {
             await deleteWine(created._id);
-            // Si el vino salió de un deseo, deshacer el alta lo devuelve a Guardados: si no, un
-            // toque equivocado borraba las dos cosas.
-            if (deseo) {
-              await createWish({
-                name: deseo.name,
-                winery: deseo.winery,
-                type: deseo.type,
-                region: deseo.region,
-                varietal: deseo.varietal,
-                vintage: deseo.vintage,
-                notes: deseo.notes,
-                image: deseo.image,
-                favorite: deseo.favorite,
-                source: deseo.source,
-                priority: deseo.priority,
-              }).catch(() => {});
-              limpiarCacheDeDeseos();
-            }
+            // Si el vino salió de Favoritos, deshacer el alta lo devuelve ahí: si no, un toque
+            // equivocado borraba las dos cosas.
+            await devolverDeseos(heredado);
             // "Deshecho" es un participio suelto: suena a log del sistema, no a
             // alguien contándote qué pasó. Además no decía QUÉ se deshizo — ni de
             // dónde, que no es lo mismo si el vino nunca entró a la bodega.
@@ -230,7 +249,9 @@ export default function ScanWinePage() {
     // te cuenta algo que no sabías. Es el único momento del recorrido donde no
     // compite con nada.
     navigate(`/vino/${created._id}`, { state: { recienAgregado: true } });
-    return created;
+    if (heredado?.quedo) {
+      showError("El vino ya está en tu bodega, pero no pudimos sacarlo de Favoritos. Borralo de ahí a mano.");
+    }
   };
 
   /**
@@ -278,7 +299,7 @@ export default function ScanWinePage() {
   // mano" sólo dejaba escribir el nombre y el vino entraba con type "unknown".
   //
   // `previo` la abre con datos ya puestos: es el camino de "Ya lo tengo" desde
-  // Guardados, donde la app YA sabe la bodega, la uva y la región del vino que
+  // Favoritos, donde la app YA sabe la bodega, la uva y la región del vino que
   // vos mismo guardaste. Mandarte a escribirlas de nuevo es pedirte un dato que
   // está a dos pantallas de distancia.
   const startManual = (previo = null) =>
@@ -317,45 +338,13 @@ export default function ScanWinePage() {
     }
     try {
       setSaving(true);
-      const deseoDeEsteAlta = review?.desdeGuardado ? review.deseoOriginal || null : null;
-      const creado = await saveWine({
+      await saveWine({
         ...draft,
         image: review?.photo || "",
         // Qué fuente respaldó esta identidad. Sigue siendo evidencia y no
         // conclusión: el servidor recalcula el veredicto por su cuenta.
         identMatchedFrom: review?.verification?.source || "",
-      }, deseoDeEsteAlta);
-      // El vino salió de Guardados y entró a la bodega: dejarlo en las dos
-      // listas sería decir a la vez "lo quiero probar" y "lo tengo". Si el
-      // borrado falla se reintenta una vez; si vuelve a fallar se avisa, sin
-      // tapar que el alta —lo que se pidió— salió bien.
-      if (review?.desdeGuardado) {
-        if (creado && (review.deseoFavorito || review.deseoNotas)) {
-          const cambios = {};
-          if (review.deseoFavorito && creado.favorite !== true) cambios.favorite = true;
-          if (review.deseoNotas && !String(creado.notes || "").trim()) cambios.notes = review.deseoNotas;
-          if (Object.keys(cambios).length > 0) await updateWine(creado._id, cambios).catch(() => {});
-        }
-        let quedoEnGuardados = false;
-        try {
-          await deleteWish(review.desdeGuardado);
-        } catch {
-          try {
-            await deleteWish(review.desdeGuardado);
-          } catch (err) {
-            // Ya borrado (404) no es un fallo: la lista quedó como se quería.
-            quedoEnGuardados = err?.response?.status !== 404;
-          }
-        }
-        limpiarCacheDeDeseos();
-        if (quedoEnGuardados) {
-          showError("El vino ya está en tu bodega, pero no pudimos sacarlo de Guardados. Borralo de ahí a mano.");
-        }
-      }
-      // Lo que la etiqueta decía de la elaboración queda en las notas (sólo si no había nada escrito).
-      if (creado && review?.ficha && !String(creado.notes || "").trim()) {
-        await updateWine(creado._id, { notes: review.ficha }).catch(() => {});
-      }
+      }, review);
       setReview(null);
     } catch (err) {
       showError(mensajeDelServidor(err, "No se pudo guardar el vino. Probá de nuevo."));
@@ -407,6 +396,7 @@ export default function ScanWinePage() {
         type: draft.type || "unknown",
         vintage: leerCosecha(draft),
         source: review?.source === "manual" ? "manual" : "ocr",
+        image: await miniatura(review?.photo),
       });
       // Igual que arriba: la lista cacheada quedó vieja y Mi Bodega la lee.
       limpiarCacheDeDeseos();
@@ -414,7 +404,7 @@ export default function ScanWinePage() {
       showSuccess(`"${draft.name.trim()}" guardado en Favoritos`);
       setReview(null);
     } catch {
-      showError("No se pudo guardar el vino en tu lista");
+      showError("No se pudo guardar el vino en Favoritos");
     } finally {
       setSaving(false);
     }

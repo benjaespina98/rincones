@@ -21,10 +21,8 @@
 }
 
 .bfilters__label {
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-muted);
 }
 

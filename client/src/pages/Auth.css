@@ -79,11 +79,9 @@
 }
 
 .auth-field__label {
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .auth-field__hint {
@@ -251,11 +249,19 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  margin-top: var(--space-sm);
+  min-height: 52px;
+  margin-top: var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
   color: var(--text);
   font-weight: 700;
   text-decoration: none;
+  transition: transform 120ms var(--ease-out);
+}
+
+.auth-invitado:active {
+  transform: scale(0.97);
 }
 
 .auth-invitado span {
@@ -397,10 +403,8 @@
 }
 
 .auth-devbox__title {
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 700;
   color: var(--accent-soft);
 }
 

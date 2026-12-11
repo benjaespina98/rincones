@@ -12,7 +12,7 @@ import { useToast } from "../context/ToastContext";
  * Si lo habías guardado para probar, ya no: tenerlo en las dos listas dice a la vez "lo quiero" y "lo tengo".
  * Es un detalle, no el alta: si falla no se avisa.
  */
-const quitarDeGuardados = async (wine) => {
+export const quitarDeGuardados = async (wine) => {
   try {
     const deseos = await getWishes();
     const iguales = deseos.filter((d) => esElMismoVino(d, wine));
@@ -33,7 +33,7 @@ const quitarDeGuardados = async (wine) => {
 };
 
 /** Vuelve a crear los deseos que el alta había quitado. Es un detalle: si falla no rompe el deshacer. */
-const devolverDeseos = async (heredado) => {
+export const devolverDeseos = async (heredado) => {
   const deseos = heredado?.borrados || [];
   await Promise.all(
     deseos.map((d) =>

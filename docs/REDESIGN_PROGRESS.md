@@ -597,3 +597,14 @@ nombre sin leer se suman en una.
 - Las fichas rápidas (Tipo/Uva/Región/Bodega) y la barra por uva salieron de la pantalla: los filtros viven en la hoja.
 - Corregido: la cosecha no se pierde al agregar desde una consulta o Guardados; «Quiero probarlo» guarda la cosecha (la foto no: inflaría la lista);
   editar el nombre arrastra la `line` calcada; el «Deshacer» de la ficha actualiza la lista montada.
+
+## Interfaz estilo iOS, invitado y cuentas (2026-12-11)
+
+- Base: neutros, acento ciruela, sin halos ni destellos, barra inferior translúcida, hojas con resorte. Mi Bodega y la ficha
+  como listas agrupadas, con desplegables animados; sin la pastilla «Probado».
+- Invitado: /invitado con Explorar, Maridar y Favoritos (en el navegador, se pasan a la cuenta al ingresar). Rutas públicas
+  sólo del catálogo en memoria: /catalog/public/search y /public/showcase.
+- Cuentas: verificar el email exige sesión o contraseña de esa cuenta; restablecer verifica; escrituras comprueban que la
+  cuenta exista; Sentry sin tokens en URLs. Términos y privacidad puestos al día.
+- Momentos editables y borrables. El escaneo corta lo que no es etiqueta y los favoritos se limpian al escanear.
+- Por decidir (dueño): datos legales (razón social, domicilio, correo de contacto), plan de Gemini, aviso al compartir fotos.

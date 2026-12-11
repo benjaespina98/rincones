@@ -34,7 +34,7 @@
 }
 
 .cellar-ready__title .icon {
-  color: var(--accent-soft);
+  color: var(--text-muted);
 }
 
 /* Acá vivía `.cellar-ready__hint`: el renglón que explicaba qué es "listo para
@@ -84,23 +84,22 @@
   width: 252px;
   max-width: 78vw;
   padding: var(--card-pad-compact);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
+  border-radius: var(--radius-card);
+  border: 0;
+  background: var(--surface-base);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
+  transition: background var(--transition-fast), transform 300ms var(--ease-ios);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .cellar-ready__card:hover {
-    border-color: var(--line-strong);
-    transform: translateY(-1px);
+    background: var(--surface-raised);
   }
 }
 
 .cellar-ready__card:active {
-  transform: scale(0.99);
+  transform: scale(0.97);
 }
 
 .cellar-ready__art {
@@ -148,7 +147,7 @@
 
 .cellar-ready__window {
   font-size: var(--text-2xs);
-  color: var(--accent-soft);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

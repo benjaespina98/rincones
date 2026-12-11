@@ -5,12 +5,13 @@ import { ADD_PATH } from "../data/navigation";
 import "./AddWineButton.css";
 
 /**
- * ── ESCANEAR: UN LUGAR DE LA BARRA, CON NOMBRE ─────────────────────────────
+ * ── AGREGAR: UN LUGAR DE LA BARRA, CON NOMBRE ─────────────────────────────
  *
  * Era un botón flotante con sólo una cámara. Una cámara sola no dice si saca una foto, si
  * escanea una etiqueta o si busca un vino; y al flotar sobre el contenido tapaba texto y botones
  * (la mitad de "Eliminar" en el modo selección, lo último de cada ficha). Ahora es un lugar más
- * de la barra, entre Sommelier y Mi Bodega, con su palabra debajo: "Escanear". El ícono lleva
+ * de la barra, entre Sommelier y Mi Bodega, con su palabra debajo: "Agregar" (el "vino" se sobreentiende y a 375 px no entraba sin apretar a los
+ * vecinos). El ícono lleva
  * el relleno de acento para que se lea como la acción principal sin salirse de la fila.
  *
  * Toca y la cámara se abre: si tenés la botella en la mano querés la cámara, no un menú.
@@ -41,7 +42,7 @@ export default function AddWineButton() {
       <span className="add-fab__icono" aria-hidden="true">
         <Icon name="plus" size={20} />
       </span>
-      <span className="add-fab__texto">Agregar vino</span>
+      <span className="add-fab__texto">Agregar</span>
     </button>
   );
 }

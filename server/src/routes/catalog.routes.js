@@ -8,7 +8,7 @@ const catalogController = require("../controllers/catalog.controller");
 const router = Router();
 
 /**
- * La única ruta del catálogo sin sesión: la consulta de un invitado. Sólo lee el catálogo curado (datos fijos en
+ * Las únicas rutas del catálogo sin sesión: lo que mira un invitado. Sólo leen el catálogo curado (datos fijos en
  * memoria): ni IA, ni base de datos, ni nada cargado por usuarios. El límite por IP, compartido entre instancias, frena el
  * abuso; no impide que alguien paciente copie el catálogo, que es sólo identidad de vinos.
  */
@@ -21,6 +21,7 @@ const invitadoLimiter = rateLimit({
   message: { message: "Hiciste muchas búsquedas seguidas. Esperá unos minutos." },
 });
 router.get("/public/search", invitadoLimiter, catalogController.publicSearch);
+router.get("/public/showcase", invitadoLimiter, catalogController.publicShowcase);
 
 // GET /api/catalog/search?q=... - vinos conocidos, catálogo argentino primero.
 router.get("/search", authenticate, requireCuentaCompleta, aiLimiter, aiDailyLimiter, catalogController.search);

@@ -55,10 +55,17 @@ describe("WineRow: lo que pasó con el vino", () => {
     expect(container.querySelector(".wine-row__pista")).toBeNull();
   });
 
-  it("«Tomado» también se ve en En stock", () => {
+  it("en En stock queda como una marca discreta que dice cuántas veces", () => {
     const { container } = render(<WineRow {...props} vista="instock" wine={{ ...TOMADO, quantity: 2 }} />);
     expect(container.querySelector(".wine-row__pista")).toBeNull();
-    expect(container.querySelector(".wine-row__tomado").textContent).toBe("Tomado 2 veces · hoy");
+    const marca = container.querySelector(".wine-row__tomado");
+    expect(marca.textContent).toBe("");
+    expect(marca.getAttribute("aria-label")).toBe("Tomado 2 veces · hoy");
+  });
+
+  it("al desplegar en En stock, el panel lo dice con palabras", () => {
+    const { container } = render(<WineRow {...props} vista="instock" wine={{ ...TOMADO, quantity: 2 }} expanded />);
+    expect(container.querySelector(".wine-row__expand").textContent).toContain("Tomado 2 veces · hoy");
   });
 
   it("en la grilla no aparece ninguno de los dos renglones", () => {
@@ -76,11 +83,11 @@ describe("WineRow: lo que pasó con el vino", () => {
 describe("WineRow en «Sin stock»: lo que no tenía lugar sigue siendo operable", () => {
   const SIN_LUGAR = { ...TOMADO, tasted: false, consumptionCount: 0, lastConsumedAt: undefined, quantity: 0 };
 
-  it("la fila se puede desplegar (marcar como probado, favorito, eliminar)", () => {
+  it("la fila se puede desplegar (marcar como tomado, guardar, eliminar)", () => {
     const { container } = render(<WineRow {...props} vista="sin-stock" wine={SIN_LUGAR} expanded />);
     expect(container.querySelector(".wine-row__expand")).not.toBeNull();
     expect(container.querySelector(".wine-row__pista")).toBeNull();
-    expect(container.querySelector('[aria-label="Marcar como ya probado"]')).not.toBeNull();
+    expect(container.querySelector(".wine-row__acciones").textContent).toContain("Ya lo tomé");
   });
 
   it("en una vista que no es de archivo, un vino sin stock desplegado no abre el panel (como antes)", () => {

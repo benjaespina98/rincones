@@ -57,7 +57,7 @@ export default function WineReviews({ name, winery = "", varietal = "" }) {
     d ? new Date(d).toLocaleDateString("es-AR", { month: "short", year: "numeric" }) : "";
 
   return (
-    <section className="wine-reviews">
+    <section className="wine-reviews wine-group">
       {/* "Otras opiniones" con un promedio que INCLUYE la tuya era una
           contradicción, y encima con dos números distintos: el encabezado
           contaba todas las reseñas y la lista de abajo mostraba sólo las
@@ -67,7 +67,7 @@ export default function WineReviews({ name, winery = "", varietal = "" }) {
           tuya cuenta) y el botón dice exactamente cuántas de OTRA gente hay.
           Arriba, en "Tu opinión", está la tuya y sólo la tuya. */}
       <div className="wine-reviews__head">
-        <h3><Icon name="chat" size={16} /> Opiniones de la comunidad</h3>
+        <h3>Opiniones de la comunidad</h3>
       </div>
 
       {/* ── EL PUNTAJE, COMO UN PUNTAJE ────────────────────────────────────
@@ -173,7 +173,8 @@ export default function WineReviews({ name, winery = "", varietal = "" }) {
               siempre; los textos se leen una vez y empujaban todo lo demás una
               pantalla hacia abajo en cada visita. Se abren tocando el puntaje
               —ver el botón de arriba—, no con una barra aparte. */}
-          {state.reviews.length > 0 && abierto && (
+          {state.reviews.length > 0 && (
+            <div className={`review-fold ${abierto ? "is-open" : ""}`} aria-hidden={!abierto} inert={!abierto}>
             <ul className="review-list">
               {state.reviews.map((r) => (
                 <li key={r._id} className="review-card">
@@ -207,6 +208,7 @@ export default function WineReviews({ name, winery = "", varietal = "" }) {
                 </li>
               ))}
             </ul>
+            </div>
           )}
 
           {/* Nadie escribió todavía, o el único que escribió sos vos: son dos

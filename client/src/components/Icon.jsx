@@ -11,6 +11,8 @@ const PATHS = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  // Bajar un archivo: flecha a una base.
+  download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
   minus: <path d="M5 12h14" />,
   // Menú de conversaciones (tres renglones, el de abajo más corto) y "nueva" (un
   // cuadrado con lápiz): los dos gestos que cualquier chat de IA pone en su barra.
@@ -271,9 +273,13 @@ const FILLED = {
   heart:
     "M12 21.35 3.6 12.9a5.5 5.5 0 0 1 7.8-7.77l.6.6.6-.6a5.5 5.5 0 0 1 7.8 7.77L12 21.35Z",
   star: "M12 3.3l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.4 9.4l5.8-.8L12 3.3Z",
-  // Copa: la usa el Sommelier y la marca de Rincones (favicon).
+  // Copa: la usa el Sommelier. Cáliz ancho, tallo fino y base: sin las tres partes se leía
+  // como un tubo o una botella.
   "wine-glass":
-    "M9 2h6v4l-1.6 5.3a5.2 5.2 0 0 0-.1 1.4V19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-6.3a5.2 5.2 0 0 0-.1-1.4L7 6V2Z",
+    "M6 2h12l-.3 5.2a5.7 5.7 0 0 1-4.7 5.5V20h3a1 1 0 0 1 0 2H8a1 1 0 0 1 0-2h3v-7.3a5.7 5.7 0 0 1-4.7-5.5L6 2Z",
+  // Brújula: Descubrí. La aguja gira al revés que el círculo, así queda calada.
+  compass:
+    "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm4.2 5.8-6.1 2.3-2.3 6.1 6.1-2.3 2.3-6.1Z",
   // Botella: representa la bodega/colección.
   bottle:
     "M10.4 2h3.2v2.4c0 .5.1 1 .4 1.5l.9 1.6c.4.7.6 1.5.6 2.3V20a2 2 0 0 1-2 2h-2.6a2 2 0 0 1-2-2V9.8c0-.8.2-1.6.6-2.3l.9-1.6c.3-.5.4-1 .4-1.5V2Z",

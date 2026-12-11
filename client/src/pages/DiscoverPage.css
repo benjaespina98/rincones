@@ -17,27 +17,11 @@
 /* ── Hero + búsqueda ──
    Es lo primero que se ve al abrir la app, así que tiene que ganarle al resto
    de la pantalla de un vistazo: el saludo pasa a ser el protagonista tipográfico
-   (antes iba más chico que el buscador de abajo) y detrás queda un resplandor
-   del acento, apenas insinuado, para que el bloque respire sin sumar una
-   tarjeta ni un borde más. */
+   (antes iba más chico que el buscador de abajo). Sin resplandor detrás: fondo liso. */
 .discover-hero {
-  position: relative;
   display: grid;
   gap: 6px;
   padding-top: 4px;
-}
-
-.discover-hero::before {
-  content: "";
-  position: absolute;
-  top: -80px;
-  left: -60px;
-  width: 280px;
-  height: 220px;
-  background: radial-gradient(closest-side, var(--accent-muted), transparent 70%);
-  filter: blur(4px);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .discover-hero__greeting {
@@ -47,26 +31,6 @@
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--text);
-}
-
-.discover-hero__greeting-wave {
-  display: inline-block;
-  transform-origin: 70% 70%;
-  animation: hero-wave 1.6s var(--ease-spring) 200ms 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .discover-hero__greeting-wave {
-    animation: none;
-  }
-}
-
-@keyframes hero-wave {
-  0%, 100% { transform: rotate(0deg); }
-  15% { transform: rotate(16deg); }
-  30% { transform: rotate(-8deg); }
-  45% { transform: rotate(14deg); }
-  60% { transform: rotate(-4deg); }
 }
 
 .discover-hero__title {
@@ -87,7 +51,7 @@
 
 .discover-search__icon {
   position: absolute;
-  left: 16px;
+  left: 14px;
   display: flex;
   color: var(--text-muted);
   pointer-events: none;
@@ -98,17 +62,14 @@
    se monta sobre el placeholder). */
 .discover-search .discover-search__input {
   width: 100%;
-  height: 52px;
-  padding: 0 52px;
-  border: 1px solid var(--border-base);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 48px 0 42px;
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: rgb(var(--paper-rgb) / 0.09);
   color: var(--text);
-  /* 16px y no 17. Inter es un pelo más ancha que la familia anterior, y con 17
-     el placeholder —"Buscar vinos, bodegas, uvas"— pedía 231px donde hay 229:
-     se cortaba la última letra. Medido. 16 es además el piso exacto abajo del
-     cual iOS hace zoom al enfocar, así que es el valor más chico disponible sin
-     romper otra cosa. */
+  /* 16px: abajo de eso iOS hace zoom al enfocar. */
   font-size: 16px;
 }
 
@@ -119,7 +80,6 @@
 .discover-search .discover-search__input:focus {
   outline: none;
   border-color: var(--accent-light);
-  background: var(--surface-2);
   box-shadow: var(--focus-ring);
 }
 
@@ -131,25 +91,17 @@
 
 .discover-search__go {
   position: absolute;
-  right: 8px;
-  width: 38px;
-  height: 38px;
+  right: 0;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
   border-radius: var(--radius-full);
-  background: var(--accent-fill);
-  color: var(--paper);
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  box-shadow: var(--shadow-accent);
-  transition: filter var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .discover-search__go:hover {
-    filter: brightness(1.08);
-  }
 }
 
 /* ── Vino del día / Sorpresa ── */
@@ -159,36 +111,10 @@
   gap: 14px;
   padding: var(--card-pad-hero);
   border-radius: var(--radius-xl);
-  /* El color lo pone el vino, no la app: `data-wine-type` está en la sección
-     (ver DiscoverPage.jsx) y de ahí salen `--type-rgb` y compañía.
-
-     El halo del tipo entra por la esquina donde está la botella y el violeta de
-     la marca se queda del otro lado, más bajo. Los dos y no uno solo: con puro
-     color del tipo, la tarjeta dejaba de parecer de Rincones y pasaba a
-     parecer de la bodega del vino. */
-  /* Neutra, como el resto de las tarjetas: el color del tipo vive en la etiqueta del vino, no en
-     el marco (en un blanco o un espumante el marco salia dorado y se leia como alerta). */
-  border: 1px solid var(--border-card);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
+  /* Superficie neutra, sin borde ni sombra: el color del tipo vive en el punto de `WineMeta`. */
+  background: var(--surface-base);
   overflow: hidden;
   animation: rincon-enter-up var(--transition-smooth) both;
-}
-
-/* Vidrio esmerilado, con el mismo criterio que la barra inferior: desenfoque
-   grande para que el fondo de la app sea color y no forma, y la saturación
-   levantada para que ese color no se apague al difuminarse. Detrás de esta
-   tarjeta pasa el degradado radial de `--app-bg`, así que el blur lo convierte
-   en una luz difusa en vez de un borde visible.
-
-   Va aparte y no en la regla de arriba porque donde no hay soporte el fondo
-   tiene que quedar más opaco: con la misma opacidad y sin blur, el degradado de
-   atrás se ve nítido a través y la tarjeta deja de leerse como una superficie. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .spotlight {
-    backdrop-filter: blur(22px) saturate(1.6);
-    -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  }
 }
 
 /* Placeholder del vino del día mientras carga.
@@ -201,8 +127,7 @@
 .spotlight--skeleton {
   min-height: 324px;
   animation: none;
-  background: var(--elevated);
-  border-color: var(--line);
+  background: var(--surface-base);
 }
 
 .spotlight--skeleton .spotlight__art {
@@ -230,8 +155,8 @@
 
 .spotlight--skeleton .sk-btn {
   flex: 1;
-  height: 40px;
-  border-radius: var(--radius-full);
+  height: 44px;
+  border-radius: var(--radius-control);
 }
 
 /* La zona foto+texto es un botón que abre la ficha del vino. */
@@ -268,8 +193,7 @@
      y no como un recorte pegado. */
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 50% 38%, rgb(var(--type-rgb) / 0.22), transparent 70%), var(--surface-raised);
-  border: 1px solid var(--border-card);
+  background: rgb(var(--ink-rgb) / 0.4);
 }
 
 .spotlight__art > * {
@@ -300,7 +224,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0;
-  color: var(--accent-soft);
+  color: var(--text-secondary);
 }
 
 /* Sin ícono delante: el texto en acento alcanza para decir que es el motivo de la recomendación. */
@@ -376,11 +300,7 @@
   min-height: var(--control-md);
   padding: 0 18px;
   border: 0;
-  border-radius: var(--radius-md);
-  /* Degradado y no color plano: es el único botón primario de la pantalla de
-     entrada y tiene que leerse como el que se toca. El violeta va del claro al
-     de marca en diagonal — el mismo sentido que el halo de la tarjeta, así que
-     la luz de todo el bloque parece venir del mismo lado. */
+  border-radius: var(--radius-control);
   background: var(--accent-fill);
   color: var(--paper);
   font-size: var(--text-md);
@@ -405,9 +325,9 @@
   gap: 7px;
   min-height: var(--control-md);
   padding: 0 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: rgb(var(--paper-rgb) / 0.08);
   color: var(--text-secondary);
   font-size: var(--text-md);
   font-weight: 600;
@@ -418,9 +338,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .spotlight__surprise:hover {
-    border-color: var(--accent-light);
     color: var(--text);
-    background: var(--surface);
+    background: rgb(var(--paper-rgb) / 0.13);
   }
 }
 
@@ -471,8 +390,6 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
 }
 
 /* La lección respira un poco más del primer grupo: es de otra jerarquía. */
@@ -542,13 +459,6 @@
   gap: 8px;
 }
 
-.wine-search__chips-label {
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
 
 .wine-search__chips-row {
   display: flex;
@@ -626,9 +536,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(var(--accent-light-rgb) / 0.28), transparent 62%),
-    linear-gradient(160deg, rgb(var(--accent-rgb) / 0.2), rgb(var(--bg-rgb) / 0.94));
+  background: rgb(var(--paper-rgb) / 0.04);
 }
 
 .wine-result-card__media img {
@@ -704,7 +612,6 @@
   font-size: var(--text-base);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow-accent);
   transition: transform var(--transition-fast), filter var(--transition-fast);
 }
 
@@ -747,18 +654,6 @@
   font-weight: 700;
 }
 
-/* El borde del que ya tenés, apenas insinuado: alcanza para reconocerlo
-   barriendo la lista sin que la grilla se vuelva un semáforo. */
-.wine-result-card.is-owned {
-  border-color: rgb(var(--success-rgb) / 0.26);
-}
-
-@media (min-width: 720px) {
-  .wine-search__results {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
 /* Promedio de reseñas de la comunidad junto a las estrellas.
    (Estaba declarada dos veces, a 100 líneas de distancia: una con el margen y
    otra con el display. Unificadas acá.) */
@@ -789,40 +684,13 @@
   overflow: hidden;
 }
 
-/* ── EL HILO DEL TIPO EN LOS RESULTADOS ─────────────────────────────────────
-   Una banda finita del color del tipo y un halo apenas visible. Es lo mismo
-   que hace la fila de Mi Bodega, y acá sirve más todavía: en una grilla de
-   resultados deja separar un blanco de un tinto sin leer la etiqueta de cada
-   uno. La banda va sobre el borde superior y no al costado porque la tarjeta
-   es alta y angosta — al costado, con 92px de ancho de foto, se leía como un
-   error de alineación. */
-.wine-result-card[data-wine-type]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 1;
-  background: linear-gradient(90deg, rgb(var(--type-rgb) / 0.9), rgb(var(--type-rgb) / 0.25));
-}
-
-.wine-result-card[data-wine-type] {
-  border-color: rgb(var(--type-rgb) / 0.16);
-}
-
-.wine-result-card[data-wine-type] .wine-result-card__media {
-  background: var(--type-gradient);
-}
-
 /* ── MOVIMIENTO ──────────────────────────────────────────────────────────────
    Descubrí es lo primero que se ve y estaba quieta: todo aparecía junto y se
    quedaba ahí. Tres cosas, todas con transform/opacity y todas apagadas por
    `prefers-reduced-motion` (ver el bloque global de index.css):
 
    1. Los bloques de la pantalla entran de a uno, en el orden en que se leen.
-   2. Detrás del saludo, el resplandor del acento se desplaza muy despacio.
-   3. "Ver otro" da una vuelta al ícono y la tarjeta nueva entra con más cuerpo. */
+   2.  "Ver otro" da una vuelta al ícono y la tarjeta nueva entra con más cuerpo. */
 .discover-page > * {
   animation: rincon-enter-up 480ms var(--ease-out) both;
   animation-delay: calc(var(--orden, 0) * 70ms);
@@ -833,11 +701,6 @@
 .discover-page > :nth-child(4) { --orden: 3; }
 .discover-page > :nth-child(5) { --orden: 4; }
 .discover-page > :nth-child(n + 6) { --orden: 5; }
-
-.discover-hero::before {
-  animation: rincon-deriva 16s ease-in-out infinite alternate;
-  will-change: transform;
-}
 
 .spotlight {
   animation-duration: 520ms;
@@ -860,33 +723,45 @@
    transform y opacity; reduced-motion lo apaga desde index.css. */
 .wine-search__chip {
   flex: 0 0 auto;
+  min-height: 44px;
   animation: rincon-entra-lado 420ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 55ms + 120ms);
 }
 
-/* ═══ Resultados de búsqueda: filas compactas, no tarjetas de grilla ═══════════
-   Cada resultado ocupaba ~330px (foto cuadrada grande + texto + botón a todo el ancho), así que en
-   una búsqueda de "cabernet sauvignon" se veían dos vinos por pantalla. Ahora es una fila de
-   ~92px: miniatura, nombre y datos, y el botón de guardar a la derecha. Cinco o seis a la vista. */
+/* ═══ Resultados de búsqueda: una lista agrupada ═══════════════════════════════
+   Una sola superficie con filas separadas por una línea que arranca donde arranca el texto, como en
+   iOS. Cada fila: miniatura, nombre y datos, y las acciones a la derecha. */
 .wine-search__results {
   grid-template-columns: 1fr;
-  gap: 8px;
+  gap: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
+  overflow: hidden;
 }
 
 .wine-result-card {
   flex-direction: row;
   align-items: center;
-  border-radius: var(--radius-card);
-  border-color: var(--border-card);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.wine-result-card + .wine-result-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 78px;
+  height: 1px;
+  background: var(--line);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .wine-result-card:hover {
     transform: none;
-    border-color: var(--line-strong);
-    box-shadow: var(--shadow-card);
+    box-shadow: none;
   }
 }
 
@@ -957,12 +832,6 @@
   line-height: 1.2;
 }
 
-@media (min-width: 720px) {
-  .wine-search__results {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 /* ── El vino del día, más contenido ───────────────────────────────────────── */
 .spotlight__name {
   font-size: var(--text-xl);
@@ -972,8 +841,8 @@
    veinte filas no sean veinte botones violeta. El violeta queda para el vino del día. */
 .wine-result-card__want {
   background: transparent;
-  border: 1px solid var(--line-strong);
-  color: var(--accent-soft);
+  border: 0;
+  color: var(--accent-light);
 }
 
 .wine-result-card__want.is-wished {
@@ -996,16 +865,8 @@
 }
 
 .spotlight__motivo {
-  padding: 5px 12px;
-  border-radius: var(--radius-full);
-  /* Neutro: con el tinte del tipo (`--type-rgb`) un blanco o un espumante daba un chip marrón-dorado
-     que desentonaba con la botella real al lado. La superficie elevada y el borde de control
-     lo distinguen de la tarjeta sin competir con la foto. */
-  background: var(--surface-raised);
-  border: 1px solid var(--border-base);
   font-size: var(--text-meta);
-  font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.4;
   color: var(--text-secondary);
 }
 
@@ -1030,7 +891,7 @@
   justify-content: center;
   gap: 6px;
   padding: 0 10px;
-  border: 1px solid rgb(var(--accent-light-rgb) / 0.3);
+  border: 0;
   border-radius: var(--radius-control);
   background: var(--accent-fill);
   color: var(--paper);
@@ -1114,10 +975,6 @@
   align-items: center;
 }
 
-.spotlight__motivo {
-  padding: 4px 10px;
-}
-
 .spotlight__motivos.is-abierto {
   flex-direction: column;
   align-items: flex-start;
@@ -1125,40 +982,27 @@
 
 .spotlight__mas {
   min-height: 28px;
+  position: relative;
   padding: 4px 10px;
-  border: 1px solid var(--line-accent);
+  border: 0;
   border-radius: var(--radius-full);
-  background: var(--accent-muted);
-  color: var(--accent-soft);
+  background: rgb(var(--paper-rgb) / 0.08);
+  color: var(--accent-light);
   font-size: var(--text-meta);
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
 }
 
+/* Se dibuja de 28 y se toca de 44. */
+.spotlight__mas::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
 .spotlight__mas:active {
   transform: scale(0.96);
-}
-
-/* ══ MOVIMIENTO: LA BOTELLA RESPIRA ═════════════════════════════════════════
-   La tarjeta quedaba quieta una vez cargada. La botella flota apenas (4px en 7 s, sólo transform) y la luz
-   de atrás late despacio: se siente viva sin pedir atención. Se apaga con reduced-motion. */
-@keyframes botella-flota {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes halo-late {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; }
-}
-
-.spotlight__art .wine-photo--contain.is-loaded .wine-photo__img {
-  animation: botella-flota 7s ease-in-out infinite;
-}
-
-.spotlight__art .wine-photo--contain.is-loaded::after {
-  animation: halo-late 7s ease-in-out infinite;
 }
 
 /* Al abrir «+N» los motivos entran de a uno. */
@@ -1171,8 +1015,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spotlight__art .wine-photo--contain.is-loaded .wine-photo__img,
-  .spotlight__art .wine-photo--contain.is-loaded::after,
   .spotlight__motivos.is-abierto .spotlight__motivo {
     animation: none;
   }
@@ -1180,15 +1022,8 @@
 
 /* ══ EL VINO ES EL PROTAGONISTA ═════════════════════════════════════════════
    Los botones ocupaban más lugar que la botella. Ahora la foto crece (136×224 en el celular), vive sobre un fondo
-   casi negro con una luz detrás —la botella resalta— y las dos acciones comparten un solo renglón, más bajo.
+   casi negro —la botella resalta— y las dos acciones comparten un solo renglón, más bajo.
    En escritorio mandan las medidas del bloque de arriba (148×208 y más). */
-.spotlight__art {
-  /* Panel oscuro y neutro, sin luz de color detrás: el aura teñida hacía ver la botella brillosa. La foto se desvanece
-     en sus bordes (ver WinePhoto.css) y termina en este mismo color. */
-  background: rgb(var(--ink-rgb) / 0.6);
-  border-color: rgb(var(--paper-rgb) / 0.08);
-}
-
 .spotlight__art .wine-photo--contain .wine-photo__img,
 .spotlight__art .wine-photo--contain.is-loaded .wine-photo__img {
   filter: none;
@@ -1259,11 +1094,8 @@
   padding-right: 14px;
 }
 
-/* ══ LA TARJETA IGUAL QUE LAS DEMÁS; LA FOTO, EN UN ESCENARIO QUE SE DESVANECE ════════════════════════════
-   Oscurecer toda la tarjeta la dejaba distinta de las otras. Vuelve a ser la superficie de siempre y el negro de la foto
-   se resuelve adentro del panel de la botella: oscuro en el centro (donde está el negro de la foto, sin costura) y cada
-   vez más cerca del color de la tarjeta hacia los bordes, donde la foto además se desvanece (ver WinePhoto.css). */
+/* La foto, en un panel liso y oscuro (el negro de las fotos de producto se funde con él). Sin halos
+   ni degradados. */
 .spotlight__art {
-  background: radial-gradient(closest-side at 50% 50%, rgb(var(--ink-rgb) / 0.6) 0%, rgb(var(--ink-rgb) / 0.4) 60%, rgb(var(--ink-rgb) / 0.12) 100%);
-  border-color: transparent;
+  background: rgb(var(--ink-rgb) / 0.45);
 }

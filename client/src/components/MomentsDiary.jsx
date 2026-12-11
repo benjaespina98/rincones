@@ -229,7 +229,7 @@ export default function MomentsDiary({ probados = 0 }) {
                       )}
                       {m.place && <span><Icon name="map-pin" size={11} /> {m.place}</span>}
                       {m.emotion && (
-                        <span><Icon name="sparkle" size={11} /> {EMOTION_LABELS[m.emotion] || m.emotion}</span>
+                        <span>{EMOTION_LABELS[m.emotion] || m.emotion}</span>
                       )}
                     </span>
 

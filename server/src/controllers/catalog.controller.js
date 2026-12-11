@@ -2,15 +2,72 @@ const catalogService = require("../services/catalog.service");
 
 const TOPE_INVITADO = 20;
 
-/** GET /api/catalog/public/search?q= (sin sesión). Campos elegidos a mano: nada más que identidad del vino. */
+/** Lo único que sale en una respuesta sin sesión: identidad del vino. Campos elegidos a mano. */
+const identidad = ({ name, winery, varietal, region, type }) => ({ name, winery, varietal, region, type });
+
+/** GET /api/catalog/public/search?q= (sin sesión). */
 const publicSearch = (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
   if (q.length < 2) return res.status(200).json({ data: [] });
   const data = catalogService
     .searchCatalog(q)
     .slice(0, TOPE_INVITADO)
-    .map(({ name, winery, varietal, region, type }) => ({ name, winery, varietal, region, type }));
+    .map(identidad);
   return res.status(200).json({ data });
+};
+
+const TOPE_SECCION = 12;
+const SECCIONES_INVITADO = [
+  {
+    id: "asado",
+    titulo: "Para el asado",
+    va: (w) => w.type === "red" && ["Malbec", "Bonarda", "Cabernet Sauvignon"].includes(w.varietal),
+  },
+  { id: "uco", titulo: "Del Valle de Uco", va: (w) => /Uco|Gualtallary|Altamira|Tupungato|Chacayes|Vista Flores/.test(w.region) },
+  {
+    id: "blancos",
+    titulo: "Blancos para el calor",
+    va: (w) => w.type === "white" && ["Torrontés", "Sauvignon Blanc", "Chardonnay"].includes(w.varietal),
+  },
+  { id: "franc", titulo: "Cabernet Franc", va: (w) => w.varietal === "Cabernet Franc" },
+  { id: "norte-sur", titulo: "De Salta y la Patagonia", va: (w) => /Salta|Patagonia/.test(w.region) },
+  { id: "brindar", titulo: "Para brindar", va: (w) => w.type === "sparkling" },
+  { id: "rosados", titulo: "Rosados", va: (w) => w.type === "rosé" },
+];
+
+/**
+ * Un vino por bodega en cada vuelta, para que un carrusel no sea doce etiquetas de la misma casa. `desde` corre
+ * la bodega que abre cada sección: sin eso todas arrancaban con la primera del archivo.
+ */
+const repartir = (vinos, desde) => {
+  const porBodega = new Map();
+  for (const w of vinos) porBodega.set(w.winery, [...(porBodega.get(w.winery) || []), w]);
+  const colas = [...porBodega.values()];
+  const corte = colas.length ? (desde * 5) % colas.length : 0;
+  const orden = [...colas.slice(corte), ...colas.slice(0, corte)];
+  const elegidos = [];
+  for (let vuelta = 0; elegidos.length < TOPE_SECCION && orden.some((c) => c[vuelta]); vuelta += 1) {
+    for (const cola of orden) {
+      if (cola[vuelta] && elegidos.length < TOPE_SECCION) elegidos.push(cola[vuelta]);
+    }
+  }
+  return elegidos;
+};
+
+// El catálogo es fijo en memoria: la vidriera se arma una vez por instancia.
+let vidriera = null;
+
+/** GET /api/catalog/public/showcase (sin sesión): vinos para mirar sin escribir nada. Sólo el catálogo curado. */
+const publicShowcase = (req, res) => {
+  if (!vidriera) {
+    const pool = catalogService.getCatalogPool();
+    vidriera = SECCIONES_INVITADO.map(({ id, titulo, va }, i) => ({
+      id,
+      titulo,
+      vinos: repartir(pool.filter(va), i).map(identidad),
+    })).filter((s) => s.vinos.length > 0);
+  }
+  return res.status(200).json({ data: vidriera });
 };
 const wineReviews = require("../services/wineReviews.service");
 const recommendations = require("../services/recommendations.service");
@@ -630,6 +687,7 @@ const removeReview = async (req, res, next) => {
 
 module.exports = {
   publicSearch,
+  publicShowcase,
   search,
   describe,
   recipe,

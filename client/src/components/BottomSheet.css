@@ -16,6 +16,8 @@
   border: 0;
   padding: 0;
   background: rgb(var(--ink-rgb) / 0.55);
+  /* El velo no se hunde al tocarlo: es el fondo, no un botón. */
+  transform: none !important;
   /* El desenfoque es lo que separa "hay algo encima" de "la pantalla se
      oscureció". Sin él, el velo se lee como un bajón de brillo. */
   backdrop-filter: blur(3px);
@@ -33,7 +35,7 @@
   /* Nunca más alto que la pantalla menos un respiro: si la hoja llega al borde
      de arriba deja de leerse como una hoja y pasa a ser otra pantalla. */
   max-height: min(88vh, 100% - 40px);
-  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  border-radius: 20px 20px 0 0;
   border: 1px solid var(--border-base);
   border-bottom: 0;
   background: var(--surface-overlay);
@@ -42,9 +44,10 @@
      hasta el borde del teléfono, y el contenido quedar por encima de la barra
      del sistema. */
   padding-bottom: env(safe-area-inset-bottom);
-  animation: sheet-subir var(--transition-smooth) var(--ease-out) both;
+  /* `backwards` y no `both`: una animación retenida pisaría el transform del arrastre. */
+  animation: sheet-subir 340ms var(--ease-ios) backwards;
   /* Sólo transform: es lo único que se anima mientras el dedo arrastra. */
-  transition: transform var(--transition-smooth) var(--ease-out);
+  transition: transform 320ms var(--ease-ios);
   will-change: transform;
 }
 
@@ -123,7 +126,18 @@
   padding-right: 54px;
 }
 
+/* El círculo gris de iOS, dibujado de 30 px y tocable en 44. */
+.sheet__cerrar::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: rgb(var(--paper-rgb) / 0.1);
+}
+
 .sheet__cerrar {
+  isolation: isolate;
   position: absolute;
   top: 10px;
   right: 10px;
@@ -134,8 +148,9 @@
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--text-muted);
-  transition: background var(--transition-fast), color var(--transition-fast);
+  color: var(--text-secondary);
+  transition: background var(--transition-fast), color var(--transition-fast),
+    transform 300ms var(--ease-ios);
 }
 
 @media (hover: hover) and (pointer: fine) {

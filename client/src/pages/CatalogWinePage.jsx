@@ -98,9 +98,8 @@ export default function CatalogWinePage() {
     );
   }
 
-  // "Quiero probar": guarda el vino en Guardados (no en la bodega). Podés
-  // sumarlo como favorito. La bodega es solo stock real y entra por escaneo.
-  const handleWant = async (favorite = false) => {
+  // «Guardar»: queda en Favoritos, no en la bodega (la bodega es sólo lo que tenés o tomaste).
+  const handleSave = async () => {
     if (adding || added) return;
     try {
       setAdding(true);
@@ -112,11 +111,11 @@ export default function CatalogWinePage() {
         type: wine.type || "unknown",
         image: wine.image || "",
         vintage: wine.vintage,
-        favorite,
+        favorite: false,
         source: "search",
       });
       setAdded(true);
-      showSuccess(favorite ? `"${wine.name}" guardado como favorito` : `"${wine.name}" guardado en Favoritos`);
+      showSuccess(`"${wine.name}" guardado en Favoritos`);
     } catch {
       showError("No se pudo guardar el vino. Probá de nuevo.");
     } finally {
@@ -156,6 +155,34 @@ export default function CatalogWinePage() {
             un vino del catálogo no se edita, se agrega a la bodega. */}
         <WineIdentity wine={wine} />
 
+        {/* Un primario y un secundario, arriba: es lo que se viene a decidir. */}
+        <div className="catalog-actions">
+          <button
+            type="button"
+            className={`catalog-add-cta ${enBodega ? "is-added" : ""}`}
+            onClick={() => agregar.abrir(wine)}
+            disabled={Boolean(enBodega)}
+          >
+            {enBodega ? (
+              <><Icon name="check" size={18} /> {enBodega.bottles > 0 ? "Agregado a tu bodega" : "Anotado como ya tomado"}</>
+            ) : (
+              <><Icon name="plus" size={18} /> Agregar</>
+            )}
+          </button>
+          <button type="button" className="catalog-have-btn" onClick={handleSave} disabled={adding || added}>
+            {added ? (
+              <><Icon name="check" size={16} /> Guardado</>
+            ) : adding ? (
+              "Guardando…"
+            ) : (
+              <><Icon name="heart" size={16} /> Guardar</>
+            )}
+          </button>
+          <button type="button" className="catalog-scan-link" onClick={() => navigate("/agregar")}>
+            <Icon name="camera" size={16} /> Prefiero escanear la etiqueta
+          </button>
+        </div>
+
         {/* Ficha del vino (estilo Vivino): descripción, aromas, maridaje.
             Antes del plan, igual que en la ficha de un vino tuyo: primero qué es
             este vino, después qué hacer con él. Las dos pantallas muestran los
@@ -185,8 +212,8 @@ export default function CatalogWinePage() {
             no hay nada más arriba que ya diga "Precio": el título va en un
             encabezado real, igual que "Sobre este vino" y las reseñas, en vez
             de una leyenda chica que repetía lo que el número ya dice. */}
-        <div className="wine-price">
-          <h3 className="wine-price__heading"><Icon name="tag" size={16} /> Precio</h3>
+        <div className="wine-group wine-price">
+          <h3 className="wine-price__heading">Precio</h3>
           <div className="wine-price__row">
             <div className="wine-price__info">
               {priceLoading ? (
@@ -210,52 +237,6 @@ export default function CatalogWinePage() {
             Ver precios en MercadoLibre <Icon name="arrow-right" size={15} />
           </a>
         </div>
-
-        {/* CTA principal: tenerlo. Agregar a la bodega es una pregunta (cuántas botellas) y listo, sin
-            cámara. Guardarlo para probar queda como secundaria. */}
-        <button
-          type="button"
-          className={`catalog-add-cta ${enBodega ? "is-added" : ""}`}
-          onClick={() => agregar.abrir(wine)}
-          disabled={Boolean(enBodega)}
-        >
-          {enBodega ? (
-            <><Icon name="check" size={18} /> {enBodega.bottles > 0 ? "Agregado a tu bodega" : "Anotado como ya tomado"}</>
-          ) : (
-            <><Icon name="plus" size={18} /> Agregar a mi bodega</>
-          )}
-        </button>
-
-        <div className="catalog-cta-row">
-          <button
-            type="button"
-            className="catalog-have-btn"
-            onClick={() => handleWant(false)}
-            disabled={adding || added}
-          >
-            {added ? (
-              <><Icon name="check" size={16} /> Guardado</>
-            ) : adding ? (
-              "Guardando…"
-            ) : (
-              <><Icon name="heart" size={16} /> Quiero probarlo</>
-            )}
-          </button>
-          <button
-            type="button"
-            className="catalog-fav-cta"
-            onClick={() => handleWant(true)}
-            disabled={adding || added}
-            aria-label="Guardar como favorito"
-            title="Guardar como favorito"
-          >
-            <Icon name="heart" filled size={18} />
-          </button>
-        </div>
-
-        <button type="button" className="catalog-have-btn" onClick={() => navigate("/agregar")}>
-          <Icon name="camera" size={16} /> Prefiero escanear la etiqueta
-        </button>
 
         <AddToCellarSheet wine={agregar.vino} saving={agregar.guardando} onConfirm={agregar.confirmar} onCancel={agregar.cerrar} />
       </div>

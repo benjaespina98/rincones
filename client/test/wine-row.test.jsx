@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { useState } from "react";
 
 /**
@@ -118,12 +118,12 @@ describe("la fila no se repinta si no cambió", () => {
 describe("lo que la fila muestra según la vista", () => {
   beforeEach(() => displaySpy.mockClear());
 
-  it("en Probados no hay chip de probado: sería una columna repitiendo la misma palabra", () => {
-    const { rerender } = render(<WineRow {...base} vista="instock" />);
-    expect(screen.getByRole("button", { name: /como tomado/i })).toBeTruthy();
+  it("la fila no lleva pastilla de tomado: se marca desde el panel", () => {
+    const { rerender } = render(<WineRow {...base} />);
+    expect(screen.queryByRole("button", { name: /ya lo tomé|como tomado/i })).toBeNull();
 
-    rerender(<WineRow {...base} vista="probados" />);
-    expect(screen.queryByRole("button", { name: /como tomado/i })).toBeNull();
+    rerender(<WineRow {...base} expanded />);
+    expect(screen.getByRole("button", { name: "Ya lo tomé" })).toBeTruthy();
   });
 
   it("sin stock no se ofrece abrir una botella", () => {
@@ -133,16 +133,16 @@ describe("lo que la fila muestra según la vista", () => {
 
   it("el panel sólo existe cuando la fila está abierta", () => {
     const { rerender } = render(<WineRow {...base} />);
-    expect(screen.queryByRole("button", { name: "Favorito" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
 
     rerender(<WineRow {...base} expanded />);
-    expect(screen.getByRole("button", { name: "Favorito" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeTruthy();
   });
 
   it("en grilla no se despliega: ahí el corazón es el que se puede tocar", () => {
     render(<WineRow {...base} esGrilla expanded />);
     expect(screen.queryByText(/Abrí una botella/)).toBeNull();
-    expect(screen.getByRole("button", { name: /como favorito/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /en favoritos/i })).toBeTruthy();
   });
 });
 
@@ -152,6 +152,29 @@ describe("lo que la fila muestra según la vista", () => {
  * que no le robe el gesto al scroll, que revelar no sea ejecutar, y que la
  * fila abierta no te mande a otra pantalla con el toque siguiente.
  */
+describe("el panel se cierra animado", () => {
+  it("al plegar queda montado e inerte hasta que termina la animación", () => {
+    const { container, rerender } = render(<WineRow {...base} expanded />);
+    rerender(<WineRow {...base} expanded={false} />);
+    const panel = container.querySelector(".wine-row__plegable");
+    expect(panel).toHaveClass("is-cerrando");
+    expect(panel.getAttribute("inert")).not.toBeNull();
+
+    // jsdom no tiene AnimationEvent: React escucha el nombre con prefijo.
+    fireEvent(panel, new Event("webkitAnimationEnd", { bubbles: true }));
+    expect(container.querySelector(".wine-row__plegable")).toBeNull();
+  });
+
+  it("sin evento de animación (movimiento reducido) se desmonta igual", () => {
+    vi.useFakeTimers();
+    const { container, rerender } = render(<WineRow {...base} expanded />);
+    rerender(<WineRow {...base} expanded={false} />);
+    act(() => vi.advanceTimersByTime(400));
+    expect(container.querySelector(".wine-row__plegable")).toBeNull();
+    vi.useRealTimers();
+  });
+});
+
 describe("deslizar para llegar a las acciones", () => {
   beforeEach(() => displaySpy.mockClear());
 

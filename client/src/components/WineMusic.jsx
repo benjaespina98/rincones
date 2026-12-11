@@ -16,7 +16,7 @@ export default function WineMusic({ wine, info, plan = null }) {
   const { playlist, frase } = musicaDelVino(wine?.type, info?.structure, plan);
 
   return (
-    <section className="wine-music" aria-label="Para acompañar">
+    <section className="wine-music wine-group" aria-label="Para acompañar">
       <p className="wine-music__frase" aria-live="polite">{frase}</p>
       <div className="wine-music__acciones">
         <a className="wine-music__lista" href={playlistUrl(playlist)} target="_blank" rel="noopener noreferrer" aria-label={`${playlist.name}, en Spotify (se abre en otra ventana)`}>

@@ -3,23 +3,16 @@ import Icon from "./Icon";
 /**
  * El panel que se abre debajo de una fila de Mi Bodega.
  *
- * ── POR QUÉ ES TAN CHICO ────────────────────────────────────────────────────
- * Antes mostraba una ficha técnica en grilla (uva, cosecha, región, dónde está, precio), un renglón
- * de estado y hasta cinco botones con texto en dos filas: más alto que la propia fila y con todo
- * compitiendo por la atención. Ahora son DOS cosas, como en las apps de listas que se despliegan
- * (Mail, Recordatorios, Archivos):
+ * De arriba abajo: la descripción del vino (si la ficha la tiene), una línea apagada con lo que sirve
+ * para reconocer la botella y las acciones: marcar como tomado, guardar en Favoritos y eliminar, cada
+ * una con su ícono y su texto.
  *
- *   · una línea de texto apagado con lo que sirve para reconocer la botella ("Malbec · 2019 ·
- *     Valle de Uco · Cava 1"), y
- *   · una sola fila de acciones: la principal con texto y las demás sólo con ícono (con su nombre
- *     para el lector de pantalla y el tooltip): favorito, eliminar y, en Probados, volver a "sin probar".
- *
- * El stock NO se toca acá: vive en el stepper de la fila ("−" es "tomé una botella", "+" suma una). Antes el
- * panel repetía lo mismo con "Abrí una botella" y otro "+", y había tres puertas para lo mismo.
+ * El stock NO se toca acá: vive en el stepper de la fila ("−" es "tomé una botella", "+" suma una).
  */
 export default function WineRowPanel({
   wine,
-  conToggleProbado = false,
+  /** "Tomado 2 veces · hoy", cuando la fila no lo está diciendo ya. */
+  tomado = "",
   isPending,
   nuncaFueTuyo,
   enCava,
@@ -27,6 +20,8 @@ export default function WineRowPanel({
   onToggleFavorite,
   onEliminar,
 }) {
+  // Salida de Gemini o texto de la persona: dato no confiable, va como texto plano.
+  const descripcion = wine.description?.summary || wine.notes || "";
   const datos = [
     wine.varietal,
     wine.vintage,
@@ -39,47 +34,36 @@ export default function WineRowPanel({
     .join(" · ");
 
   return (
-    <div className="wine-row__expand wine-row__expand--compacto">
+    <div className="wine-row__expand">
+      {descripcion && <p className="wine-row__descripcion">{descripcion}</p>}
       {linea && <p className="wine-row__resumen">{linea}</p>}
+      {tomado && <p className="wine-row__resumen">{tomado}</p>}
 
-      <div className="wine-row__acciones wine-row__acciones--compacta">
-        {/* En "Probados" el chip de la cabecera se esconde (una columna entera repitiendo "Probado" no
-            informa), así que acá hace falta esta salida, o desmarcar un vino probado por error no
-            tendría cómo deshacerse. Nombra la acción, no el estado. */}
-        {conToggleProbado && (
-          <button
-            type="button"
-            className="wine-row__icon-btn wine-row__icon-btn--solo"
-            onClick={() => onToggleTasted(wine)}
-            disabled={isPending}
-            aria-label={wine.tasted ? "Marcar como sin probar" : "Marcar como ya probado"}
-            title={wine.tasted ? "Marcar como sin probar" : "Marcar como ya probado"}
-          >
-            <Icon name={wine.tasted ? "refresh" : "check"} size={18} />
-          </button>
-        )}
-
-        <button
-          type="button"
-          className={`wine-row__icon-btn wine-row__icon-btn--solo ${wine.favorite ? "is-fav" : ""}`}
-          onClick={() => onToggleFavorite(wine)}
-          disabled={isPending}
-          aria-pressed={!!wine.favorite}
-          aria-label="Favorito"
-          title="Favorito"
-        >
-          <Icon name="heart" filled={wine.favorite} size={18} />
+      <div className="wine-row__acciones">
+        <button type="button" className="wine-row__accion" onClick={() => onToggleTasted(wine)} disabled={isPending}>
+          <Icon name={wine.tasted ? "refresh" : "check"} size={18} />
+          <span>{wine.tasted ? "Sacar de tomados" : "Ya lo tomé"}</span>
         </button>
 
         <button
           type="button"
-          className="wine-row__icon-btn wine-row__icon-btn--solo wine-row__icon-btn--danger"
+          className={`wine-row__accion ${wine.favorite ? "is-fav" : ""}`}
+          onClick={() => onToggleFavorite(wine)}
+          disabled={isPending}
+          aria-pressed={!!wine.favorite}
+        >
+          <Icon name="heart" filled={wine.favorite} size={18} />
+          <span>Guardar</span>
+        </button>
+
+        <button
+          type="button"
+          className="wine-row__accion wine-row__accion--peligro"
           onClick={() => onEliminar(wine._id)}
           disabled={isPending}
-          aria-label="Eliminar"
-          title="Eliminar"
         >
           <Icon name="trash" size={18} />
+          <span>Eliminar</span>
         </button>
       </div>
     </div>

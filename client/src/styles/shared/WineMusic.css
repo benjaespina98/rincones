@@ -2,9 +2,7 @@
 .wine-music {
   display: grid;
   gap: 10px;
-  /* El mismo ritmo que la descripción de arriba (filete fino y 18 px de aire), para que se lea como su continuación. */
-  padding: 18px 2px 4px;
-  border-top: 1px solid var(--line);
+  padding: 14px 16px 4px;
 }
 
 .wine-music__frase {
@@ -25,9 +23,9 @@
   gap: 12px;
   min-height: 56px;
   padding: 10px 14px;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--border-card);
-  background: var(--surface-card);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background: var(--surface);
   color: var(--text);
   text-decoration: none;
   transition: border-color var(--transition-fast), transform var(--transition-fast);

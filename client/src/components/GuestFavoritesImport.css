@@ -1,0 +1,32 @@
+.guest-pasar {
+  display: grid;
+  gap: var(--space-sm);
+  color: var(--text-secondary);
+}
+
+.guest-pasar p,
+.guest-pasar ul {
+  margin: 0;
+}
+
+.guest-pasar ul {
+  padding-left: 1.2em;
+  color: var(--text);
+}
+
+.guest-pasar button {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+}
+
+.guest-pasar__si {
+  background: var(--accent-fill);
+  color: var(--paper);
+}
+
+.guest-pasar__no {
+  background: none;
+  color: var(--accent-soft);
+}

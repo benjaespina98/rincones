@@ -52,8 +52,9 @@ export const resetPassword = async ({ token, email, newPassword }) => {
   return data;
 };
 
-export const verifyEmail = async ({ token, email }) => {
-  const { data } = await api.post("/auth/verify-email", { token, email });
+// `password` sólo hace falta si este navegador no tiene la sesión de esa cuenta.
+export const verifyEmail = async ({ token, email, password }) => {
+  const { data } = await api.post("/auth/verify-email", { token, email, password });
   return data;
 };
 

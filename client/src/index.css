@@ -3,8 +3,8 @@
 
 :root {
   /* Brand palette (accessible, dark + wine accent) */
-  --bg: #14161f;
-  --bg-deep: #0e1017;
+  --bg: #101012;
+  --bg-deep: #0a0a0b;
   /* ── LOS NOMBRES VIEJOS, APUNTANDO AL SISTEMA NUEVO ──────────────────────
      Estos seis están escritos en las 49 hojas de la app. En vez de buscarlos y
      reemplazarlos uno por uno —que es el cambio que rompe cosas en pantallas
@@ -17,45 +17,27 @@
   --surface-2: var(--surface-raised);
   --surface-hover: rgb(var(--paper-rgb) / 0.10);
   --glass: var(--surface-overlay);
-  --elevated: linear-gradient(
-    160deg,
-    rgb(var(--paper-rgb) / 0.065),
-    rgb(var(--paper-rgb) / 0.04)
-  );
+  --elevated: rgb(var(--paper-rgb) / 0.055);
 
   /* ── EL FONDO DE LA APP, EN UN SOLO LUGAR ─────────────────────────────────
-     Éste es el fondo de Descubrí, y ahora es el de todas las pantallas.
+     Un gris casi negro y neutro, sin halo ni degradado (criterio iOS). Lo pinta `body` y
+     nadie más; los overlays opacos (splash, editor de perfil) usan `--app-bg` para tapar
+     lo de atrás. Es una imagen (un degradado de un solo color) porque se usa como
+     `background-image`. Si cambia, cambiar también `theme-color` (index.html y manifest). */
+  --app-bg-bottom: var(--bg);
+  --app-bg-bottom-rgb: 16 16 18;
+  --app-bg: linear-gradient(var(--bg), var(--bg));
 
-     Antes había SEIS declaraciones de fondo a pantalla completa, cada una con
-     su propio degradado: `body`, `#root`, `.app-layout`, `.auth-screen`,
-     `.splash`, `.profile-editor` (más las dos del panel de admin). Tres de
-     ellas se tapaban entre sí —la de `body`, la más elaborada, no se veía
-     NUNCA, porque `#root` la cubría entera con un color plano— y las que sí se
-     veían no coincidían: el violeta del login estaba más arriba y más fuerte
-     que el de la app, el splash no tenía el tinte vino de abajo, y el editor
-     de perfil era un plano liso. O sea que entrar a la app, abrir el perfil o
-     que apareciera el splash cambiaba el color de la pantalla, sin que ese
-     cambio significara nada.
-
-     Ahora lo pinta `body` y nadie más: todo lo que va encima
-     (`#root`, `.app-layout`, `.auth-screen`) va transparente y lo deja pasar.
-     Lo que es un overlay opaco de verdad —splash, editor de perfil— lo repite
-     a propósito, porque tiene que tapar lo de atrás.
-
-     Si mañana cambia el fondo, se cambia acá y en ningún otro lado. */
-  /* El color con el que termina el fondo abajo: lo usan las barras fijas del pie para no marcar un borde. */
-  --app-bg-bottom: #12141c;
-  --app-bg-bottom-rgb: 18 20 28;
-  --app-bg:
-    radial-gradient(120% 55% at 92% -6%, rgb(var(--accent-strong-rgb) / 0.11), transparent 62%),
-    linear-gradient(180deg, #161923 0%, #14161f 55%, var(--app-bg-bottom) 100%);
-
-  /* Accent Colors */
-  --accent: #7e59c9;
-  --accent-light: #b497f3;
-  --accent-strong: #6c48b4;
-  --accent-soft: #cbb5f7;
-  --accent-muted: rgb(var(--accent-rgb) / 0.18);
+  /* Accent Colors
+     Ciruela apagada, del lado del bordó del logo, y no el violeta saturado de antes. No es el
+     bordó puro a propósito: aclarado para texto se confunde con el rojo de peligro
+     (--danger-text), el rosa de favorito y el punto de los tintos. Blanco sobre --accent da
+     6,3:1 (test/contraste-botones). */
+  --accent: #8c4a6e;
+  --accent-light: #dba9c2;
+  --accent-strong: #6f3a57;
+  --accent-soft: #e8c6d8;
+  --accent-muted: rgb(var(--accent-rgb) / 0.24);
 
   /* ── EL RELLENO DE TODO LO PRIMARIO ───────────────────────────────────────
      Un color plano, y en un solo lugar.
@@ -76,20 +58,13 @@
      El color no cambia: es el mismo violeta de siempre, lleno en vez de
      estirado. */
   --accent-fill: var(--accent);
-  /* Hover del botón primario: MÁS OSCURO, no más claro. Con --accent-light el texto blanco caía a
-     2,42:1; con este pasa a 6,14:1 (AA pide 4,5). Medido con la fórmula de luminancia de WCAG. */
-  --accent-fill-hover: #7447c2;
+  /* Hover del botón primario: MÁS OSCURO, no más claro. Con --accent-light el texto blanco no llega
+     a AA; con este pasa de 7:1 (AA pide 4,5). Medido con la fórmula de luminancia de WCAG. */
+  --accent-fill-hover: #763b5c;
 
-  /* ── EL VIOLETA COMO TEXTO ES OTRO VIOLETA ───────────────────────────────
-     --accent (#7e59c9) da 3.57 sobre el fondo: como TEXTO no pasa AA. Como
-     RELLENO está perfecto, porque ahí la regla es el contraste del texto que
-     va ENCIMA, no el del color contra el fondo — y por eso no se toca: es la
-     identidad de la marca y se ve en cada botón primario.
-
-     La contradicción se resuelve separando los dos usos en dos tokens en vez
-     de recordar la regla. Todo lo que sea texto, link o ícono que tenga que
-     leerse usa éste; --accent queda para pintar. Si mañana alguien escribe
-     `color: var(--accent)`, está usando el token equivocado y se ve. */
+  /* ── EL ACENTO COMO TEXTO ES OTRO TONO ───────────────────────────────────
+     --accent como TEXTO sobre el fondo no llega a AA (≈3:1): es para pintar. Todo lo que sea
+     texto, link o ícono que tenga que leerse usa éste. */
   --accent-text: var(--accent-light);
 
   --wine: #c6465f;
@@ -119,16 +94,16 @@
      Con los canales sueltos la transparencia se deriva donde se usa —
      `rgb(var(--accent-rgb) / 0.18)` — y el color sigue viviendo en un solo
      lugar. Es la diferencia entre tener tokens y que los tokens manden. */
-  --accent-rgb: 126 89 201;
-  --accent-light-rgb: 180 151 243;
-  --accent-strong-rgb: 108 72 180;
+  --accent-rgb: 140 74 110;
+  --accent-light-rgb: 219 169 194;
+  --accent-strong-rgb: 111 58 87;
   /* Los dos fondos, en canales. Los usan los velos y las capas translúcidas
      que antes escribían `rgba(9, 11, 19, 0.92)` a mano — que además no era
      exactamente --bg, sino uno de los cuatro "casi negros" que convivían. */
-  --bg-rgb: 20 22 31;
-  --bg-deep-rgb: 14 16 23;
+  --bg-rgb: 16 16 18;
+  --bg-deep-rgb: 10 10 11;
   --success-text-rgb: 127 227 180;
-  --surface-raised-rgb: 38 41 53;
+  --surface-raised-rgb: 36 36 39;
   /* Azul de información. No estaba en la paleta y sin embargo se usaba: el
      panel de admin tenía dos azules distintos escritos a mano para decir lo
      mismo. Es semántico, no decorativo — avisos que no son ni error ni éxito. */
@@ -165,11 +140,11 @@
      porque lo que tapa tiene que tapar de verdad. */
   --surface-base: rgb(var(--paper-rgb) / 0.045);
   --surface-raised: rgb(var(--paper-rgb) / 0.075);
-  --surface-overlay: rgb(27 30 41 / 0.97);
+  --surface-overlay: rgb(28 28 31 / 0.97);
   /* Lo que FLOTA sobre contenido sin un velo propio (listas desplegables, avisos, paneles,
      encabezados pegajosos) tiene que ser opaco: las superficies de arriba son blanco con alfa
      y, sin nada opaco debajo, el texto de atrás se lee a través. Mismo valor que el overlay. */
-  --surface-float: rgb(27 30 41);
+  --surface-float: rgb(28 28 31);
 
   /* ══ BORDES: LUZ, NO LÍNEAS ═══════════════════════════════════════════════
      Un borde en una interfaz oscura no es una línea dibujada: es el canto de
@@ -273,15 +248,15 @@
   /* ── TRES NIVELES, MEDIDOS ─────────────────────────────────────────────────
      El peor caso no es la card sino su estado pulsado (hover) sobre el pico del
      halo de acento, arriba a la derecha de la página. Contraste medido ahí:
-       --text-secondary  #c3c7d6   7,11  (≥ 7 que se pidió; 8,5 sobre la card)
-       --text-muted      #b0b5c6   5,86
-       --text-subtle     #9ca1b4   4,66  (≥ 4,5 AA; 5,4 sobre la card)
-     Neutros con un pelo de azul, para que no tiñan la card: el violeta queda para
-     el acento. Se conservan los cuatro nombres porque están escritos en ~50
+       --text-secondary  #c7c7cc   (≥ 7 sobre la card)
+       --text-muted      #aeaeb4
+       --text-subtle     #9c9ca3   (≥ 4,5 AA)
+     Neutros, para que no tiñan la card: el acento queda para
+     lo que se toca. Se conservan los cuatro nombres porque están escritos en ~50
      hojas; muted y subtle son el tercer nivel de la escala. */
-  --text-secondary: #c3c7d6;
-  --text-muted: #b0b5c6;
-  --text-subtle: #9ca1b4;
+  --text-secondary: #c7c7cc;
+  --text-muted: #aeaeb4;
+  --text-subtle: #9c9ca3;
   
   /* Borders & Lines */
   --line: rgb(var(--paper-rgb) / 0.10);
@@ -386,6 +361,8 @@
   
   /* Transitions */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* La curva tipo resorte de iOS: sale rápido y se asienta sin rebotar. */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --transition-fast: 150ms var(--ease-out);
   --transition-smooth: 220ms var(--ease-out);
@@ -622,7 +599,7 @@ button {
      golpe al tocarlo en vez de hundirse. Una línea, y se siente en cada
      interacción. Las reglas de clase que ya declaran su propio `transition`
      con `transform` la pisan sin perder nada. */
-  transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
+  transition: transform 300ms var(--ease-ios), opacity 120ms var(--ease-out);
 }
 
 /* El anillo de foco de teclado: 2px de acento al 60% con separación. Nunca se suprime sin
@@ -664,7 +641,9 @@ button:disabled,
    Antes se atenuaba todo el botón: en uno del ancho de una card parpadeaba. */
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active {
-  transform: scale(0.98);
+  transform: scale(0.97);
+  /* Hunde rápido y vuelve con el resorte. */
+  transition-duration: 90ms;
 }
 
 /* Los botones de ícono son chicos: .98 casi no se nota, .94 sí. */
@@ -739,8 +718,8 @@ button:not(:disabled):active,
     .button
   ):not(:disabled) {
   transition-property: transform, opacity, color, background-color, border-color, box-shadow;
-  transition-duration: 120ms;
-  transition-timing-function: var(--ease-out);
+  transition-duration: 300ms, 120ms, 120ms, 120ms, 120ms, 120ms;
+  transition-timing-function: var(--ease-ios), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out);
 }
 
 /* Los íconos dentro de un botón nunca capturan el click: sin esto, el target
@@ -933,9 +912,7 @@ img {
   font-family: var(--font-family-sans);
   font-size: var(--text-2xs);
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent-soft);
+  color: var(--text-muted);
 }
 
 .section-heading {

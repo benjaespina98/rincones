@@ -647,7 +647,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
       return {
         illustration: "cava",
         title: "No hay vinos sin stock",
-        hint: "Acá van los vinos sin botellas que todavía no probaste. No se pierde nada: siguen guardados.",
+        hint: "Los que no te quedan y todavía no tomaste. No se pierde ninguno.",
         actionLabel: "Ver lo que tenés",
         onAction: () => setVista("instock"),
       };
@@ -676,7 +676,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
     return {
       illustration: "favoritos",
       title: "Sin favoritos",
-      hint: "Marcá vinos con el corazón para verlos acá.",
+      hint: "Guardá vinos con el corazón y quedan acá.",
       actionLabel: "Ver lo que tenés",
       onAction: () => setVista("instock"),
     };
@@ -838,9 +838,9 @@ export default function BodyPage({ initialFilter = "instock" }) {
         showSuccess(
           wine.favorite
             ? sinLugar
-              ? `Eliminado de favoritos · sigue guardado en «${dondeQueda({ ...wine, favorite: false })}»`
-              : "Eliminado de favoritos"
-            : "Agregado a favoritos"
+              ? `Quitado de Favoritos · sigue guardado en «${dondeQueda({ ...wine, favorite: false })}»`
+              : "Quitado de Favoritos"
+            : "Guardado en Favoritos"
         );
       }),
     [withPendingAction, toggleFavorite, showSuccess]
@@ -1198,7 +1198,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
                 {
                   id: VISTA_SIN_STOCK,
                   label: "Sin stock",
-                  title: "Los que no te quedan y todavía no probaste: siguen guardados",
+                  title: "Los que no te quedan y todavía no tomaste",
                   count: conteoPorVista.sinStock,
                 },
               ]
@@ -1242,13 +1242,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
           larga —el patrón del sistema— lo vuelve invisible para quien no sabe que
           existe. Aparece recién con tres vinos: con dos, tocarlos de a uno es más
           rápido que entrar y salir de un modo. */}
-      {/* "Probado" no le decía nada a quien no usa la app todos los días. Acá se dice una
-          vez, con las palabras de la calle: lo que ya tomaste, por haberlo comprado o por
-          haberlo tomado en otro lado, lo tengas todavía en la bodega o no. */}
-      {!loading && !error && vista === "probados" && (
-        <p className="bodega-nota">Los que ya tomaste, estén o no en tu bodega.</p>
-      )}
-
       {/* La línea de resumen ("3 botellas · 2 uvas") comparte renglón con el botón: antes era
           una tarjeta de números grandes que se llevaba media pantalla. Va DESPUÉS de las
           fichas de filtro a propósito: describe el resultado del segmentado y de los filtros,
@@ -1278,7 +1271,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
           )}
           {!modoSeleccion && sortedWines.length >= 3 && (
             <button type="button" className="bodega-seleccionar" onClick={() => setModoSeleccion(true)}>
-              <Icon name="check" size={14} /> Seleccionar
+              Seleccionar
             </button>
           )}
         </div>

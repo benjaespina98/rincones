@@ -48,7 +48,7 @@
    la barra de arriba: el perfil, la configuración y cerrar sesión viven ahí, y
    una app con cinco lugares de abajo no necesita un sexto arriba. */
 export const TABS = [
-  { id: "descubri", label: "Descubrí", path: "/", icon: "sparkle" },
+  { id: "descubri", label: "Descubrí", path: "/", icon: "compass" },
   { id: "sommelier", label: "Sommelier", path: "/sommelier", icon: "wine-glass" },
   { id: "bodega", label: "Mi Bodega", path: "/bodega", icon: "bottle" },
   { id: "cuenta", label: "Cuenta", path: "/perfil", icon: "user" },

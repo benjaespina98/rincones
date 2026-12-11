@@ -1,11 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import Icon from "./Icon";
 import ConceptTerm from "./ConceptTerm";
 import WineStructure from "./WineStructure";
 import LoadingSkeleton from "./LoadingSkeleton";
 import ErrorState from "./ErrorState";
-import BottomSheet from "./BottomSheet";
-import { wineDisplayName } from "../utils/wineIdentity";
 
 /**
  * "Sobre este vino": lo que la app sabe del vino, generado con IA.
@@ -31,9 +29,9 @@ import { wineDisplayName } from "../utils/wineIdentity";
  * la razón por la que alguien abre la ficha de un vino que ya conoce. Escondido
  * detrás de un botón, ese vistazo no existe.
  *
- * Arriba, siempre visible: el resumen, el perfil en barras, los aromas y la
- * graduación. Detrás del botón: el contexto y el "¿sabías que?" — los dos
- * párrafos, que se leen una vez y después sólo cuestan scroll.
+ * Arriba, siempre visible: el arranque del resumen, el perfil en barras, los aromas
+ * y la graduación. Detrás de «Leer más», que se abre en el lugar: el resto del
+ * resumen, el contexto y el «¿sabías que?».
  *
  * ── LO QUE NO SE DICE DOS VECES ─────────────────────────────────────────────
  * La temperatura y el aireado son del Plan, no de acá: ver `sinRepetirElPlan`.
@@ -67,57 +65,37 @@ const sinRepetirElPlan = (texto) => {
     .trim();
 };
 
+/** Lo que se ve sin abrir: el resumen entero si es corto; si es largo, sus primeras oraciones. */
+const partirResumen = (texto) => {
+  const entero = String(texto || "").trim();
+  if (entero.length <= 150) return [entero, ""];
+  // Se corta sólo en un punto seguido de espacio: «13.5%» no es el fin de una oración.
+  const oraciones = entero.match(/[\s\S]+?(?:[.!?](?=\s|$)|$)/g) || [entero];
+  let visible = "";
+  let i = 0;
+  while (i < oraciones.length && visible.length < 60) visible += oraciones[i++];
+  return [visible.trim(), oraciones.slice(i).join("").trim()];
+};
+
 export default function WineAbout({ loading, failed, info, onRetry, wine }) {
-  // Plegado por defecto, pero ahora esconde bastante menos: sólo lo que se
-  // consulta una vez (cómo tomarlo, la graduación, la curiosidad).
   const [abierto, setAbierto] = useState(false);
-  // La descripción completa, en una hoja a pantalla casi completa: tocar el texto (o «Leer todo») la abre.
-  const [lecturaAbierta, setLecturaAbierta] = useState(false);
-  const resumenLargo = (info?.summary || "").length > 150;
+  const masId = useId();
 
   if (!loading && !failed && !info) return null;
 
+  const [arranque, resto] = partirResumen(info?.summary);
   // Lo que queda del "cómo tomarlo" una vez sacado lo que el Plan ya dijo.
   const detalle = sinRepetirElPlan(info?.body);
-
-  // Si no hay nada detrás de lo que ya se ve, no se ofrece abrir nada. La
-  // graduación salió de esta cuenta al subir a la parte visible: si no, un vino
-  // con alcohol y nada más ofrecía un botón que abría en blanco.
-  const hayDetalle = Boolean(info && (detalle || info.funFact));
+  // Si no hay nada detrás de lo que ya se ve, no se ofrece abrir nada.
+  const hayDetalle = Boolean(info && (resto || detalle || info.funFact));
 
   return (
-    <div className="wine-about">
-      <BottomSheet
-        isOpen={lecturaAbierta}
-        onClose={() => setLecturaAbierta(false)}
-        title={wine ? wineDisplayName(wine) : "Sobre este vino"}
-        className="about-sheet"
-      >
-        <div className="about-sheet__texto">
-          {info?.summary && <p className="about-sheet__resumen">{info.summary}</p>}
-          {detalle && <p className="about-sheet__parrafo">{detalle}</p>}
-          {info?.alcohol && (
-            <p className="about-sheet__dato">
-              <strong>{info.alcohol}%</strong> alcohol
-            </p>
-          )}
-          {info?.funFact && (
-            <p className="wine-about__fact-fun">
-              <Icon name="sparkle" size={14} />
-              <span>{info.funFact}</span>
-            </p>
-          )}
-        </div>
-      </BottomSheet>
-      {/* El ícono y el rótulo ya dicen que es generado; abajo había además un
-          renglón de descargo repitiéndolo. Va en el title. */}
+    <section className="wine-about wine-group">
       <div className="wine-about__head">
-        <h3 title="Descripción orientativa generada con IA">
-          <Icon name="sparkles" size={16} /> Sobre este vino
-        </h3>
+        <h3 title="Descripción orientativa generada con IA">Sobre este vino</h3>
         {info && !info.known && (
           <span className="wine-about__tag" title="Del estilo, no de esta botella">
-            aproximado
+            Aproximado
           </span>
         )}
       </div>
@@ -130,27 +108,32 @@ export default function WineAbout({ loading, failed, info, onRetry, wine }) {
 
       {info && !loading && (
         <>
-          {info.summary && (
-            <>
-              {/* El párrafo largo se recorta a tres renglones: lo primero que se lee es el estilo del vino, no un muro de texto. */}
-              {resumenLargo || hayDetalle ? (
-                <button
-                  type="button"
-                  className={`wine-about__summary wine-about__summary--tocable${resumenLargo ? " is-clamped" : ""}`}
-                  onClick={() => setLecturaAbierta(true)}
-                  aria-label="Leer la descripción completa"
-                >
-                  {info.summary}
-                </button>
-              ) : (
-                <p className="wine-about__summary">{info.summary}</p>
-              )}
-              {(resumenLargo || hayDetalle) && (
-                <button type="button" className="wine-about__leer" onClick={() => setLecturaAbierta(true)}>
-                  Leer todo <Icon name="expand" size={14} />
-                </button>
-              )}
-            </>
+          {/* Texto común, que se puede leer y seleccionar; el control va aparte. */}
+          {arranque && <p className="wine-about__summary">{arranque}</p>}
+
+          {hayDetalle && (
+            <div className="wine-about__disclosure">
+              {/* Se abre en el lugar (grid 0fr → 1fr): el contenido queda montado para que haya alto que animar. */}
+              <div id={masId} className="wine-about__more" aria-hidden={!abierto} inert={!abierto}>
+                <div className="wine-about__more-inner">
+                  <div className="wine-about__more-content">
+                    {resto && <p className="wine-about__summary">{resto}</p>}
+                    {detalle && <p className="wine-about__body">{detalle}</p>}
+                    {info.funFact && <p className="wine-about__fact-fun">{info.funFact}</p>}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="wine-about__toggle"
+                onClick={() => setAbierto((v) => !v)}
+                aria-expanded={abierto}
+                aria-controls={masId}
+              >
+                {abierto ? "Leer menos" : "Leer más"}
+                <Icon name="chevron-down" size={16} />
+              </button>
+            </div>
           )}
 
           {/* El perfil en barras, sin nada que tocar: es lo que se mira de un
@@ -204,54 +187,8 @@ export default function WineAbout({ loading, failed, info, onRetry, wine }) {
             </div>
           )}
 
-          {hayDetalle && (
-            <button
-              type="button"
-              className="wine-about__toggle"
-              onClick={() => setAbierto((v) => !v)}
-              aria-expanded={abierto}
-            >
-              {/* Se llamaba "Cómo tomarlo" y prometía justo lo que el Plan ya
-                  había contestado dos bloques más arriba. Lo que queda adentro
-                  es contexto: en qué copa, cuánto aguanta abierta, para qué
-                  momento va, y la curiosidad. */}
-              {abierto ? "Ocultar" : "Más sobre este vino"}
-              <Icon name={abierto ? "minus" : "plus"} size={14} />
-            </button>
-          )}
-
-          {/* Mismo gesto que el resto de la app (ver CollapsibleSection): se
-              anima con grid-template-rows en vez de aparecer de golpe. El
-              contenido queda montado siempre —ya vino con la respuesta de la
-              IA, no cuesta nada tenerlo ahí— así que hay altura real para
-              animar. Sólo existe si hay algo que mostrar (mismo criterio que
-              el botón que la abre). */}
-          {hayDetalle && (
-          <div className="wine-about__more" aria-hidden={!abierto}>
-            <div className="wine-about__more-inner">
-              {detalle && <p className="wine-about__body">{detalle}</p>}
-
-              {/* Los chips de maridaje no están más. Desde que dicen platos
-                  concretos ("ojo de bife a la parrilla") se pisan con el plato
-                  que propone el Plan, en la misma pantalla y con receta: cuatro
-                  sugerencias sin desarrollar al lado de una desarrollada. Para
-                  elegir vino desde la comida está el Sommelier. */}
-
-              {/* El "¿sabías que?", último y dentro de lo plegado: es lo más
-                  lindo de leer y lo menos urgente. A quien no le interesa no le
-                  cuesta un píxel de scroll, porque esta sección arranca cerrada;
-                  quien la abrió es porque vino a leer sobre el vino. */}
-              {info.funFact && (
-                <p className="wine-about__fact-fun">
-                  <Icon name="sparkle" size={14} />
-                  <span>{info.funFact}</span>
-                </p>
-              )}
-            </div>
-          </div>
-          )}
         </>
       )}
-    </div>
+    </section>
   );
 }

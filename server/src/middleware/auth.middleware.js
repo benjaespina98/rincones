@@ -116,11 +116,21 @@ const requireAdmin = async (req, res, next) => {
  *
  * El token trae los dos datos y así no cuesta una consulta. Si alguno falta se mira la base, para que
  * confirmar el email o cargar la fecha valga al instante y no a los 15 minutos.
+ *
+ * Las escrituras comprueban además que la cuenta siga existiendo: con el token vigente, una cuenta
+ * borrada podía seguir creando datos huérfanos hasta 15 minutos.
  */
+const ESCRITURAS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
 const requireCuentaCompleta = async (req, res, next) => {
   try {
     if (!req.user?.id) return res.status(401).json({ message: "Token requerido" });
-    if (req.cuentaCompleta) return next();
+    if (req.cuentaCompleta) {
+      if (ESCRITURAS.has(req.method) && !(await User.exists({ _id: req.user.id }))) {
+        return res.status(401).json({ message: "La cuenta ya no existe" });
+      }
+      return next();
+    }
 
     const user = await User.findById(req.user.id).select("emailVerified birthDate").lean();
     if (!user) return res.status(401).json({ message: "La cuenta ya no existe" });

@@ -158,12 +158,13 @@ describe("Descubrí: la tarjeta no espera ninguna foto", () => {
     expect(screen.queryByRole("status", { name: /cargando la recomendación/i })).toBeNull();
   });
 
-  it("sin ícono delante del rótulo, sin maridaje y con el botón 'Quiero probarlo'", async () => {
+  it("sin ícono delante del rótulo, sin maridaje y con el botón 'Guardar'", async () => {
     await montar([vino("b", FOTO("b"))]);
     await nombreRecomendado();
     expect(document.querySelector(".spotlight__eyebrow .icon")).toBeNull();
     expect(document.querySelector(".spotlight__pairing")).toBeNull();
-    expect(screen.getByRole("button", { name: /quiero probarlo/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+    expect(screen.queryByText(/quiero probar/i)).toBeNull();
   });
 });
 

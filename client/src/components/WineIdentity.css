@@ -26,24 +26,29 @@
 }
 
 .wine-id__row {
+  position: relative;
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
-  /* Una línea entre filas, no un borde por fila: separa sin encerrar. */
-  border-bottom: 1px solid var(--line);
+  padding: 11px 16px;
 }
 
-.wine-id__row:last-child {
-  border-bottom: 0;
+/* Separador fino, que no llega al borde izquierdo. */
+.wine-id__row + .wine-id__row::before,
+.wine-id__cellar::before,
+.wine-id__since::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--line);
 }
 
 .wine-id__row dt {
-  flex: 0 0 84px;
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-base);
   color: var(--text-secondary);
 }
 
@@ -51,8 +56,9 @@
   margin: 0;
   min-width: 0;
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
+  text-align: right;
   /* Los números de cosecha alineados: en una lista de fichas se comparan solos. */
   font-variant-numeric: tabular-nums;
 }
@@ -92,14 +98,12 @@
    frase explicándolo y otra aclarando que era estimado—: para un dato que son dos
    años, tres líneas es más texto que información. */
 .wine-id__cellar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 9px;
-  padding: 10px 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  padding: 12px 16px;
   font-size: var(--text-sm);
 }
 
@@ -119,20 +123,14 @@
 }
 
 .wine-id__cellar--peak {
-  border-color: rgb(var(--success-rgb) / 0.35);
-  background: rgb(var(--success-rgb) / 0.08);
   color: var(--success-text);
 }
 
 .wine-id__cellar--early {
-  border-color: rgb(var(--gold-rgb) / 0.32);
-  background: rgb(var(--gold-rgb) / 0.07);
   color: var(--gold-soft);
 }
 
 .wine-id__cellar--past {
-  border-color: rgb(var(--wine-rgb) / 0.32);
-  background: rgb(var(--wine-rgb) / 0.07);
   color: var(--type-red);
 }
 
@@ -148,12 +146,13 @@
    ("mejor a partir de 2028" pesa distinto si lo tenés desde 2019), pero no
    compite con ella — no cambia ninguna decisión por sí solo. */
 .wine-id__since {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   margin: 0;
-  padding: 0 2px;
+  padding: 12px 16px;
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
@@ -165,22 +164,6 @@
 }
 
 .wine-id__since-ago {
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  color: var(--text-muted);
 }
 
-@media (min-width: 520px) {
-  .wine-id__grid {
-    /* En pantallas más anchas, dos columnas: la ficha entra sin scrollear y las
-       filas quedan cortas, que es cuando una grilla rótulo → valor se lee mejor. */
-    grid-template-columns: 1fr 1fr;
-    column-gap: 24px;
-  }
-
-  /* Con dos columnas, la última línea de cada columna no lleva separador. */
-  .wine-id__row:nth-last-child(2):nth-child(odd) {
-    border-bottom: 0;
-  }
-}

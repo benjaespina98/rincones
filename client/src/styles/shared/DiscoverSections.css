@@ -78,9 +78,9 @@
   flex-shrink: 0;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-chip);
-  background: transparent;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgb(var(--paper-rgb) / 0.08);
   color: var(--text-secondary);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -94,7 +94,6 @@
 }
 
 .explore__tab.is-active {
-  border-color: var(--line-accent);
   background: var(--accent-muted);
   color: var(--accent-soft);
 }

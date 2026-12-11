@@ -405,7 +405,9 @@ const resetPassword = async (req, res, next) => {
 
     const hashedToken = crypto.createHash("sha256").update(String(token)).digest("hex");
 
-    const user = await User.findOne({ email, passwordResetToken: hashedToken }).select("+passwordResetToken +passwordResetExpires +passwordHash");
+    const user = await User.findOne({ email, passwordResetToken: hashedToken }).select(
+      "+passwordResetToken +passwordResetExpires +passwordHash +emailVerificationToken +emailVerificationExpires"
+    );
 
     if (!user || !user.passwordResetExpires || user.passwordResetExpires < Date.now()) {
       return res.status(400).json({ message: "Token inválido o expirado" });
@@ -416,6 +418,10 @@ const resetPassword = async (req, res, next) => {
     user.passwordHash = newHash;
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
+    // Llegar hasta acá prueba que lee ese correo: el email queda confirmado.
+    user.emailVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
     await user.save();
 
     // Restablecer la contraseña cierra TODAS las sesiones abiertas. Si alguien
@@ -439,6 +445,11 @@ const resetPassword = async (req, res, next) => {
  * Es de un solo uso porque limpiamos `emailVerificationToken` apenas se usa:
  * un segundo click con el mismo link ya no encuentra ningún usuario con ESE
  * hash, así que cae en "inválido o expirado" en vez de volver a verificar.
+ *
+ * El link solo NO alcanza: quien registra un email ajeno elige la contraseña, y
+ * si el dueño del correo tocaba el enlace le dejaba la cuenta activa. Hace falta
+ * además la sesión de esa misma cuenta o su contraseña. Quien no la sabe pasa
+ * por «Olvidé mi contraseña», que la cambia y cierra las sesiones.
  */
 const verifyEmail = async (req, res, next) => {
   try {
@@ -453,10 +464,23 @@ const verifyEmail = async (req, res, next) => {
     const user = await User.findOne({
       email: String(email).trim().toLowerCase(),
       emailVerificationToken: hashedToken,
-    }).select("+emailVerificationToken +emailVerificationExpires");
+    }).select("+emailVerificationToken +emailVerificationExpires +passwordHash");
 
     if (!user || !user.emailVerificationExpires || user.emailVerificationExpires < Date.now()) {
       return res.status(400).json({ message: "El enlace es inválido o expiró. Pedí uno nuevo." });
+    }
+
+    // Sin consumir el token: la pantalla pide la contraseña y vuelve a intentar con el mismo enlace.
+    if (req.user?.id !== String(user._id)) {
+      const password = limpiarPassword(req.body.password);
+      if (!password) {
+        return res
+          .status(403)
+          .json({ message: "Escribí la contraseña de la cuenta para confirmarla", code: "FALTA_CONTRASENA" });
+      }
+      if (!user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+        return res.status(403).json({ message: "La contraseña no es correcta", code: "CONTRASENA_INCORRECTA" });
+      }
     }
 
     user.emailVerified = true;

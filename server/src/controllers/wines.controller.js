@@ -116,6 +116,29 @@ const addMoment = async (req, res) => {
   }
 };
 
+const updateMoment = async (req, res) => {
+  try {
+    const moment = await winesService.updateMoment(req.user.id, req.params.momentId, req.body || {});
+    if (!moment) return res.status(404).json({ success: false, error: "Momento no encontrado" });
+    return res.json({ success: true, data: moment });
+  } catch (error) {
+    if (error?.codigo === "MOMENTO_VACIO") {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+    return fail(res, error, req);
+  }
+};
+
+const removeMoment = async (req, res) => {
+  try {
+    const ok = await winesService.deleteMoment(req.user.id, req.params.momentId);
+    if (!ok) return res.status(404).json({ success: false, error: "Momento no encontrado" });
+    return res.json({ success: true, message: "Momento eliminado" });
+  } catch (error) {
+    return fail(res, error, req);
+  }
+};
+
 const spendingStats = async (req, res) => {
   try {
     const data = await winesService.getSpendingStats(req.user.id);
@@ -190,6 +213,8 @@ module.exports = {
   getMoments,
   getAllMoments,
   addMoment,
+  updateMoment,
+  removeMoment,
   remove,
   bulk,
 };

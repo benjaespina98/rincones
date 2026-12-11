@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useToast } from "../context/ToastContext";
 import { resetPassword } from "../services/authApi";
@@ -8,9 +8,17 @@ import PasswordInput from "../components/PasswordInput";
 import "./Auth.css";
 
 export default function ResetPasswordPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token") || "";
-  const emailFromQuery = searchParams.get("email") || "";
+  const [searchParams, setSearchParams] = useSearchParams();
+  // El token se lee una vez y se saca de la URL: no queda en el historial ni en los reportes de error.
+  const [{ token, emailFromQuery }] = useState(() => ({
+    token: searchParams.get("token") || "",
+    emailFromQuery: searchParams.get("email") || "",
+  }));
+
+  useEffect(() => {
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");

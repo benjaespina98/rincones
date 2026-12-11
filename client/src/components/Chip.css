@@ -8,11 +8,11 @@
      que lo usan —la hoja de filtros y las fichas sobre la lista— ya habían
      subido a 40 por su cuenta. Se toca de 44, ver abajo. */
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 14px;
   position: relative;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-chip);
-  background: var(--surface-base);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: rgb(var(--paper-rgb) / 0.08);
   color: var(--text-secondary);
   font-size: var(--text-sm);
   font-weight: 600;

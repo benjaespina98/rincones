@@ -13,6 +13,7 @@ import { TAB_PATHS, TABS, tabForPath } from "../data/navigation";
 const rutaPadre = (pathname) => TABS.find((t) => t.id === tabForPath(pathname))?.path || "/";
 import { TopbarContext } from "../context/TopbarContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import GuestFavoritesImport from "./GuestFavoritesImport";
 import "./AppLayout.css";
 
 // Onboarding y verificación de email ya no se resuelven acá: son un gate de
@@ -138,6 +139,8 @@ const AppLayout = ({ children, pageTitle }) => {
         )}
         {children}
       </main>
+      {/* Los favoritos que guardaste sin cuenta: se ofrece pasarlos una vez. */}
+      <GuestFavoritesImport />
       <BottomTabNavigation />
       <ViewportDebug />
     </div>
