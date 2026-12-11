@@ -187,12 +187,13 @@ export default function PrivacidadPage() {
           <strong>Cloudinary</strong>: guarda las fotos.
         </li>
         <li>
-          <strong>Google (Gemini)</strong>: recibe las etiquetas que escaneás, las fotos de cartas
-          o platos y las preguntas que le hacés al Sommelier, las fotos de vinos que subís (para
-          reconocerlas y evaluar su calidad) y datos de vinos para completar fichas y búsquedas.
+          <strong>Google (Gemini)</strong>: recibe las etiquetas que escaneás, las preguntas que le
+          hacés al Sommelier, las fotos de vinos que subís (para reconocerlas y evaluar su calidad) y datos de vinos para completar fichas y búsquedas.
           Si la pregunta es sobre lo tuyo, viajan también tus vinos (con cantidad y puntaje), los
           que guardaste para probar y tus preferencias de gusto. No le mandamos tu email ni tu
-          nombre.
+          nombre. Usamos el servicio gratuito de Gemini: en ese plan Google puede usar lo que
+          recibe para mejorar sus productos, por eso no cargues en el Sommelier datos que no
+          quieras compartir.
         </li>
         <li>
           <strong>Google Fonts</strong>: tu navegador le pide la tipografía, y Google ve tu IP.
