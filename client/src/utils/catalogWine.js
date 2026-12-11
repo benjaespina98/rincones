@@ -41,7 +41,8 @@ export const catalogWineToPayload = (wine, quantity = 1) => {
     line: String(wine?.line || nombre).trim(),
     region: String(wine?.region || "").trim(),
     varietal: String(wine?.varietal || "").trim(),
-    vintage: "",
+    // Una fila del catálogo no trae año; lo que viene de un escaneo o de Guardados sí, y no se pierde.
+    vintage: wine?.vintage || "",
     type: wine?.type || "unknown",
     // Sólo una foto https: las que viajan embebidas (data:) pesan y el servidor sólo acepta https.
     image: typeof wine?.image === "string" && FOTO_HTTP.test(wine.image) ? wine.image : "",

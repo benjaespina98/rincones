@@ -241,6 +241,8 @@ const verifyWineWithAi = async (lectura = {}) => {
     schema: VERIFY_SCHEMA,
     timeoutMs: VERIFY_TIMEOUT_MS,
     budgetMs: VERIFY_BUDGET_MS,
+    // Es la segunda llamada del escaneo y la persona está esperando: sin razonamiento previo.
+    sinPensamiento: true,
     // Cadena de búsqueda y no de visión: es una pregunta de texto, y de paso no
     // compite por la cuota diaria del modelo que acaba de leer la etiqueta.
     task: "search",

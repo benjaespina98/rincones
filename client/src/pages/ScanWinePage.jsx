@@ -405,6 +405,7 @@ export default function ScanWinePage() {
         region: draft.region || "",
         varietal: draft.varietal || "",
         type: draft.type || "unknown",
+        vintage: leerCosecha(draft),
         source: review?.source === "manual" ? "manual" : "ocr",
       });
       // Igual que arriba: la lista cacheada quedó vieja y Mi Bodega la lee.

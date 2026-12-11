@@ -591,3 +591,9 @@ nombre sin leer se suman en una.
 - `/invitado`: consulta sin cuenta (buscar en el catálogo curado y concepto del día). Pantalla aparte a propósito: sin bodega,
   historial ni IA. Único endpoint sin sesión del catálogo: `GET /api/catalog/public/search`, con límite por IP compartido.
 - Por confirmar en producción: que detrás del rewrite de Vercel `req.ip` sea la del visitante y no una común a todos.
+
+## Mi Bodega más liviana y bugs de la revisión (2026-12-10)
+
+- Las fichas rápidas (Tipo/Uva/Región/Bodega) y la barra por uva salieron de la pantalla: los filtros viven en la hoja.
+- Corregido: la cosecha no se pierde al agregar desde una consulta o Guardados; «Quiero probarlo» guarda la cosecha (la foto no: inflaría la lista);
+  editar el nombre arrastra la `line` calcada; el «Deshacer» de la ficha actualiza la lista montada.

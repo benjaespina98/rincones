@@ -2,7 +2,7 @@ import { leerCosecha } from "../utils/vintage";
 import { mensajeDelServidor } from "../utils/mensajeDelServidor";
 import { payloadParaRestaurar } from "../utils/restoreWine";
 import { mensajeAbrir, mensajeSinBotellas, resumenTomado } from "../utils/tomados";
-import { limpiarCacheDeBodega } from "../hooks/useWineCollection";
+import { limpiarCacheDeBodega, reemplazarVinoEnBodega, insertarVinoEnBodega } from "../hooks/useWineCollection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ConfirmModal from "../components/ConfirmModal";
@@ -395,7 +395,7 @@ export default function WineDetailPage() {
             removeToast(toastId);
             try {
               const devuelto = await undoOpenBottle(id, eraProbado, n, consumosAntes);
-              limpiarCacheDeBodega();
+              if (!reemplazarVinoEnBodega(devuelto)) limpiarCacheDeBodega();
               setWine(devuelto);
               showSuccess(n === 1 ? "Botella devuelta a tu bodega" : `${n} botellas devueltas`);
             } catch (err) {
@@ -497,8 +497,8 @@ export default function WineDetailPage() {
             if (restaurando) return;
             restaurando = true;
             try {
-              await createWine(payloadParaRestaurar(borrado));
-              limpiarCacheDeBodega();
+              const { wine: vuelto } = await createWine(payloadParaRestaurar(borrado));
+              if (!insertarVinoEnBodega(vuelto)) limpiarCacheDeBodega();
               showSuccess(`"${wineDisplayName(borrado)}" restaurado`);
             } catch {
               showError("No se pudo restaurar el vino");
