@@ -36,7 +36,29 @@ const scrubObject = (obj) => {
   return limpio;
 };
 
-const scrubEvent = (event) => {
+// Las URLs llevan secretos (token y email de los enlaces del mail en la query, el del informe del
+// anunciante en la ruta): se recortan query y hash de toda URL que aparezca en un texto.
+// Con tope de largo: la regex recorre el texto desde cada barra, y sobre un mensaje enorme tardaría de más.
+const recortarTexto = (texto) =>
+  texto
+    .slice(0, 4000)
+    .replace(/(\/(?:promotions\/report|informe)\/)[^\s/?#"'<>]+/g, "$1[filtrado]")
+    .replace(/((?:https?:\/\/|\/)[^\s?#"'<>]*)[?#][^\s"'<>]*/g, "$1");
+
+const CLAVES_DE_QUERY = new Set(["query_string", "http.query", "http.fragment"]);
+
+const recortarUrls = (valor) => {
+  if (typeof valor === "string") return recortarTexto(valor);
+  if (!valor || typeof valor !== "object") return valor;
+  if (Array.isArray(valor)) return valor.map(recortarUrls);
+  return Object.fromEntries(
+    Object.entries(valor)
+      .filter(([clave]) => !CLAVES_DE_QUERY.has(clave))
+      .map(([clave, v]) => [clave, recortarUrls(v)])
+  );
+};
+
+export const scrubEvent = (event) => {
   if (event.request?.headers) {
     delete event.request.headers.Authorization;
     delete event.request.headers.authorization;
@@ -44,6 +66,12 @@ const scrubEvent = (event) => {
   }
   if (event.request?.data) event.request.data = scrubObject(event.request.data);
   if (event.extra) event.extra = scrubObject(event.extra);
+  for (const campo of ["request", "extra", "breadcrumbs", "message", "transaction"]) {
+    if (event[campo]) event[campo] = recortarUrls(event[campo]);
+  }
+  for (const excepcion of event.exception?.values || []) {
+    if (excepcion.value) excepcion.value = recortarTexto(excepcion.value);
+  }
   return event;
 };
 

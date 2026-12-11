@@ -197,6 +197,13 @@ const RegisterPage = () => {
             />
           </div>
 
+          <p className="auth-legal">
+            Al crear la cuenta aceptás los{" "}
+            <Link to="/terminos" target="_blank" rel="noopener noreferrer" className="auth-legal__link">términos de uso</Link> y la{" "}
+            <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="auth-legal__link">política de privacidad</Link>, y
+            declarás que sos mayor de 18.
+          </p>
+
           <button type="submit" className="auth-submit" disabled={loading}>
             {loading ? <span className="auth-spinner" aria-hidden="true" /> : <>Crear cuenta <Icon name="arrow-right" size={18} /></>}
           </button>

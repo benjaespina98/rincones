@@ -1166,6 +1166,16 @@ async function addMoment(userId, id, body) {
     photos.push(await imageStorage.store(value, { folder: "rincones/moments" }));
   }
 
+  const consumedAt = body.consumedAt ? new Date(body.consumedAt) : new Date();
+  const wasTasted = wine.tasted;
+  // Un momento cuenta una toma NUEVA sólo si no es de la misma ocasión que la
+  // última. Abrir una botella ya suma una toma; si además la persona cuenta el
+  // momento de esa misma copa, no es otra vez que lo tomó: antes la fila pasaba a
+  // decir «Tomado 2 veces» tras una sola botella abierta.
+  const ultima = wine.lastConsumedAt ? new Date(wine.lastConsumedAt).getTime() : null;
+  const esLaMismaOcasion =
+    wasTasted === true && ultima !== null && Math.abs(consumedAt.getTime() - ultima) < MISMA_OCASION_MS;
+
   const moment = await WineMoment.create({
     userId,
     wineId: wine._id,
@@ -1178,7 +1188,9 @@ async function addMoment(userId, id, body) {
       type: wine.type || "",
       image: wine.image || "",
     },
-    consumedAt: body.consumedAt ? new Date(body.consumedAt) : new Date(),
+    consumedAt,
+    sumoToma: !esLaMismaOcasion,
+    marcoProbado: wasTasted !== true,
     // Acotados: el momento es texto libre y no tenía tope (megabytes por request).
     occasion: acotar(body.occasion, 120),
     companions: acotar(body.companions, 200),
@@ -1191,16 +1203,6 @@ async function addMoment(userId, id, body) {
     tags: Array.isArray(body.tags) ? body.tags.filter(Boolean).slice(0, 10).map((t) => acotar(t, 40)) : [],
   });
 
-  const wasTasted = wine.tasted;
-  // Un momento cuenta una toma NUEVA sólo si no es de la misma ocasión que la
-  // última. Abrir una botella ya suma una toma; si además la persona cuenta el
-  // momento de esa misma copa, no es otra vez que lo tomó: antes la fila pasaba a
-  // decir «Tomado 2 veces» tras una sola botella abierta.
-  const ultima = wine.lastConsumedAt ? new Date(wine.lastConsumedAt).getTime() : null;
-  const esLaMismaOcasion =
-    wasTasted === true &&
-    ultima !== null &&
-    Math.abs(new Date(moment.consumedAt).getTime() - ultima) < MISMA_OCASION_MS;
   if (!esLaMismaOcasion) wine.consumptionCount = Number(wine.consumptionCount || 0) + 1;
   if (ultima === null || new Date(moment.consumedAt).getTime() > ultima) {
     wine.lastConsumedAt = moment.consumedAt;
@@ -1216,6 +1218,115 @@ async function addMoment(userId, id, body) {
   }
 
   return moment;
+}
+
+const ID_VALIDO = /^[0-9a-fA-F]{24}$/;
+const CAMPOS_DEL_MOMENTO = { occasion: 120, companions: 200, place: 120, emotion: 60, foodPairing: 200, notes: 4000 };
+
+/**
+ * Borra de Cloudinary las fotos que un momento dejó de usar. Sólo las que se subieron como foto de momento y que
+ * ningún otro momento referencia: una URL nuestra se acepta tal cual al guardar, así que podría ser compartida.
+ * Mejor esfuerzo: una foto huérfana no puede hacer fallar la edición ni el borrado.
+ */
+async function borrarFotosSinUso(fotos = []) {
+  try {
+    const propias = fotos.filter((url) => imageStorage.publicIdDeUrl(url).startsWith("rincones/moments/"));
+    const sinUso = [];
+    for (const url of propias) {
+      if (!(await WineMoment.exists({ photos: url }))) sinUso.push(url);
+    }
+    if (sinUso.length) await imageStorage.eliminarImagenes(sinUso);
+  } catch {
+    // Best-effort.
+  }
+}
+
+/**
+ * Editar un momento. Sólo texto y fotos: la fecha no se toca, que es de la que dependen las tomas del vino.
+ * El `userId` va en el filtro: un id ajeno es «no existe».
+ */
+async function updateMoment(userId, momentId, body = {}) {
+  if (!ID_VALIDO.test(String(momentId))) return null;
+  const moment = await WineMoment.findOne({ _id: momentId, userId });
+  if (!moment) return null;
+
+  const cambios = {};
+  for (const [campo, max] of Object.entries(CAMPOS_DEL_MOMENTO)) {
+    if (body[campo] !== undefined) cambios[campo] = acotar(body[campo], max);
+  }
+
+  const anteriores = [...(moment.photos || [])];
+  let fotos = anteriores;
+  const pedidas = Array.isArray(body.photos)
+    ? body.photos.slice(0, 2).map((p) => String(p || "").trim()).filter((p) => anteriores.includes(p) || esImagenAceptada(p))
+    : null;
+
+  // Se valida ANTES de subir nada: un momento que quedaría vacío no gasta una subida.
+  const quedaTexto = Object.keys(CAMPOS_DEL_MOMENTO).some((c) => (cambios[c] ?? moment[c]));
+  if (!quedaTexto && !(pedidas ?? anteriores).length) {
+    throw Object.assign(new Error("Un momento necesita al menos un dato o una foto."), { codigo: "MOMENTO_VACIO" });
+  }
+
+  if (pedidas) {
+    fotos = [];
+    for (const p of pedidas) {
+      fotos.push(anteriores.includes(p) ? p : await imageStorage.store(p, { folder: "rincones/moments" }));
+    }
+    cambios.photos = fotos;
+  }
+
+  Object.assign(moment, cambios, { updatedAt: new Date() });
+  await moment.save();
+  await borrarFotosSinUso(anteriores.filter((url) => !fotos.includes(url)));
+  return moment;
+}
+
+/**
+ * Lo que un momento le había sumado al vino, al borrarlo.
+ *
+ * Criterio: sólo se devuelve lo que ESE momento puso (`sumoToma`). Si queda otro momento de la misma ocasión, la
+ * toma sigue contada y pasa a ser de él. «Probado» se desmarca sólo si lo marcó este momento y no queda ni una toma
+ * ni otro momento que lo sostenga. Ante la duda no se resta: perder historial es peor que contar una de más.
+ */
+async function revertirToma(userId, moment) {
+  const wine = await Wine.findOne({ _id: moment.wineId, userId });
+  if (!wine) return;
+
+  const otros = await WineMoment.find({ wineId: wine._id, userId }).sort({ consumedAt: -1 });
+  const cuando = new Date(moment.consumedAt).getTime();
+  const heredero = otros.find(
+    (o) => !o.sumoToma && Math.abs(new Date(o.consumedAt).getTime() - cuando) < MISMA_OCASION_MS
+  );
+  if (heredero) {
+    await WineMoment.updateOne(
+      { _id: heredero._id, userId },
+      { $set: { sumoToma: true, marcoProbado: moment.marcoProbado === true } }
+    );
+    return;
+  }
+
+  const quedan = Math.max(0, Number(wine.consumptionCount || 0) - 1);
+  wine.consumptionCount = quedan;
+  if (wine.lastConsumedAt && new Date(wine.lastConsumedAt).getTime() === cuando) {
+    wine.lastConsumedAt = otros[0]?.consumedAt ?? null;
+  }
+  const desmarca = moment.marcoProbado === true && wine.tasted === true && quedan === 0 && otros.length === 0;
+  if (desmarca) {
+    wine.tasted = false;
+    wine.lastConsumedAt = null;
+  }
+  await wine.save();
+  if (desmarca) await ajustarStats(userId, { tastedWines: -1 });
+}
+
+/** Borrar un momento. El borrado es atómico: dos toques no descuentan la toma dos veces. */
+async function deleteMoment(userId, momentId) {
+  if (!ID_VALIDO.test(String(momentId))) return null;
+  const moment = await WineMoment.findOneAndDelete({ _id: momentId, userId });
+  if (!moment) return null;
+  if (moment.sumoToma) await revertirToma(userId, moment);
+  await borrarFotosSinUso(moment.photos || []);
+  return true;
 }
 
 async function getSpendingStats(userId) {
@@ -1701,6 +1812,8 @@ module.exports = {
   getMoments,
   getAllMoments,
   addMoment,
+  updateMoment,
+  deleteMoment,
   deleteWine,
   countMoments,
   bulkAction,

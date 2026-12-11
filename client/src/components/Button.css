@@ -46,7 +46,6 @@
      El texto va blanco puro porque sobre el violeta pasa AA de sobra. */
   background: var(--accent-fill);
   color: var(--paper);
-  box-shadow: var(--shadow-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -150,6 +149,9 @@
 .btn:disabled {
   transform: none;
 }
+
+/* El relleno primario es plano: sin sombra ni halo. El hundido y el resorte vienen de
+   "ESTADOS TÁCTILES" en index.css. */
 
 @media (prefers-reduced-motion: reduce) {
   .btn__spinner {

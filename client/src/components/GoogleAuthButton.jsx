@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { isGoogleAuthEnabled, startGoogleAuth } from "../utils/googleOAuth";
 
 // El logo de Google va así, con sus 4 colores, aunque el resto del ícono set
@@ -23,6 +24,10 @@ const GoogleLogo = () => (
  * `mode` es "login" o "register": sólo decide a dónde volver del lado de
  * Google (ver GoogleCallbackPage), no cambia nada de este botón en sí — el
  * server trata login y alta con Google exactamente igual.
+ *
+ * Por eso el aviso de términos y edad va acá y no sólo en el registro: desde el
+ * login, este botón también crea la cuenta si no existía. Los enlaces abren
+ * aparte para no perder lo ya escrito en el formulario.
  */
 export default function GoogleAuthButton({ mode = "login", disabled }) {
   if (!isGoogleAuthEnabled()) return null;
@@ -39,6 +44,12 @@ export default function GoogleAuthButton({ mode = "login", disabled }) {
         <GoogleLogo />
         Continuar con Google
       </button>
+      <p className="auth-legal">
+        Al continuar con Google aceptás los{" "}
+        <Link to="/terminos" target="_blank" rel="noopener noreferrer" className="auth-legal__link">términos de uso</Link> y la{" "}
+        <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="auth-legal__link">política de privacidad</Link>, y declarás
+        que sos mayor de 18.
+      </p>
     </div>
   );
 }

@@ -20,6 +20,10 @@ import { INSTAGRAM_RINCONES_USUARIO } from "../data/contacto";
  * Las acciones de la esquina (`acciones`) y si la foto se puede ampliar
  * (`onAmpliar`). Nada más: todo lo demás se deriva del vino.
  *
+ * ── SIN FOTO, ENCABEZADO COMPACTO ──────────────────────────────────────────
+ * El dibujo de la botella no dice nada que el nombre no diga: en grande ocupaba
+ * casi toda la primera pantalla. Queda chico, al lado del nombre.
+ *
  * ── EL FONDO ────────────────────────────────────────────────────────────────
  * Con foto, sale de la propia foto ampliada y desenfocada: el aire alrededor de
  * la botella pasa a ser el de su etiqueta y el borde se disuelve, en vez de
@@ -51,7 +55,7 @@ export default function WineDetailHero({
       src={wine.image}
       type={wine.type}
       alt={nombre}
-      artSize={220}
+      artSize={wine.image ? 220 : 64}
       fit="contain"
       marca={wine.winery || wine.name}
       priority
@@ -61,7 +65,7 @@ export default function WineDetailHero({
 
   return (
     <div
-      className={`wine-detail-hero ${wine.image ? "has-photo" : ""}`}
+      className={`wine-detail-hero ${wine.image ? "has-photo" : "is-compact"}`}
       data-wine-type={wine.type || undefined}
     >
       {wine.image && (

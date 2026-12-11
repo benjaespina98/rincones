@@ -64,25 +64,11 @@ export default function CollapsibleSection({
           que el grid encoge a cero y por eso tiene que ser una caja vacía —el
           relleno va en `__panel-inner`, o queda asomando por debajo del
           encabezado cuando la sección está cerrada. Ver CollapsibleSection.css. */}
-      <div className="collapsible__panel-wrap" aria-hidden={!abierto}>
+      {/* `inert` además de `aria-hidden`: cerrado, lo de adentro tampoco puede recibir el foco. */}
+      <div className="collapsible__panel-wrap" aria-hidden={!abierto} inert={!abierto}>
         <div className="collapsible__panel" id={panelId}>
           <div className="collapsible__panel-inner">
           {children}
-
-          {/* El camino de vuelta, al final de lo que se abrió.
-              El encabezado también cierra, pero con la sección abierta queda
-              arriba del contenido: hay que scrollear hacia atrás para encontrar
-              el mismo botón que se acaba de tocar. Cerrar tiene que costar lo
-              mismo que abrir, y desde donde quedaste. */}
-          <button
-            type="button"
-            className="collapsible__close"
-            tabIndex={abierto ? 0 : -1}
-            onClick={() => setAbierto(false)}
-          >
-            <Icon name="chevron-up" size={15} />
-            Cerrar {String(title).toLowerCase()}
-          </button>
           </div>
         </div>
       </div>

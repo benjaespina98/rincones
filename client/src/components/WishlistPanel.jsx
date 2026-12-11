@@ -91,7 +91,7 @@ export default function WishlistPanel({
       return;
     }
 
-    const toastId = addToast(`"${wish.name}" quitado de tu lista`, "success", 8000, {
+    const toastId = addToast(`"${wish.name}" quitado de Favoritos`, "success", 8000, {
       label: "Deshacer",
       onClick: async () => {
         removeToast(toastId);
@@ -111,7 +111,7 @@ export default function WishlistPanel({
             notes: wish.notes || "",
             priority: wish.priority,
           });
-          showSuccess(`"${wish.name}" vuelve a tu lista`);
+          showSuccess(`"${wish.name}" vuelve a Favoritos`);
         } catch {
           showError("No se pudo deshacer");
         }
@@ -124,7 +124,7 @@ export default function WishlistPanel({
   if (error) {
     return (
       <ErrorState
-        title="No se pudo cargar tu lista"
+        title="No se pudieron cargar tus favoritos"
         hint="Tus vinos siguen ahí. Revisá tu conexión y probá de nuevo."
         onRetry={reload}
       />
@@ -137,14 +137,14 @@ export default function WishlistPanel({
     return buscando ? (
       <EmptyState
         illustration="busqueda"
-        title="Ninguno de tus guardados coincide"
+        title="Ningún favorito coincide"
         actionLabel="Limpiar búsqueda"
         onAction={onLimpiarBusqueda}
       />
     ) : (
       <EmptyState
         illustration="favoritos"
-        title="Todavía no guardaste ningún vino"
+        title="Todavía no tenés favoritos"
         hint="Guardá los que quieras probar y quedan acá."
         actionLabel="Descubrir vinos"
         onAction={() => navigate("/")}

@@ -23,7 +23,7 @@ import { INSTAGRAM_RINCONES_URL, INSTAGRAM_RINCONES_USUARIO } from "../data/cont
  */
 export default function TerminosPage() {
   return (
-    <LegalPage title="Términos de uso" actualizado="1 de octubre de 2026">
+    <LegalPage title="Términos de uso" actualizado="11 de diciembre de 2026">
       <p>
         Usar Rincones implica aceptar esto. Está escrito para que se entienda; si algo no se
         entiende, escribinos y lo aclaramos.
@@ -37,11 +37,12 @@ export default function TerminosPage() {
         hoy no tiene ningún costo.
       </p>
 
-      <h2>Hay que ser mayor de edad</h2>
+      <h2>Hay que ser mayor de 18</h2>
       <p>
-        Rincones es sobre bebidas alcohólicas. Sólo se puede usar siendo mayor de edad en el
-        lugar donde vivís, y por eso se pide la fecha de nacimiento al crear la cuenta. Si
-        detectamos una cuenta de alguien menor, la damos de baja sin aviso previo.
+        Rincones es sobre bebidas alcohólicas. Para usarla tenés que tener 18 años o más (o la
+        edad legal para consumir alcohol donde vivís, si es mayor). Por eso se pide la fecha de
+        nacimiento a quien crea una cuenta, también si entra con Google. Si detectamos una cuenta
+        de alguien menor, la damos de baja sin aviso previo.
       </p>
 
       <h2>Tu cuenta</h2>
@@ -49,22 +50,28 @@ export default function TerminosPage() {
         <li>Los datos que cargás tienen que ser tuyos y verdaderos.</li>
         <li>
           Sos responsable de lo que pase con tu cuenta. Si creés que alguien entró, cambiá la
-          contraseña desde <em>¿Olvidaste tu contraseña?</em> en el login.
+          contraseña desde <em>¿Olvidaste tu contraseña?</em> en el login. Si entrás con Google,
+          revisá también la seguridad de tu cuenta de Google.
         </li>
-        <li>Podés darla de baja cuando quieras, desde el perfil, y se borra todo.</li>
+        <li>
+          Podés darla de baja cuando quieras, desde el perfil. Qué se borra y qué queda sin tu
+          nombre está en la <Link to="/privacidad">política de privacidad</Link>.
+        </li>
       </ul>
 
       <h2>Lo que cargás es tuyo</h2>
       <p>
         Tus vinos, tus fotos, tus notas y tus momentos siguen siendo tuyos. Nos das permiso para
-        guardarlos y mostrártelos (que es lo que hace falta para que la app funcione) y nada más:
-        no los usamos para otra cosa ni se los damos a nadie.
+        guardarlos, procesarlos y mostrártelos, también a través de los proveedores que usamos
+        para que la app funcione.
       </p>
       <p>
-        Las reseñas son la excepción, y se avisa en la pantalla donde se escriben: son públicas
-        dentro de la app, con tu nombre. Las fotos de etiquetas que subís pueden quedar
-        disponibles para que otros vean ese mismo vino, porque la etiqueta es del vino y no tuya;
-        tus fotos de momentos nunca.
+        Hay cosas que se comparten con otras personas, y al usar la app nos autorizás a hacerlo:
+        las reseñas son públicas dentro de la app, con tu nombre; las fotos de botellas y
+        etiquetas que subas y los datos de esos vinos pueden pasar al catálogo compartido, sin tu
+        nombre, y quedar ahí aunque borres tu cuenta; y el precio que cargues puede formar parte
+        de un precio de referencia. Tus fotos de momentos no se comparten. El detalle está en la{" "}
+        <Link to="/privacidad">política de privacidad</Link>.
       </p>
 
       <h2>El Sommelier se equivoca</h2>

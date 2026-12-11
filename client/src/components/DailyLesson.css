@@ -23,24 +23,23 @@
   gap: 10px;
   width: 100%;
   padding: var(--card-pad);
-  border: 1px solid var(--border-card);
+  border: 0;
   border-radius: var(--radius-card);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
+  background: var(--surface-base);
   text-align: left;
   cursor: pointer;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition: transform 300ms var(--ease-ios), background var(--transition-fast);
   animation: rincon-enter-up var(--transition-smooth) both;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .lesson-card:hover {
-    border-color: var(--accent);
+    background: var(--surface-raised);
   }
 }
 
 .lesson-card:active {
-  transform: scale(0.99);
+  transform: scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -64,8 +63,8 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-md);
-  background: rgb(var(--accent-rgb) / 0.22);
-  color: var(--accent-soft);
+  background: rgb(var(--paper-rgb) / 0.08);
+  color: var(--text-secondary);
 }
 
 .lesson-card__heads {
@@ -77,17 +76,15 @@
 
 .lesson-card__eyebrow {
   font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent-soft);
+  color: var(--text-muted);
 }
 
 /* El título del concepto es el ancla: "Taninos", "Terroir". */
 .lesson-card__title {
+  font-family: var(--font-family-serif);
   font-size: var(--text-lg);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--text);
 }
@@ -150,7 +147,7 @@
 
 .lesson-card__foot .icon {
   flex-shrink: 0;
-  color: var(--accent-soft);
+  color: var(--accent-light);
 }
 
 /* El distintivo "Gratis" / "Pago · inglés" se mudó a `.ccard__badge`

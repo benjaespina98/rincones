@@ -15,7 +15,13 @@ import { INSTAGRAM_RINCONES_URL, INSTAGRAM_RINCONES_USUARIO } from "../data/cont
  * Lo que dice, y dónde se cumple:
  *   · qué se guarda y qué no  → models/*.js
  *   · a quién se le manda     → services/gemini.service.js, imageStorage.service.js,
- *                               config/sentry.js
+ *                               mail.service.js, catalog.service.js, config/sentry.js,
+ *                               middleware/almacenRateLimit.js, client/index.html
+ *   · datos de Google         → controllers/auth.controller.js (googleAuth),
+ *                               client/src/utils/googleOAuth.js
+ *   · qué ven los demás       → services/communityWines, wineImages, winePrices,
+ *                               wineReviews
+ *   · qué queda en el equipo  → client: localStorage, sessionStorage y public/sw.js
  *   · cuánto dura             → los `expires` de los modelos
  *   · cómo se borra todo      → services/accountDeletion.service.js
  *   · cómo llevárselo         → services/accountExport.service.js
@@ -29,11 +35,10 @@ import { INSTAGRAM_RINCONES_URL, INSTAGRAM_RINCONES_USUARIO } from "../data/cont
  */
 export default function PrivacidadPage() {
   return (
-    <LegalPage title="Privacidad" actualizado="1 de octubre de 2026">
+    <LegalPage title="Privacidad" actualizado="11 de diciembre de 2026">
       <p>
-        Rincones es una bodega personal: lo que cargás es tuyo y existe para que lo uses vos.
-        Esta página dice qué guardamos, por cuánto tiempo, a quién se lo mandamos y cómo te lo
-        llevás o lo borrás.
+        Rincones es una bodega personal de vinos. Esta página dice qué datos guardamos, para qué,
+        quién más los recibe, cuánto duran y cómo te los llevás o los borrás.
       </p>
 
       <h2>Quién es responsable</h2>
@@ -46,134 +51,252 @@ export default function PrivacidadPage() {
       <h2>Qué guardamos</h2>
       <ul>
         <li>
-          <strong>Tu cuenta.</strong> Email, nombre y fecha de nacimiento (esta última para
-          verificar que seas mayor de edad, porque la app es sobre bebidas alcohólicas). Si
-          entrás con Google, recibimos tu email y tu nombre de Google; no vemos tu contraseña.
-          Si creás una contraseña acá, se guarda cifrada y nadie la puede leer, nosotros tampoco.
+          <strong>Tu cuenta.</strong> Email, nombre y fecha de nacimiento. Si creás una
+          contraseña acá, guardamos sólo una versión cifrada que no permite leerla.
         </li>
         <li>
-          <strong>Tu bodega.</strong> Los vinos que cargás con todo lo que les pongas: foto,
-          cosecha, precio que pagaste, dónde los guardás, puntaje y notas.
+          <strong>Tu perfil.</strong> Lo que completes: apellido, país, ciudad, una descripción,
+          el avatar y tus preferencias de gusto.
         </li>
         <li>
-          <strong>Tus momentos.</strong> Con quién tomaste cada botella, dónde y qué te pareció.
-          Son privados: nadie más los ve.
+          <strong>Tu bodega.</strong> Los vinos que cargás y los que guardás para probar, con lo
+          que les pongas: foto, cosecha, precio que pagaste, dónde los guardás, puntaje y notas.
         </li>
         <li>
-          <strong>Tus reseñas.</strong> Éstas sí son públicas dentro de la app, y así está dicho
-          en la pantalla donde se escriben.
+          <strong>Tus momentos.</strong> Con quién tomaste cada botella, dónde, qué te pareció y
+          sus fotos. La app no se los muestra a otras personas.
+        </li>
+        <li>
+          <strong>Tus reseñas.</strong> Son públicas dentro de la app.
         </li>
         <li>
           <strong>Tus consultas al Sommelier.</strong> Lo que le preguntás y lo que te contesta.
         </li>
+        <li>
+          <strong>Datos de tu sesión.</strong> El navegador y dispositivo desde el que entraste,
+          para mantener la sesión y cortarla si algo no cierra.
+        </li>
+        <li>
+          <strong>Uso de la app.</strong> Qué pantallas se visitan, algunas acciones (por ejemplo,
+          agregar un vino o preguntarle al Sommelier, sin el texto de la pregunta), si es
+          teléfono o computadora y desde qué sitio llegaste. Si tenés la sesión abierta, queda
+          asociado a tu cuenta. Lo medimos nosotros, sin servicios de analítica de terceros.
+        </li>
+        <li>
+          <strong>Errores.</strong> Si algo falla, guardamos el detalle técnico del error y, si
+          tenías la sesión abierta, de qué cuenta era.
+        </li>
       </ul>
+      <p>
+        Para crear la cuenta son obligatorios el email, el nombre, la fecha de nacimiento y una
+        contraseña (o tu cuenta de Google). Todo lo demás es opcional. Los usamos para que la app
+        funcione, mandarte los correos de la cuenta, frenar abusos, corregir errores y saber qué
+        se usa.
+      </p>
+
+      <h2>Si entrás con Google</h2>
+      <p>
+        Pedimos sólo los permisos básicos de identificación (<em>openid</em>, <em>email</em> y{" "}
+        <em>profile</em>). Google nos entrega tu email y si está verificado, tu nombre, tu foto de
+        perfil si tenés una y un identificador de tu cuenta. No recibimos tu contraseña ni
+        accedemos a tu Gmail, tus contactos o tu Drive.
+      </p>
+      <p>
+        Usamos esos datos para crear tu cuenta, reconocerte cuando volvés, y mostrarte tu nombre y
+        tu foto. Se guardan en nuestra base de datos junto con el resto de tu cuenta. No los
+        vendemos, no los usamos para publicidad y no se los mandamos a la inteligencia artificial.
+        Tu nombre aparece en las reseñas que publiques; tu foto de Google no. La foto la podés
+        quitar desde la edición del perfil, y todo se borra al eliminar la cuenta. También podés
+        cortar el acceso desde tu cuenta de Google, en{" "}
+        <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">las conexiones con apps de terceros</a>.
+      </p>
+
+      <h2>Qué ven otras personas</h2>
+      <ul>
+        <li>
+          <strong>Tus reseñas</strong>: puntaje, texto, tu nombre y tu avatar.
+        </li>
+        <li>
+          <strong>Los vinos que cargás</strong>: el nombre, la bodega, la uva, la región y el tipo
+          pueden sumarse al catálogo compartido, sin tu nombre.
+        </li>
+        <li>
+          <strong>Las fotos de los vinos</strong>: la foto que subas de una botella o etiqueta
+          puede mostrarse a quien busque ese mismo vino, sin tu nombre. No incluyas en ella
+          personas ni nada que no quieras compartir. Para pedir que la retiremos, escribinos.
+        </li>
+        <li>
+          <strong>El precio que pagaste</strong>: se usa para calcular un precio de referencia de
+          ese vino. Se muestra sin tu nombre, pero si sos la única persona que lo cargó, la
+          referencia es tu precio.
+        </li>
+      </ul>
+      <p>
+        Tus momentos, sus fotos, tus notas y tus consultas no se publican. Quienes administran
+        Rincones ven los datos de las cuentas (email y nombre) y las reseñas, y tienen acceso
+        técnico a la base de datos para operar el servicio.
+      </p>
 
       <h2>Qué no guardamos</h2>
       <ul>
         <li>
-          <strong>Tu dirección IP.</strong> Para contar cuánta gente usa la app se guarda un
-          código irreversible calculado a partir de tu IP y tu navegador. La IP no llega a la
-          base de datos: el código se calcula al recibir el dato y es lo único que queda.
+          <strong>Tu dirección IP en nuestra base de datos.</strong> Para contar visitas guardamos
+          un código calculado a partir de tu IP y tu navegador. Los proveedores que alojan la app
+          sí reciben tu IP, como cualquier sitio web.
         </li>
         <li>
           <strong>Datos de pago.</strong> La app no cobra nada ni procesa pagos.
         </li>
         <li>
-          <strong>Tu ubicación.</strong> No pedimos ni guardamos geolocalización.
+          <strong>Tu ubicación.</strong> No pedimos geolocalización.
         </li>
         <li>
-          <strong>Las fotos que le mandás al Sommelier.</strong> Se analizan y se descartan: no
-          quedan guardadas, ni en tu historial (ahí queda sólo el texto) ni en ningún otro lado.
+          <strong>Las fotos que le mandás al Sommelier.</strong> Se analizan y no las guardamos;
+          en el historial queda sólo el texto.
         </li>
       </ul>
 
-      <h2>Cookies</h2>
+      <h2>Cookies y datos en tu navegador</h2>
       <p>
-        Usamos sólo las técnicas de sesión: mantienen tu sesión abierta para que no tengas que
-        escribir la contraseña cada vez. No se pueden leer desde el navegador ni se comparten con
-        nadie. No usamos cookies de publicidad ni de seguimiento, y por eso no vas a ver un
-        cartel pidiéndote permiso.
+        Usamos sólo cookies de sesión, para que no tengas que ingresar cada vez. El código de la
+        página no puede leerlas. No usamos cookies de publicidad.
+      </p>
+      <p>
+        Además, la app guarda cosas en el almacenamiento de tu navegador: tu nombre, email y datos
+        básicos de la cuenta para abrir más rápido, tus filtros y la vista que elegiste, las
+        últimas recomendaciones, la conversación en curso con el Sommelier y archivos de la propia
+        app. Al cerrar sesión se borran los datos básicos, los filtros y las recomendaciones.
+        Podés borrar todo desde la configuración del navegador.
+      </p>
+      <p>
+        Si usás la app como invitado y marcás favoritos, quedan guardados sólo en ese navegador,
+        sin cuenta. Si después creás una cuenta o ingresás, podés pasarlos a tu cuenta. Si borrás
+        los datos del navegador, se pierden.
       </p>
 
-      <h2>Con quién compartimos</h2>
-      <p>Con cuatro servicios, cada uno para una cosa puntual:</p>
+      <h2>Quién más recibe datos</h2>
+      <p>Usamos estos proveedores, cada uno para algo puntual:</p>
       <ul>
         <li>
-          <strong>Google (Gemini)</strong>: procesa las fotos de etiquetas que escaneás, las fotos de
-          cartas o platos que le mandás al Sommelier y las consultas que le hacés. Cuando preguntás algo sobre tu propia bodega,
-          viaja también la lista de tus vinos para que la respuesta tenga sentido. No se le
-          manda tu email ni tu nombre.
+          <strong>Vercel</strong>: aloja la app y el servidor. Todo lo que mandás pasa por ahí.
         </li>
         <li>
-          <strong>Cloudinary</strong>: guarda las fotos de los vinos.
+          <strong>MongoDB Atlas</strong>: aloja la base de datos.
         </li>
         <li>
-          <strong>Sentry</strong>: recibe los errores de la app para poder arreglarlos. Antes
-          de salir se limpian las contraseñas, los tokens y las cabeceras de autenticación.
+          <strong>Cloudinary</strong>: guarda las fotos.
         </li>
         <li>
-          <strong>Upstash</strong>: cuenta los intentos para frenar abusos. Recibe sólo un código
-          derivado de tu IP, tu email o tu cuenta, que se borra solo en un día como mucho.
+          <strong>Google (Gemini)</strong>: recibe las etiquetas que escaneás, las fotos de cartas
+          o platos y las preguntas que le hacés al Sommelier, las fotos de vinos que subís (para
+          reconocerlas y evaluar su calidad) y datos de vinos para completar fichas y búsquedas.
+          Si la pregunta es sobre lo tuyo, viajan también tus vinos (con cantidad y puntaje), los
+          que guardaste para probar y tus preferencias de gusto. No le mandamos tu email ni tu
+          nombre.
+        </li>
+        <li>
+          <strong>Google Fonts</strong>: tu navegador le pide la tipografía, y Google ve tu IP.
+        </li>
+        <li>
+          <strong>Open Food Facts</strong>: recibe desde nuestro servidor el texto de algunas
+          búsquedas de vinos, sin datos tuyos.
+        </li>
+        <li>
+          <strong>Un servicio de correo</strong>: recibe tu email para mandarte la confirmación de
+          la cuenta y el cambio de contraseña.
+        </li>
+        <li>
+          <strong>Sentry</strong>: recibe los errores de la app. Antes de enviarlos se filtran
+          contraseñas, tokens y cabeceras de autenticación.
+        </li>
+        <li>
+          <strong>Upstash</strong>: cuenta intentos para frenar abusos. Recibe un código derivado
+          de tu IP, tu email o tu cuenta, que se borra solo en un día como mucho.
         </li>
       </ul>
       <p>
-        No vendemos tus datos ni los cedemos a anunciantes. Los avisos que ves en la app no
-        reciben nada tuyo: se muestran igual para todos y sólo contamos cuántas veces se vieron.
+        Varios de estos proveedores procesan datos fuera de Argentina. No vendemos tus datos ni se
+        los damos a anunciantes: los avisos de la app se muestran igual para todos y sólo contamos
+        cuántas veces se ven y se tocan.
       </p>
 
       <h2>Cuánto tiempo</h2>
       <ul>
         <li>
-          <strong>Tu bodega, tus momentos y tus reseñas</strong>: mientras tengas la cuenta.
+          <strong>Tu cuenta, tu bodega, tus momentos y tus reseñas</strong>: mientras tengas la
+          cuenta.
         </li>
         <li>
-          <strong>Tus consultas al Sommelier</strong>: 45 días desde la última vez que usaste
-          cada conversación; después se borra sola. Además podés borrarlas cuando quieras, una por
-          una. No es por espacio: a partir de cierto punto el historial deja de ser útil y pasa a
-          ser un archivo de cosas personales que nadie va a leer.
+          <strong>Tus consultas al Sommelier</strong>: 45 días desde la última vez que usaste cada
+          conversación. También podés borrarlas una por una.
         </li>
         <li>
-          <strong>Los eventos de uso</strong>: 180 días el detalle; el resumen diario, que ya no
-          permite identificar a nadie, se conserva.
+          <strong>Respuestas del Sommelier a preguntas generales</strong> (las que no miran tu
+          bodega): se pueden guardar 60 días, sin tu cuenta, junto con el texto de la pregunta,
+          para responder más rápido a quien pregunte lo mismo.
+        </li>
+        <li>
+          <strong>Sesiones</strong>: hasta 30 días.
+        </li>
+        <li>
+          <strong>Registro de errores</strong>: 30 días en nuestra base.
+        </li>
+        <li>
+          <strong>Eventos de uso</strong>: 180 días el detalle. El resumen diario, con totales, se
+          conserva.
         </li>
       </ul>
 
-      <h2>Qué podés hacer</h2>
+      <h2>Tus derechos</h2>
+      <p>
+        La Ley 25.326 de Protección de Datos Personales te da derecho a saber qué datos tuyos
+        tenemos, corregirlos, actualizarlos y pedir que los borremos.
+      </p>
       <ul>
         <li>
-          <strong>Llevarte todo.</strong> Desde <em>Perfil → Descargar mis datos</em> bajás un
-          archivo con tu cuenta, tus vinos, tus momentos, tus reseñas y tus consultas.
+          <strong>Llevarte tus datos.</strong> Desde <em>Perfil → Descargar mis datos</em> bajás un
+          archivo con tu cuenta, tus vinos, los guardados para probar, tus momentos, tus reseñas y
+          tus consultas al Sommelier. No incluye los datos de uso ni de sesión, y las fotos
+          alojadas aparte van como enlaces. Si querés saber qué más hay, escribinos.
         </li>
         <li>
-          <strong>Borrar todo.</strong> Desde <em>Perfil → Eliminar mi cuenta</em>. Se borra de
-          verdad: la cuenta y todo lo que cargaste, incluidas las fotos de tus vinos y de tus
-          momentos y las consultas al Sommelier. No es un borrado marcado ni diferido, y no se
-          puede deshacer. Lo único que queda es una foto de un vino que ya sirve a toda la
-          comunidad (la del catálogo compartido), sin tu nombre.
+          <strong>Borrar tu cuenta.</strong> Desde <em>Perfil → Eliminar cuenta</em>. Se borran tu
+          cuenta, tus vinos, momentos, reseñas, consultas, sesiones, datos de uso asociados y tus
+          fotos que no estén compartidas. No se puede deshacer.
         </li>
         <li>
-          <strong>Corregir lo que esté mal.</strong> Todo lo que cargaste se edita desde la app.
+          <strong>Lo que queda después de borrarla</strong>, sin tu nombre: los datos de vinos y
+          las fotos que pasaron al catálogo compartido, los totales de uso, las respuestas
+          generales del Sommelier hasta que venzan y un registro de la baja con tu email
+          parcialmente oculto. Los reportes de errores que ya recibió Sentry siguen los plazos de
+          ese servicio.
+        </li>
+        <li>
+          <strong>Corregir.</strong> Lo que cargaste se edita desde la app. Para lo que no puedas
+          cambiar, escribinos.
         </li>
       </ul>
 
       <h2>Menores</h2>
       <p>
-        La app es sobre bebidas alcohólicas y sólo se puede usar siendo mayor de edad. Por eso se
-        pide la fecha de nacimiento al crear la cuenta. Si detectamos una cuenta de alguien menor,
-        la damos de baja.
+        La app es sobre bebidas alcohólicas: para tener cuenta hay que tener 18 años o más. Por
+        eso se pide la fecha de nacimiento. Si detectamos una cuenta de alguien menor, la damos de
+        baja.
       </p>
 
       <h2>Cambios</h2>
       <p>
         Si esto cambia, cambia la fecha de arriba. Los cambios que afecten lo que hacemos con tus
-        datos se avisan dentro de la app antes de aplicarlos.
+        datos se avisan dentro de la app.
       </p>
 
       <h2>Reclamos</h2>
       <p>
-        Esta política se rige por las leyes de <strong>Argentina</strong>.
-        Si creés que no estamos cumpliendo, escribinos primero a nosotros; también podés
-        presentar un reclamo ante <strong>la Agencia de Acceso a la Información Pública (AAIP)</strong>.
+        Esta política se rige por las leyes de <strong>Argentina</strong>. Escribinos primero y lo
+        vemos. La Agencia de Acceso a la Información Pública (AAIP), en su carácter de órgano de
+        control de la Ley N.º 25.326, tiene la atribución de atender las denuncias y reclamos de
+        quienes resulten afectados en sus derechos por incumplimiento de las normas de protección
+        de datos personales.
       </p>
 
       {/* El cruce entre las dos páginas. Quien entra desde el perfil cae acá,

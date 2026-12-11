@@ -190,6 +190,10 @@ export default function ProfilePage() {
       })
     : null;
 
+  const vinos = wineStats?.totals?.total || 0;
+  const botellas = wineStats?.totals?.bottles || 0;
+  const tomados = wineStats?.totals?.consumed || 0;
+
   return (
     <div className="profile-page">
       <section className="profile-header">
@@ -241,83 +245,40 @@ export default function ProfilePage() {
 
       <h2 className="profile-section-title">Tu actividad</h2>
 
-      {/* ── UN NÚMERO CON TIEMPO ADENTRO ────────────────────────────────────
-          Acá vivía la tarjeta de nivel ("Nv 3 · Conocedor", con barra de
-          progreso): un logro de videojuego que no contestaba nada que se
-          pudiera usar. Lo que faltaba de verdad era esto — los tres números de
-          abajo son todos "de siempre" (vinos totales, probados totales) y
-          ninguno dice si tomaste mucho ESTE mes. Un renglón, no una sección
-          nueva: es la respuesta a la pregunta, no un bloque más para leer. */}
-      {!statsLoading && (wineStats?.recientes?.esteAnio || 0) > 0 && (
-        <p className="profile-recent">
-          <Icon name="calendar" size={13} />{" "}
-          {fraseDelMes({
-            esteMes: wineStats.recientes.esteMes,
-            esteAnio: wineStats.recientes.esteAnio,
-            anio: new Date().getFullYear(),
-          })}
-        </p>
-      )}
-
-      {/* ── TRES NÚMEROS QUE AHORA DICEN ALGO ──────────────────────────────
-          Eran "Vinos 8 · Probados 4 · Rating 4.2": ciertos y mudos. Un número
-          sin referencia no se puede leer —¿8 es mucho?, ¿4.2 sobre qué?— y los
-          tres datos que lo vuelven legible ya venían en la misma respuesta y no
-          los miraba nadie: las BOTELLAS (que no son lo mismo que los vinos: ocho
-          etiquetas pueden ser quince botellas), sobre CUÁNTOS probaste (en
-          cifras, no en porcentaje — "1 de 2" no pide la cuenta que sí pide
-          "50%"), y que el promedio sale sólo de lo que puntuaste. */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className={`value ${statsLoading ? "is-loading" : ""}`}>
-            {statsLoading ? "" : <Contador valor={wineStats?.totals?.total || 0} />}
-          </div>
-          <div className="label">Vinos</div>
-          {/* "4 botellas" solo, debajo de "2", se leía como un segundo dato
-              suelto — ¿4 qué? Con "en" adelante queda una sola frase que se lee
-              de corrido: "2 Vinos, en 4 botellas". */}
-          {!statsLoading && (wineStats?.totals?.total || 0) > 0 && (
-            <div className="stat-card__hint">
-              {(wineStats?.totals?.bottles || 0) > 0
-                ? `en ${wineStats.totals.bottles === 1 ? "1 botella" : `${wineStats.totals.bottles} botellas`}`
-                : "sin botellas en stock"}
-            </div>
-          )}
-        </div>
-        <div className="stat-card">
-          <div className={`value ${statsLoading ? "is-loading" : ""}`}>
-            {statsLoading ? "" : <Contador valor={wineStats?.totals?.consumed || 0} />}
-          </div>
-          <div className="label">Ya tomados</div>
-          {/* Antes era un porcentaje ("50% de tu colección"): pide una cuenta
-              mental para volver al número de arriba. "1 de 2 vinos" usa el
-              mismo par de cifras que ya está a la vista, sin traducirlas. */}
-          {!statsLoading && (wineStats?.totals?.total || 0) > 0 && (
-            <div className="stat-card__hint">
-              {wineStats.totals.consumed === wineStats.totals.total
-                ? wineStats.totals.total === 1 ? "tu único vino" : "todos tus vinos"
-                : `de ${wineStats.totals.total} ${wineStats.totals.total === 1 ? "vino" : "vinos"}`}
-            </div>
-          )}
-        </div>
-        <div className="stat-card">
-          <div className={`value ${statsLoading ? "is-loading" : !wineStats?.avgRating ? "is-empty" : ""}`}>
-            {statsLoading ? "" : wineStats?.avgRating ? <Contador valor={wineStats.avgRating} decimales={1} /> : "Sin dato"}
-          </div>
-          <div className="label">Puntuación</div>
-          {/* La raya sola, sin nada abajo, se leía como un dato roto. Ahora dice
-              por qué está vacía en vez de sólo mostrar el vacío. */}
-          {!statsLoading &&
-            (wineStats?.avgRating > 0 ? (
-              <div className="stat-card__hint">
-                {(wineStats.ratedInCellar ?? wineStats.ratedCount) > 0
-                  ? `promedio de ${wineStats.ratedInCellar ?? wineStats.ratedCount} ${(wineStats.ratedInCellar ?? wineStats.ratedCount) === 1 ? "vino" : "vinos"}`
-                  : "promedio de lo que puntuaste"}
-              </div>
-            ) : (
-              <div className="stat-card__hint">todavía sin puntuar</div>
-            ))}
-        </div>
+      {/* ── EL RESUMEN, EN UNA LÍNEA ───────────────────────────────────────
+          Eran tres cajas con su cifra, su rótulo y su explicación. Es el mismo dato dicho
+          como una frase corta: vinos, botellas, ya tomados y promedio. Debajo, lo único con
+          fecha (cuánto tomaste este mes y este año). */}
+      <div className="profile-resumen">
+        {statsLoading ? (
+          <span className="profile-resumen__cargando" aria-label="Cargando tus números" role="status" />
+        ) : (
+          <ul className="profile-resumen__datos">
+            <li><b><Contador valor={vinos} /></b> {vinos === 1 ? "vino" : "vinos"}</li>
+            {vinos > 0 && (
+              <li>
+                {botellas > 0 ? (
+                  <><b><Contador valor={botellas} /></b> {botellas === 1 ? "botella" : "botellas"}</>
+                ) : (
+                  "sin botellas"
+                )}
+              </li>
+            )}
+            <li><b><Contador valor={tomados} /></b> {tomados === 1 ? "ya tomado" : "ya tomados"}</li>
+            {wineStats?.avgRating > 0 && (
+              <li><b><Contador valor={wineStats.avgRating} decimales={1} /></b> de promedio</li>
+            )}
+          </ul>
+        )}
+        {!statsLoading && (wineStats?.recientes?.esteAnio || 0) > 0 && (
+          <p className="profile-recent">
+            {fraseDelMes({
+              esteMes: wineStats.recientes.esteMes,
+              esteAnio: wineStats.recientes.esteAnio,
+              anio: new Date().getFullYear(),
+            })}
+          </p>
+        )}
       </div>
 
       {/* Usuario nuevo: sin esto, después de los tres ceros la pantalla se
@@ -422,6 +383,7 @@ export default function ProfilePage() {
           El renglón se esconde solo si no puntuaste nada: una puerta a una
           habitación vacía es peor que ninguna puerta. */}
       {(wineStats?.ratedCount || 0) > 0 && (
+        <div className="account-list">
         <button
           type="button"
           className="account-item account-item--feature"
@@ -437,6 +399,7 @@ export default function ProfilePage() {
               otra pantalla— se señalaban con dos símbolos. */}
           <Icon name="chevron-right" size={16} className="account-item__chevron" />
         </button>
+        </div>
       )}
       {/* Cuántos vinos probaste: es lo que decide si el diario vacío se muestra
           como invitación o no se muestra en absoluto. Ver MomentsDiary. */}
@@ -453,7 +416,7 @@ export default function ProfilePage() {
         </button>
 
         <button className="account-item" type="button" onClick={() => setShowPrefs(true)}>
-          <span className="account-item__icon"><Icon name="sparkles" size={18} /></span>
+          <span className="account-item__icon"><Icon name="wine-glass" size={18} /></span>
           <span className="account-item__label">Preferencias de gusto</span>
           <Icon name="chevron-right" size={16} className="account-item__chevron" />
         </button>
@@ -472,6 +435,9 @@ export default function ProfilePage() {
           </button>
         )}
 
+      </div>
+
+      <div className="account-list">
         {/* ── TUS DATOS ──────────────────────────────────────────────────────
             Llevárselos y darse de baja van juntos y en ese orden, porque son la
             misma decisión vista de dos lados. Sin la exportación, la baja
@@ -485,15 +451,17 @@ export default function ProfilePage() {
         </button>
 
         <button className="account-item" type="button" onClick={exportarDatos} disabled={exportando}>
-          <span className="account-item__icon"><Icon name="arrow-right" size={18} /></span>
+          <span className="account-item__icon"><Icon name="download" size={18} /></span>
           <span className="account-item__label">
             {exportando ? "Preparando el archivo…" : "Descargar mis datos"}
           </span>
-          {!exportando && <Icon name="chevron-right" size={16} className="account-item__chevron" />}
         </button>
 
+      </div>
+
+      <div className="account-list">
         <button
-          className="account-item account-item--danger"
+          className="account-item"
           type="button"
           onClick={() => setShowLogoutConfirm(true)}
         >
@@ -501,15 +469,18 @@ export default function ProfilePage() {
           <span className="account-item__label">Cerrar sesión</span>
         </button>
 
-        {/* La baja va última y separada del resto: es la única acción de esta
-            pantalla que no se puede deshacer. */}
+      </div>
+
+      {/* La baja va última y en su propio grupo: es la única acción de esta pantalla que no
+          se puede deshacer. */}
+      <div className="account-list">
         <button
           className="account-item account-item--danger"
           type="button"
           onClick={() => setShowDeleteAccount(true)}
         >
           <span className="account-item__icon"><Icon name="trash" size={18} /></span>
-          <span className="account-item__label">Eliminar mi cuenta</span>
+          <span className="account-item__label">Eliminar cuenta</span>
         </button>
       </div>
 
@@ -522,7 +493,6 @@ export default function ProfilePage() {
         message="Vas a tener que volver a ingresar tus datos para entrar."
         confirmText="Cerrar sesión"
         cancelText="Cancelar"
-        isDangerous
         onConfirm={handleLogout}
         onCancel={() => setShowLogoutConfirm(false)}
       />

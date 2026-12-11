@@ -70,7 +70,7 @@ describe("ScanReview", () => {
     expect(screen.queryByText(/no lo pudimos leer bien/i)).toBeNull();
     expect(document.querySelector(".scan-review__issues")).toBeNull();
 
-    const guardar = screen.getByRole("button", { name: /^guardar$/i });
+    const guardar = screen.getByRole("button", { name: /^agregar a mi bodega$/i });
     expect(guardar).not.toBeDisabled();
 
     fireEvent.click(guardar);
@@ -81,7 +81,7 @@ describe("ScanReview", () => {
     const onConfirm = vi.fn();
     render(<ScanReview reading={BUENA} onConfirm={onConfirm} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.identSource).toBe("scan");
@@ -114,7 +114,7 @@ describe("ScanReview", () => {
     render(<ScanReview reading={rota} onConfirm={onConfirm} />);
 
     expect(document.querySelector(".scan-review__issues")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
     expect(onConfirm.mock.calls[0][0].name).toBe("Pispi");
     // Nadie confirmó nada: el servidor sigue sin publicarlo al catálogo compartido.
     expect(onConfirm.mock.calls[0][0].identSameNameConfirmed).toBeUndefined();
@@ -129,7 +129,7 @@ describe("ScanReview", () => {
 
     render(<ScanReview reading={rota} onConfirm={onConfirm} />);
     fireEvent.change(screen.getByPlaceholderText("Bodega"), { target: { value: "Mosquita Muerta" } });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.winery).toBe("Mosquita Muerta");
@@ -154,14 +154,14 @@ describe("ScanReview", () => {
     expect(screen.getByPlaceholderText(/lo que dice grande/i)).toHaveValue("Finca Humanao");
     expect(document.querySelector(".scan-review__issues")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
     expect(onConfirm.mock.calls[0][0].name).toBe("Finca Humanao");
   });
 
   it("si sólo se leyó la uva, el vino se guarda con la uva como nombre", () => {
     const onConfirm = vi.fn();
     render(<ScanReview reading={lectura({ varietal: "Malbec" }, { varietal: 90 })} onConfirm={onConfirm} />);
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
     expect(onConfirm.mock.calls[0][0].name).toBe("Malbec");
   });
 
@@ -173,7 +173,7 @@ describe("ScanReview", () => {
     fireEvent.change(campo, { target: { value: "Finca " } });
     expect(campo).toHaveValue("Finca ");
     fireEvent.change(campo, { target: { value: "Finca Humanao" } });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     expect(onConfirm.mock.calls[0][0].name).toBe("Finca Humanao");
   });
@@ -216,7 +216,7 @@ describe("ScanReview", () => {
     fireEvent.change(screen.getByPlaceholderText(/lo que dice grande/i), {
       target: { value: "Pispi" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.line).toBe("Pispi");
@@ -241,7 +241,7 @@ describe("ScanReview", () => {
     fireEvent.change(screen.getByPlaceholderText(/lo que dice grande/i), {
       target: { value: "Angélica Zapata Alluvial" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.properName).toBe("Angélica Zapata Alluvial");
@@ -260,7 +260,7 @@ describe("ScanReview", () => {
 
     expect(screen.queryByText(/no se pudo identificar el vino/i)).toBeNull();
     expect(document.querySelector(".scan-review__marca")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /^guardar$/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /^agregar a mi bodega$/i })).not.toBeDisabled();
   });
 
   it("sin ningún dato pide reintentar o cargar a mano", () => {
@@ -269,7 +269,7 @@ describe("ScanReview", () => {
     render(<ScanReview reading={lectura({}, {})} onRescan={onRescan} onManual={onManual} />);
 
     expect(screen.getByText(/no se pudo identificar el vino/i)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^guardar$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^agregar a mi bodega$/i })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /intentar nuevamente/i }));
     expect(onRescan).toHaveBeenCalledTimes(1);
@@ -287,7 +287,7 @@ describe("ScanReview", () => {
     fireEvent.change(screen.getByPlaceholderText(/lo que dice grande/i), {
       target: { value: "Pispi Reserva" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.name).toBe("Pispi Reserva");
@@ -306,7 +306,7 @@ describe("ScanReview", () => {
     // Aunque el modelo dijo 91 de confianza, el campo se abre igual.
     expect(screen.getByPlaceholderText("Uva")).toBeTruthy();
     // Y no bloquea: es raro, no imposible.
-    expect(screen.getByRole("button", { name: /^guardar$/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /^agregar a mi bodega$/i })).not.toBeDisabled();
     // Con un dato que no cierra la fila de la uva queda marcada para revisar y el vino no se
     // anuncia como verificado.
     expect(screen.getByPlaceholderText("Uva").closest("label").textContent).toMatch(/Revisá/);
@@ -354,7 +354,7 @@ describe("ScanReview", () => {
     expect(screen.getByText("Serie Q")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /sí, es ese/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.name).toBe("Zuccardi Serie A");
@@ -397,7 +397,7 @@ describe("ScanReview", () => {
     fireEvent.change(screen.getByPlaceholderText(/lo que dice grande/i), {
       target: { value: "Angélica Zapata Alluvial" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
 
     const draft = onConfirm.mock.calls[0][0];
     expect(draft.name).toBe("Angélica Zapata Alluvial");
@@ -430,7 +430,7 @@ describe("ScanReview", () => {
     // La pregunta se va —contestar que no es una respuesta— y el vino sigue
     // siendo el que se leyó.
     expect(screen.queryByText(/¿es este vino\?/i)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
     expect(onConfirm.mock.calls[0][0].name).toBe("Serie Q");
   });
 
@@ -447,7 +447,7 @@ describe("lo que sí se sigue señalando, y lo que no desmonta la ficha", () => 
     const r = lectura({ winery: "Catena", line: "Alamos", varietal: "Malbec", type: "white" }, { line: 95, winery: 95, varietal: 95 });
     render(<ScanReview reading={r} onConfirm={vi.fn()} />);
     expect(screen.getByText(/la uva y el tipo no coinciden/i)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^guardar$/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /^agregar a mi bodega$/i })).not.toBeDisabled();
   });
 
   it("del servidor se muestra el aviso de la uva y no el de nombre igual a la bodega", () => {
@@ -468,14 +468,14 @@ describe("lo que sí se sigue señalando, y lo que no desmonta la ficha", () => 
     const r = lectura({ winery: "Catena", line: "Alamos", properName: "Seleccion" }, { line: 95, name: 95, winery: 95 });
     render(<ScanReview reading={r} onConfirm={onConfirm} />);
     fireEvent.change(screen.getByPlaceholderText(/lo que dice grande/i), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
     expect(onConfirm.mock.calls[0][0].name).toBe("Catena");
   });
 
-  it("«Quiero probarlo» usa la bodega cuando no se leyó el nombre", () => {
+  it("«Guardar en Favoritos» usa la bodega cuando no se leyó el nombre", () => {
     const onWish = vi.fn();
     render(<ScanReview reading={lectura({ winery: "Salentein" }, { winery: 95 })} onWish={onWish} />);
-    fireEvent.click(screen.getByRole("button", { name: /quiero probarlo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /guardar en favoritos/i }));
     expect(onWish.mock.calls[0][0].name).toBe("Salentein");
   });
 });

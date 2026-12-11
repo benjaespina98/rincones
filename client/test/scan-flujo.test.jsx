@@ -10,7 +10,7 @@ import LabelScanner from "../src/components/LabelScanner";
  * El flujo de escaneo:
  *  · Escanear va directo a la captura, sin una pantalla informativa antes;
  *  · sin permiso de cámara, un estado corto con "Elegir de la galería";
- *  · la confirmación es una lista con un único botón primario ("Guardar") y marca con un punto de
+ *  · la confirmación es una lista con un único botón primario ("Agregar a mi bodega") y marca con un punto de
  *    acento lo que el modelo no pudo leer o leyó con poca seguridad.
  */
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -94,11 +94,11 @@ describe("la confirmación", () => {
     ]);
   });
 
-  it("tiene un único botón primario, Guardar, y 'Escanear otra' como secundario", () => {
+  it("tiene un único botón primario y 'Escanear otra' como secundario", () => {
     const onRescan = vi.fn();
     render(<ScanReview reading={LECTURA()} onConfirm={vi.fn()} onRescan={onRescan} onCancel={vi.fn()} />);
     expect(document.querySelectorAll(".scan-review__save")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /^guardar$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^agregar a mi bodega$/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /escanear otra/i }));
     expect(onRescan).toHaveBeenCalledTimes(1);
   });
@@ -136,7 +136,7 @@ describe("la confirmación", () => {
     const onConfirm = vi.fn();
     render(<ScanReview reading={LECTURA()} onConfirm={onConfirm} onRescan={vi.fn()} />);
     fireEvent.change(document.querySelector(".scan-review__row select"), { target: { value: "white" } });
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
     expect(onConfirm.mock.calls[0][0].type).toBe("white");
   });
 

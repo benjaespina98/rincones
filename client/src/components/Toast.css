@@ -38,7 +38,7 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-lg);
   pointer-events: all;
-  animation: slideIn 220ms var(--ease-out);
+  animation: slideIn 320ms var(--ease-ios);
 }
 
 @keyframes slideIn {

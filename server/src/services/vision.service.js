@@ -117,7 +117,7 @@ const RESPONSE_SCHEMA = {
       required: ["winery", "line", "name", "varietal", "vintage", "region", "type"],
     },
   },
-  required: ["winery", "line", "name", "varietal", "isWineLabel", "confidence"],
+  required: ["winery", "line", "name", "varietal", "vintage", "region", "type", "isWineLabel", "confidence"],
 };
 
 const CONFIDENCE_FIELDS = ["winery", "line", "name", "varietal", "vintage", "region", "type"];

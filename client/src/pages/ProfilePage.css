@@ -17,13 +17,10 @@
 .profile-header {
   position: relative;
   margin-top: 0.4rem;
-  padding: 22px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgb(var(--accent-rgb) / 0.16), transparent 60%),
-    var(--elevated);
+  padding: var(--card-pad);
+  background: var(--surface-base);
   color: var(--text);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   display: flex;
   gap: 16px;
   align-items: center;
@@ -36,17 +33,14 @@
    translúcido que había: ahora el color lo pone la clase, y un velo encima se
    lo lavaría a los siete por igual. */
 .avatar-large {
-  width: 76px;
-  height: 76px;
-  border-radius: var(--radius-xl);
-  border: 1px solid rgb(var(--paper-rgb) / 0.16);
-  box-shadow: inset 0 1px 0 rgb(var(--paper-rgb) / 0.16), 0 8px 20px rgb(var(--ink-rgb) / 0.25);
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 27px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--text-3xl);
+  font-weight: 700;
   color: var(--paper);
   flex-shrink: 0;
 }
@@ -62,13 +56,6 @@
   min-width: 0;
 }
 
-.profile-kicker {
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
 
 .profile-info h2 {
   margin: 2px 0;
@@ -82,6 +69,7 @@
    ponerlo. Va con el tamaño del nombre que reemplaza —es lo que va a ocupar ese
    lugar— pero subrayada y en voz más baja, porque es una acción y no un dato. */
 .profile-name-cta {
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -117,9 +105,8 @@
   align-items: center;
   gap: 5px;
   margin: 2px 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-soft);
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
 }
 
 .profile-location {
@@ -131,25 +118,49 @@
   color: var(--text-secondary);
 }
 
-/* El renglón que reemplazó a la tarjeta de nivel: un dato con fecha, no un
-   logro. Fondo apenas marcado —es una línea, no una tarjeta más— con el mismo
-   ícono de calendario que ya usa el resto de la app para "esto tiene una
-   fecha". */
-.profile-recent {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: 500;
+/* El resumen: una línea de cifras y, debajo, el dato con fecha. Sin cajas. */
+.profile-resumen {
+  display: grid;
+  gap: 4px;
+  padding-inline: 2px;
 }
 
-.profile-recent .icon { flex-shrink: 0; color: var(--accent-soft); }
+.profile-resumen__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+.profile-resumen__datos li + li::before {
+  content: "·";
+  margin: 0 7px;
+  color: var(--text-subtle);
+}
+
+.profile-resumen__datos b {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-resumen__cargando {
+  display: block;
+  width: 70%;
+  height: 1.2em;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.profile-recent {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
 
 /* Título que separa el bloque "Tu perfil de vino" de las acciones de cuenta. */
 .profile-section-title {
@@ -159,61 +170,6 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text);
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.stat-card {
-  background: var(--elevated);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 14px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  text-align: center;
-}
-
-.stat-card .value {
-  font-family: var(--font-family-serif);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-
-/* "Sin dato" es texto, no una cifra: a 26px serif pesaba más que un número. */
-.stat-card .value.is-empty {
-  font-family: var(--font-family-base);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.2;
-  color: var(--text-secondary);
-}
-
-/* La referencia que vuelve legible al número: chica, en gris, y sin competir
-   con la cifra. Es la diferencia entre "4" y "4 · 50% de tu colección". */
-.stat-card__hint {
-  font-size: var(--text-2xs);
-  line-height: 1.3;
-  color: var(--text-muted);
-  text-wrap: balance;
-}
-
-.stat-card .label {
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  /* 12px con 0.06em partía "YA TOMADOS" en dos renglones a 375px. */
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
 }
 
 /* Lista de acciones de cuenta (patrón app real: filas tocables). */
@@ -232,9 +188,9 @@
 .account-list {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
+  flex-shrink: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
   overflow: hidden;
 }
 
@@ -249,20 +205,29 @@
   /* Mismo aire vertical arriba y abajo en las cinco: era `min-height: 52px`
      sin padding, así que una fila que llegara a dos renglones se apretaba
      contra los bordes mientras las demás respiraban. */
-  padding: 11px 14px;
+  min-height: 52px;
+  position: relative;
+  padding: 10px 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--text);
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: background var(--transition-fast);
 }
 
-.account-item + .account-item {
-  border-top: 1px solid rgb(var(--paper-rgb) / 0.06);
+.account-item + .account-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  /* El separador arranca donde arranca el texto: padding (14) + ícono (30) + gap (12). */
+  left: 56px;
+  height: 1px;
+  background: var(--line);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -271,13 +236,19 @@
   }
 }
 
+/* Una fila de lista se vela, no se achica: hundida dentro del grupo se ve rota. */
+.account-item:not(:disabled):active {
+  transform: none;
+  background: rgb(var(--paper-rgb) / 0.08);
+}
+
 .account-item__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-tag);
   background: rgb(var(--paper-rgb) / 0.07);
   color: var(--text-secondary);
   flex-shrink: 0;
@@ -296,52 +267,32 @@
   color: var(--text-subtle);
 }
 
-/* ── La fila que lleva a una pantalla de contenido ─────────────────────────
-   Misma anatomía que las filas de cuenta, pero con caja propia y un subtítulo:
-   no es un ajuste, es una puerta a algo tuyo, y tiene que verse que hay algo
-   del otro lado. */
-/* Ésta vive SUELTA, fuera de `.account-list`, así que se devuelve el redondeo
-   que la fila base perdió al volverse parte de una lista continua. */
-.account-item--feature {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--elevated);
-  align-items: center;
-  padding: 16px;
-}
-
-.account-item--feature .account-item__icon {
-  background: rgb(var(--accent-rgb) / 0.14);
-  color: var(--accent-soft);
-}
-
+/* La fila de valoraciones lleva un subtítulo; el resto es como las demás. */
 .account-item--feature .account-item__label {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  text-align: left;
 }
 
 .account-item--feature em {
   font-style: normal;
   font-size: var(--text-2xs);
-  font-weight: 600;
   color: var(--text-muted);
 }
 
 .account-item--danger {
-  color: var(--type-red);
+  color: var(--danger-text);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .account-item--danger:hover {
-    background: rgb(var(--type-red-rgb) / 0.1);
+    background: var(--danger-soft);
   }
 }
 
 .account-item--danger .account-item__icon {
-  background: rgb(var(--type-red-rgb) / 0.14);
-  color: var(--type-red);
+  background: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 /* Acá vivían `.profile-card` y la familia `.info-*`: la ficha de datos del
@@ -361,9 +312,7 @@
   }
 
   .profile-header { padding: 24px; }
-  .avatar-large { width: 92px; height: 92px; font-size: 33px; border-radius: var(--radius-xl); }
-  .stats-grid { gap: 16px; }
-  .profile-card { padding: 18px; }
+  .avatar-large { width: 84px; height: 84px; font-size: 30px; }
 }
 
 /* Desktop: focused, centered column (no sticky bar needed without bottom tabs) */
@@ -379,24 +328,6 @@
 
 /* ── Estados de carga y vacío del perfil ── */
 
-/* Número de stat mientras carga: una barra tenue, no "…" como texto. */
-.stat-card .value.is-loading {
-  display: inline-block;
-  min-width: 2.2ch;
-  height: 1em;
-  border-radius: var(--radius-sm);
-  background: var(--line);
-  opacity: 0.5;
-}
-
-/* Los logros se veían clickeables (tienen `transition`) pero no reaccionaban a
-   nada. Son informativos: alcanza con un realce suave del borde. */
-@media (hover: hover) and (pointer: fine) {
-  .ach__item:hover {
-    border-color: var(--line-strong);
-  }
-}
-
 /* ── Insights ────────────────────────────────────────────────────────────────
    Un solo bloque por idea, en vez de una tarjeta por dato. Antes eran siete
    tarjetas del mismo peso visual y una repetía el rating promedio que ya estaba
@@ -404,14 +335,25 @@
 .insights {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  flex-shrink: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
+  overflow: hidden;
 }
 
 .insight {
-  padding: 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  position: relative;
+  padding: var(--card-pad);
+}
+
+.insight + .insight::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--card-pad);
+  height: 1px;
+  background: var(--line);
 }
 
 .insight__title {
@@ -472,9 +414,6 @@
 
 .spend__row-label {
   font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -483,17 +422,13 @@
   color: var(--text-secondary);
 }
 
-/* El aviso de cuánto falta para ver la inversión: mismo lenguaje que las tarjetas,
-   sin borde punteado ni color de alerta — no es un error, es una invitación. */
+/* El aviso de cuánto falta para ver la inversión: texto chico, no es un error. */
 .profile-aviso {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
-  font-size: var(--text-sm);
+  padding-inline: 2px;
+  font-size: var(--text-meta);
   line-height: 1.45;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 /* ── MOVIMIENTO ──────────────────────────────────────────────────────────────
@@ -501,16 +436,12 @@
    de a uno en el orden en que se leen, los números se cuentan hasta llegar
    (Contador.jsx) y las barras se llenan. Todo con transform/opacity y apagado por
    `prefers-reduced-motion` desde el bloque global de index.css. */
-.profile-recent,
-.stats-grid > .stat-card,
+.profile-resumen,
 .insights > .insight,
 .profile-aviso {
   animation: rincon-enter-up 480ms var(--ease-out) both;
 }
 
-.stats-grid > .stat-card:nth-child(1) { animation-delay: 60ms; }
-.stats-grid > .stat-card:nth-child(2) { animation-delay: 130ms; }
-.stats-grid > .stat-card:nth-child(3) { animation-delay: 200ms; }
 .insights > .insight:nth-child(1) { animation-delay: 260ms; }
 .insights > .insight:nth-child(2) { animation-delay: 330ms; }
 .insights > .insight:nth-child(n + 3) { animation-delay: 400ms; }

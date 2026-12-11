@@ -148,6 +148,7 @@ export default function WineIdentity({ wine, onEdit }) {
 
   return (
     <section className="wine-id" aria-label="Datos del vino">
+      <div className="wine-group wine-id__card">
       <dl className="wine-id__grid">
         {filas.map((f) => (
           <div key={f.rotulo} className="wine-id__row">
@@ -200,6 +201,7 @@ export default function WineIdentity({ wine, onEdit }) {
           {tengo.hace && <span className="wine-id__since-ago">hace {tengo.hace}</span>}
         </p>
       )}
+      </div>
     </section>
   );
 }

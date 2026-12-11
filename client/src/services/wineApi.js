@@ -126,6 +126,17 @@ export const addWineMoment = async (id, payload) => {
 };
 
 
+export const updateWineMoment = async (momentId, payload) => {
+  const { data } = await api.patch(`/wines/moments/${momentId}`, payload);
+  invalidarDestacados();
+  return data.data;
+};
+
+export const deleteWineMoment = async (momentId) => {
+  await api.delete(`/wines/moments/${momentId}`);
+  invalidarDestacados();
+};
+
 /**
  * Una acción sobre varios vinos, en una sola petición.
  *

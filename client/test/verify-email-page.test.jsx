@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, test, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 /**
  * ── EL BUG: "TENGO QUE ACTUALIZAR PARA QUE ME RECONOZCA" ─────────────────────
@@ -48,5 +48,32 @@ describe("VerifyEmailPage", () => {
     expect(verifyEmailSpy).toHaveBeenCalledWith({ token: "abc123", email: "vos@ejemplo.com" });
     // El corazón del arreglo: sin `user`, antes esto no se llamaba nunca.
     expect(refreshUserSpy).toHaveBeenCalledTimes(1);
+  });
+
+  test("saca el token de la URL y sin sesión pide la contraseña antes de confirmar", async () => {
+    const falta = { response: { status: 403, data: { code: "FALTA_CONTRASENA" } } };
+    const mala = { response: { status: 403, data: { code: "CONTRASENA_INCORRECTA", message: "La contraseña no es correcta" } } };
+    verifyEmailSpy.mockReset();
+    verifyEmailSpy.mockRejectedValueOnce(falta).mockRejectedValueOnce(mala).mockResolvedValueOnce({});
+    const Url = () => <p data-testid="url">{useLocation().search}</p>;
+
+    render(
+      <MemoryRouter initialEntries={["/verify-email?token=abc123&email=vos@ejemplo.com"]}>
+        <VerifyEmailPage />
+        <Url />
+      </MemoryRouter>
+    );
+
+    const campo = await screen.findByLabelText("Contraseña");
+    expect(screen.getByTestId("url").textContent).toBe("");
+
+    fireEvent.change(campo, { target: { value: "Mala12345" } });
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar email/ }));
+    expect(await screen.findByText("La contraseña no es correcta")).toBeInTheDocument();
+
+    fireEvent.change(campo, { target: { value: "Secret123" } });
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar email/ }));
+    await waitFor(() => expect(screen.getByText("Email confirmado")).toBeInTheDocument());
+    expect(verifyEmailSpy).toHaveBeenLastCalledWith({ token: "abc123", email: "vos@ejemplo.com", password: "Secret123" });
   });
 });

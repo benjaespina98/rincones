@@ -15,10 +15,7 @@ vi.mock("../src/hooks/useAuth", () => ({ useAuth: () => ({ user: auth.user }) })
  * único que le dice a un lector de pantalla dónde está parada la persona, y no
  * tiene ningún efecto visible que delate su ausencia.
  *
- * El indicador NO se testea por posición: en jsdom no hay layout, así que todo
- * mide cero y una aserción sobre píxeles no probaría nada. Lo que sí se fija es
- * que exista cuando hay pestaña activa y que desaparezca cuando no la hay, que
- * es la regla de producto: en una pantalla de detalle no hay pestaña marcada.
+ * Como en iOS no hay barrita indicadora: la actual se distingue por color, peso y `aria-current`.
  */
 
 const enRuta = (ruta) =>
@@ -47,32 +44,33 @@ describe("BottomTabNavigation", () => {
     );
   });
 
-  it("dibuja el indicador cuando hay pestaña activa", () => {
+  it("la actual se marca en el botón, sin barrita aparte", () => {
     const { container } = enRuta("/sommelier");
-    expect(container.querySelector(".bottom-tabs__indicador")).not.toBeNull();
-  });
-
-  it("sin pestaña activa no dibuja indicador", () => {
-    // /privacidad no es una pestaña ni cuelga de ninguna: el indicador no tiene
-    // dónde pararse, y poner uno en la posición cero sería marcar Descubrí.
-    const { container } = enRuta("/privacidad");
-    expect(container.querySelector('[aria-current="page"]')).toBeNull();
+    const actual = container.querySelector('[aria-current="page"]');
+    expect(actual).toHaveClass("active");
     expect(container.querySelector(".bottom-tabs__indicador")).toBeNull();
   });
 
-  it("renderiza las cuatro pestañas y Agregar vino en el centro, con su nombre", () => {
+  it("sin pestaña activa no marca ninguna", () => {
+    // /privacidad no es una pestaña ni cuelga de ninguna.
+    const { container } = enRuta("/privacidad");
+    expect(container.querySelector('[aria-current="page"]')).toBeNull();
+    expect(container.querySelector(".tab-button.active")).toBeNull();
+  });
+
+  it("renderiza las cuatro pestañas y Agregar en el centro, con su nombre", () => {
     enRuta("/");
     for (const tab of TABS) {
       expect(screen.getByLabelText(tab.label)).toBeInTheDocument();
     }
     expect(TABS).toHaveLength(4);
-    expect(screen.getByRole("button", { name: /agregar vino/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Agregar" })).toBeInTheDocument();
   });
 
-  it("el orden es Descubrí, Sommelier, Agregar vino, Mi Bodega, Cuenta", () => {
+  it("el orden es Descubrí, Sommelier, Agregar, Mi Bodega, Cuenta", () => {
     const { container } = enRuta("/");
     const nombres = [...container.querySelectorAll(".bottom-tabs > button")].map((b) => b.textContent.trim());
-    expect(nombres).toEqual(["Descubrí", "Sommelier", "Agregar vino", "Mi Bodega", expect.stringMatching(/Cuenta$/)]);
+    expect(nombres).toEqual(["Descubrí", "Sommelier", "Agregar", "Mi Bodega", expect.stringMatching(/Cuenta$/)]);
   });
 
   it("Cuenta lleva al perfil y toma el estado de la ficha de valoraciones", () => {

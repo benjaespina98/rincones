@@ -195,7 +195,7 @@ export default function WineOpinion({ name, winery = "", varietal = "", vintage,
   const shown = hover || rating;
 
   return (
-    <section className="wine-opinion">
+    <section className="wine-opinion wine-group">
       {/* El aviso de "pública" se mostraba SÓLO después de puntuar. La idea era
           no advertir sobre algo que todavía no pasó, pero es al revés: enterarte
           de que tu puntuación se publica cuando ya se publicó llega tarde. Ahora

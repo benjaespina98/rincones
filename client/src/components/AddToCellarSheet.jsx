@@ -32,7 +32,7 @@ export default function AddToCellarSheet({ wine, saving = false, onConfirm, onCa
   const etiqueta = saving
     ? "Agregando…"
     : afuera
-      ? "Guardar"
+      ? "Anotar como tomado"
       : cantidad === 1
         ? "Agregar una botella"
         : `Agregar ${cantidad} botellas`;

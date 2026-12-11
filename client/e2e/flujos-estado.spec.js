@@ -118,7 +118,7 @@ test("sacar de «Ya tomados» un vino sin botellas lo deja en «Sin stock» y lo
   await page.goto("/bodega?vista=probados");
   const fila = page.locator(".wine-row", { hasText: "Desmarcar Uno" }).first();
   await fila.locator(".wine-row__disclosure").click();
-  await fila.getByRole("button", { name: "Marcar como sin probar" }).click();
+  await fila.getByRole("button", { name: "Sacar de tomados" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sacarlo" }).click();
   await expect(page.getByText(/sigue guardado en «Sin stock»/)).toBeVisible();
 

@@ -87,10 +87,9 @@ describe("WineRow: stepper junto a la cantidad", () => {
     expect(screen.getByRole("button", { name: "Abrir una botella" })).toBeDisabled();
   });
 
-  it("el chip de tomado dice «Marcar como tomado» y, ya tomado, el resumen (Tomado 2 veces · hoy)", () => {
-    const { rerender } = montar({ vista: "instock" });
-    expect(screen.getByText("Marcar como tomado")).toBeInTheDocument();
-    rerender(<WineRow wine={{ ...VINO, tasted: true }} vista="instock" esGrilla={false} enFavoritos={false} modoSeleccion={false} elegido={false} expanded={false} isPending={false} onAbrirFicha={() => {}} onSeleccionar={() => {}} onToggleTasted={() => {}} onToggleFavorite={() => {}} onExpandir={() => {}} onAbrirBotella={() => {}} onEliminar={() => {}} />);
-    expect(screen.getAllByText("Tomado").length).toBeGreaterThan(0);
+  it("marcar como tomado no ocupa lugar en la fila", () => {
+    montar({ vista: "instock" });
+    expect(screen.queryByText("Marcar como tomado")).toBeNull();
+    expect(screen.queryByText("Ya lo tomé")).toBeNull();
   });
 });

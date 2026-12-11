@@ -176,6 +176,12 @@ const LabelScanner = ({ onCapture, onCancel, onManual }) => {
       const { data: body } = await api.post("/labels/analyze", form, { timeout: 30000 });
       const analysis = body.data || {};
 
+      // No es una etiqueta: no hay vino que revisar. Misma salida que un error: otra foto o a mano.
+      if (analysis.isWineLabel === false) {
+        setAnalyzeError("Esta foto no parece una etiqueta de vino.");
+        return;
+      }
+
       onCapture({
         preview: dataUrl,
         winery: analysis.winery || "",

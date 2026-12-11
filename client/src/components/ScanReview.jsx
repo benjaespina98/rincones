@@ -21,8 +21,8 @@ import "./ScanReview.css";
  * descubría mucho después.
  *
  * Diseño para "acabo de sacar una foto en el celular": en el caso feliz es una
- * pantalla, un toque y sin scroll. Los campos que el modelo leyó con seguridad
- * se colapsan en una fila de chips; sólo los dudosos aparecen como inputs.
+ * pantalla, un toque y sin scroll. Todos los campos van en una lista agrupada; los
+ * dudosos llevan un punto discreto.
  */
 
 const FIELD_LABELS = {
@@ -301,7 +301,7 @@ export default function ScanReview({
    * ── QUÉ CAMPOS LLEVAN MARCA ──────────────────────────────────────────────────
    * La lista muestra SIEMPRE todos los campos (antes los seguros se colapsaban en chips y los
    * dudosos eran inputs; con tres estados había que explicarle a la persona cuál era cuál). Lo que
-   * queda es una marca de acento, un punto y una palabra, en el campo que el modelo no pudo leer o
+   * queda es un punto de acento (la palabra la lee el lector de pantalla) en el campo que el modelo no pudo leer o
    * leyó con poca seguridad, o que arregla un problema. Apenas la persona lo toca, deja de estar en
    * duda y la marca se va.
    *
@@ -505,7 +505,6 @@ export default function ScanReview({
                     ) : (
                       FIELD_LABELS[field]
                     )}
-                    {marca && <span className="scan-review__marca">{marca}</span>}
                   </span>
                   <input
                     type={field === "vintage" ? "number" : "text"}
@@ -520,6 +519,7 @@ export default function ScanReview({
                     disabled={saving}
                     autoComplete="off"
                   />
+                  {marca && <span className="scan-review__marca">{marca}</span>}
                   {dl && (
                     <datalist id={dl.id}>
                       {dl.options.map((o) => (
@@ -532,10 +532,7 @@ export default function ScanReview({
             })}
 
             <label className="scan-review__row">
-              <span className="scan-review__rowlabel">
-                Tipo
-                <Icon name="chevron-down" size={14} className="scan-review__desplegar" />
-              </span>
+              <span className="scan-review__rowlabel">Tipo</span>
               <select
                 value={derivedType}
                 onChange={(e) => setValues((v) => ({ ...v, type: e.target.value }))}
@@ -547,9 +544,15 @@ export default function ScanReview({
                   </option>
                 ))}
               </select>
+              <Icon name="chevron-down" size={14} className="scan-review__desplegar" />
             </label>
-
           </div>
+
+          {DISPLAY_FIELDS.some((f) => marcaDe(f)) && (
+            <p className="scan-review__nota">
+              <span className="scan-review__punto" aria-hidden="true" /> Conviene mirarlo en la botella
+            </p>
+          )}
 
           {/* Dos respuestas a la vista; la cantidad sólo existe si la tenés. */}
           <Segmented
@@ -563,51 +566,58 @@ export default function ScanReview({
             ]}
           />
 
-          {destino === "tengo" && (
-            <div className="scan-review__list">
-              <div className="scan-review__row scan-review__row--cantidad">
-                <span className="scan-review__rowlabel">Botellas</span>
-                <div className="scan-qty__row">
-                  <div className="scan-qty__stepper">
-                    <button
-                      type="button"
-                      onClick={() => setCantidad((n) => Math.max(1, n - 1))}
-                      disabled={saving || cantidad <= 1}
-                      aria-label="Una botella menos"
-                    >
-                      <Icon name="minus" size={16} />
-                    </button>
-                    <span className="scan-qty__n" aria-live="polite">
-                      {cantidad}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCantidad((n) => Math.min(99, n + 1))}
-                      disabled={saving || cantidad >= 99}
-                      aria-label="Una botella más"
-                    >
-                      <Icon name="plus" size={16} />
-                    </button>
-                  </div>
-                  <div className="scan-qty__presets">
-                    {[6, 12].map((n) => (
+          {/* Siempre en el DOM para poder animar el alto; cerrada queda inerte y fuera del lector. */}
+          <div
+            className={`scan-review__plegable ${destino === "tengo" ? "is-abierto" : ""}`}
+            inert={destino !== "tengo"}
+            aria-hidden={destino !== "tengo"}
+          >
+            <div>
+              <div className="scan-review__list">
+                <div className="scan-review__row scan-review__row--cantidad">
+                  <span className="scan-review__rowlabel">Botellas</span>
+                  <div className="scan-qty__row">
+                    <div className="scan-qty__stepper">
                       <button
-                        key={n}
                         type="button"
-                        className={`scan-qty__preset ${cantidad === n ? "is-active" : ""}`}
-                        onClick={() => setCantidad(n)}
-                        disabled={saving}
+                        onClick={() => setCantidad((n) => Math.max(1, n - 1))}
+                        disabled={saving || cantidad <= 1}
+                        aria-label="Una botella menos"
                       >
-                        {n}
+                        <Icon name="minus" size={16} />
                       </button>
-                    ))}
+                      <span className="scan-qty__n" aria-live="polite">
+                        {cantidad}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setCantidad((n) => Math.min(99, n + 1))}
+                        disabled={saving || cantidad >= 99}
+                        aria-label="Una botella más"
+                      >
+                        <Icon name="plus" size={16} />
+                      </button>
+                    </div>
+                    <div className="scan-qty__presets">
+                      {[6, 12].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`scan-qty__preset ${cantidad === n ? "is-active" : ""}`}
+                          onClick={() => setCantidad(n)}
+                          disabled={saving}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          )}
+          </div>
 
-          {/* Las otras dos salidas, en voz baja: lo que casi todos vienen a hacer es Guardar. */}
+          {/* Las otras dos salidas, en voz baja: lo que casi todos vienen a hacer es sumarlo a la bodega. */}
           <div className="scan-review__otras">
             <button
               type="button"
@@ -624,7 +634,7 @@ export default function ScanReview({
               onClick={() => onWish?.({ ...values, type: derivedType, name: nombreAGuardar })}
               disabled={saving || !nombreAGuardar}
             >
-              Quiero probarlo
+              <Icon name="heart" size={15} /> Guardar en Favoritos
             </button>
           </div>
 
@@ -644,7 +654,7 @@ export default function ScanReview({
               className="scan-review__save"
               disabled={saving}
             >
-              {saving ? "Guardando…" : "Guardar"}
+              {saving ? "Guardando…" : destino === "tomado" ? "Anotar como tomado" : "Agregar a mi bodega"}
             </button>
           </div>
         </>

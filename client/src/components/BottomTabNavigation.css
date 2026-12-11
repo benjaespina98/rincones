@@ -16,7 +16,7 @@
   /* Sin soporte de blur queda un fondo casi sólido (ver el @supports de abajo): un vidrio
      sin desenfoque deja ver las letras de atrás y se mezcla con las etiquetas. */
   background: rgb(var(--bg-rgb) / 0.96);
-  border-top: 1px solid var(--border-base);
+  border-top: 0.5px solid var(--border-strong);
   z-index: var(--z-nav);
   /* La zona segura entera: la barra llega al borde y el indicador de inicio queda adentro. */
   padding-bottom: var(--nav-safe-bottom);
@@ -33,36 +33,9 @@
        opacidad (.72) que deja pasar el contenido pero mantiene legibles las etiquetas.
        Es el contenido el que pasa POR DEBAJO: por eso las listas llevan padding inferior. */
     background: rgb(var(--bg-rgb) / 0.72);
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
   }
-}
-
-/* ── EL FADE DEL BORDE INFERIOR ──────────────────────────────────────────────
-   Sin esto, una lista larga se CORTA con un filo recto justo donde empieza la
-   barra: la última fila queda partida al medio y parece un error de recorte.
-   Con el degradado, el contenido se desvanece antes de llegar — que además es
-   la pista de que hay más abajo.
-
-   ── POR QUÉ CUELGA DE LA BARRA Y NO DEL CONTENEDOR QUE SCROLLEA ───────────
-   Lo natural sería un `mask-image` en `.app-content`. No sirve acá: ese
-   elemento NO siempre es el que scrollea —a veces desborda el documento— y en
-   ese caso la máscara se aplicaría al alto total del contenido en vez de al
-   borde de la pantalla, difuminando el final del documento y no lo que pasa
-   por debajo de la barra. Es la misma trampa que ya mordió en useSheet.
-
-   Colgado de la barra, que es `fixed`, el degradado siempre está donde tiene
-   que estar sin importar quién scrollee. `pointer-events: none` para que no se
-   coma los toques de la última fila. */
-.bottom-tabs-container::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  right: 0;
-  height: 44px;
-  pointer-events: none;
-  background: linear-gradient(to top, rgb(var(--bg-rgb) / 0.72), transparent);
 }
 
 .bottom-tabs {
@@ -93,34 +66,18 @@
   border: none;
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   /* Solo color: el resto de esta fila no cambia, y "all" obliga al navegador
      a vigilar cada propiedad por las dudas. */
-  transition: color var(--transition-fast), opacity var(--transition-fast);
+  transition: color var(--transition-fast), transform 300ms var(--ease-ios);
   position: relative;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-/* Al tocar, la pestaña se achica un pelo (`button:active`, index.css) y aparece un velo
-   redondeado de luz atrás del ícono —no una caja de alto completo—. Va en `::after`: el
-   `::before` de escritorio es el marcador de la pestaña activa. */
-.tab-button::after {
-  content: "";
-  position: absolute;
-  inset: 4px 6px;
-  border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.08);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms var(--ease-out);
-}
-
-.tab-button:active::after {
-  opacity: 1;
-}
+/* Al tocar, la pestaña se achica un pelo (`button:active`, index.css). */
 
 /* La activa lleva el acento (en su tono más claro: el violeta pleno queda por debajo del
    gris de las inactivas en luminancia) y la etiqueta en 700. */
@@ -132,35 +89,7 @@
   font-weight: 700;
 }
 
-/* ── UN INDICADOR QUE SE DESLIZA ────────────────────────────────────────────
-   Antes cada pestaña dibujaba el suyo con un ::before que aparecia y
-   desaparecia: dos eventos sueltos que no cuentan de donde venis. Ahora es uno
-   solo que se mueve, y por eso vive en la fila y no en el boton.
-
-   Va ARRIBA del icono y no abajo: a 7px del fondo vive la etiqueta, y en las
-   pestañas de nombre largo ("Sommelier") la barra cruzaba el texto por el
-   medio y se leia como un tachado.
-
-   Se mueve con transform, que es lo unico que un navegador anima sin
-   recalcular layout. El translateX(-50%) lo centra sobre el boton sin tener
-   que saber cuanto mide. */
-.bottom-tabs__indicador {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 22px;
-  height: 3px;
-  border-radius: var(--radius-full);
-  background: var(--accent-light);
-  transition: transform var(--transition-smooth) var(--ease-out);
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bottom-tabs__indicador {
-    transition: none;
-  }
-}
+/* La pestaña activa se dice con color y peso, como en iOS: sin barrita ni caja. */
 
 /* 22px y no 20: con tres pestañas en vez de cinco hay ancho de sobra, y el
    ícono es lo que se reconoce antes de leer nada. */
@@ -179,14 +108,16 @@
   height: 22px;
 }
 
-.tab-button.active .tab-icon {
-  transform: translateY(-2px) scale(1.05);
-}
-
 .tab-label {
   font-size: var(--text-2xs);
-  letter-spacing: 0.01em;
   white-space: nowrap;
+}
+
+/* A 320px cada lugar mide ~60px: con 11px "Mi Bodega" no toca a sus vecinos. */
+@media (max-width: 359px) {
+  .tab-label {
+    font-size: 11px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -215,10 +146,6 @@
   .tab-label {
     font-size: var(--text-2xs);
   }
-
-  .tab-button.active {
-    background: rgb(var(--accent-rgb) / 0.16);
-  }
 }
 
 /* Brand only visible in desktop sidebar */
@@ -235,10 +162,9 @@
     right: auto;
     width: 240px;
     border-top: none;
-    border-right: 1px solid rgb(var(--accent-light-rgb) / 0.22);
-    box-shadow: 8px 0 30px rgb(var(--bg-deep-rgb) / 0.4);
+    border-right: 1px solid var(--line);
     padding-bottom: 0;
-    background: linear-gradient(180deg, rgb(var(--bg-rgb) / 0.98), rgb(var(--bg-rgb) / 0.98));
+    background: rgb(var(--bg-rgb) / 0.98);
   }
 
   .bottom-tabs {
@@ -257,7 +183,7 @@
     gap: 10px;
     padding: 6px 12px 22px;
     margin-bottom: 8px;
-    border-bottom: 1px solid rgb(var(--accent-light-rgb) / 0.14);
+    border-bottom: 1px solid var(--line);
   }
 
   .sidebar-brand__mark {
@@ -306,39 +232,14 @@
   }
 
   .tab-button.active {
-    background: rgb(var(--accent-rgb) / 0.18);
+    background: rgb(var(--paper-rgb) / 0.1);
     color: var(--paper);
   }
 
   .tab-button.active .tab-icon {
-    transform: none;
     color: var(--accent-light);
   }
 
-  /* ── EN ESCRITORIO EL INDICADOR NO SE DESLIZA ────────────────────────────
-     La barra es una columna, y una barrita corriendo de arriba abajo entre
-     items separados por 4 px no dice nada: el recorrido es tan corto que se
-     lee como un parpadeo. Acá el activo se distingue por su fondo, y el
-     indicador es una marca vertical fija en el canto izquierdo.
-
-     Por eso el que se desliza se apaga y este se declara entero (incluido el
-     `content`, que en teléfono lo ponía la regla base que ya no existe). */
-  .bottom-tabs__indicador,
-  /* En una columna no hay borde inferior contra el que se corte nada. */
-  .bottom-tabs-container::before {
-    display: none;
-  }
-
-  .tab-button.active::before {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: 22%;
-    height: 56%;
-    width: 3px;
-    border-radius: var(--radius-full);
-    background: var(--accent-light);
-  }
 }
 
 /* ── La pestaña "Cuenta": el avatar hace de ícono ─────────────────────────────

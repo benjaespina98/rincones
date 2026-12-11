@@ -98,10 +98,10 @@ export default function WinePlan({ wine, info, onPlanChange }) {
   const titulo = planTitle();
 
   return (
-    <section className="wine-plan" aria-label={titulo}>
+    <section className="wine-plan wine-group" aria-label={titulo}>
       <div className="wine-plan__head">
         <h3>
-          <Icon name="sparkles" size={15} /> {titulo}
+          {titulo}
         </h3>
         {/* Acá iba `planHint()`: "¿Cómo viene la noche?", "¿Cómo viene la
             tarde?". Una pregunta retórica al lado de un título no agrega nada

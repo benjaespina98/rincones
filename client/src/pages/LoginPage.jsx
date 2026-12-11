@@ -111,8 +111,8 @@ const LoginPage = () => {
 
         {/* Es una app de vino: la consulta sin cuenta pide lo mismo que el registro, ser mayor de edad. */}
         <Link to="/invitado" className="auth-invitado">
-          Entrar como invitado
-          <span>Solo consulta · mayores de 18</span>
+          Probar sin cuenta
+          <span>Para mayores de 18</span>
         </Link>
 
         <div className="auth-footer">

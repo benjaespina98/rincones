@@ -24,9 +24,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 13px 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
 }
 
 .wine-plan__head {
@@ -46,15 +43,6 @@
   font-weight: 800;
   letter-spacing: 0.01em;
   color: var(--text);
-}
-
-.wine-plan__head h3 .icon {
-  color: var(--accent-soft);
-}
-
-.wine-plan__hint {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
 }
 
 /* ── La temperatura, en pastillas ──────────────────────────────────────────
@@ -214,8 +202,6 @@
   margin: 6px 0 -2px;
   font-size: var(--text-2xs);
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--accent-soft);
 }
 

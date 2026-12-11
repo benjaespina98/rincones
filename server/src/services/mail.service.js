@@ -65,7 +65,7 @@ const loadVerifyTemplate = async (verifyUrl) => {
     const raw = await fs.promises.readFile(templatePath, "utf8");
     return raw.replace(/{{VERIFY_URL}}/g, verifyUrl);
   } catch {
-    return `<p>Para confirmar tu email, hacé clic <a href="${verifyUrl}">aquí</a>. El enlace expira en 24 horas.</p>`;
+    return `<p>Para confirmar tu email, hacé clic <a href="${verifyUrl}">aquí</a>. El enlace expira en 24 horas. Si no creaste esta cuenta, no lo abras.</p>`;
   }
 };
 
@@ -108,7 +108,7 @@ const sendVerificationEmail = async ({ to, verifyUrl }) => {
     text:
       `Ya casi. Confirmá que esta cuenta de Rincones es tuya.\n\n` +
       `Abrí este enlace para continuar (expira en 24 horas):\n${verifyUrl}\n\n` +
-      `Si no creaste esta cuenta, podés ignorar este correo.`,
+      `Si no creaste esta cuenta, no abras el enlace: ignorá este correo.`,
     html,
   });
 };

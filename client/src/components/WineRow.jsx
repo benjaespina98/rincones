@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import Icon from "./Icon";
 import WinePhoto from "./WinePhoto";
 import WineRowPanel from "./WineRowPanel";
@@ -76,9 +76,9 @@ function WineRow({
   // sumarle una botella es exactamente lo que pasa cuando después lo comprás.
   // En todas las vistas de lista: es el único lugar donde se toca el stock de la fila.
   const conStepper = Boolean(onSumarUna) && !esGrilla && !modoSeleccion;
-  // El chip "Ya lo probé" sólo va en la vitrina (En stock). En las filas de una línea (Ya tomados, Favoritos)
-  // compartiría el lugar con el stepper, y marcar/desmarcar probado se hace desde el panel.
-  const chipEnFila = vista !== "probados" && (esVitrina || esGrilla || !conStepper);
+  // Marcar como tomado vive en el panel desplegable. En grilla no hay panel, así que queda como botón
+  // redondo sobre la foto (en Ya tomados no: ahí todos lo están).
+  const botonTomadoEnGrilla = esGrilla && vista !== "probados";
   // Mantener apretado: entra en el modo selección con este vino elegido (igual que "Seleccionar").
   const mantener = useLongPress(() => onMantener?.(wine._id), { habilitado: Boolean(onMantener) && !modoSeleccion });
   /**
@@ -154,6 +154,20 @@ function WineRow({
    */
   const swipe = useSwipeAcciones({ habilitado: !esGrilla && !modoSeleccion && !isPending });
 
+  /* El panel se queda montado mientras se cierra, para que el cierre también se anime. */
+  const abierto = expanded && !esGrilla && puedeExpandir;
+  const [montado, setMontado] = useState(abierto);
+  if (abierto && !montado) setMontado(true);
+  useEffect(() => {
+    if (abierto || !montado) return undefined;
+    // Respaldo de `onAnimationEnd`: sin animación (movimiento reducido) el evento no llega.
+    const t = setTimeout(() => setMontado(false), 320);
+    return () => clearTimeout(t);
+  }, [abierto, montado]);
+
+  // El estado "ya lo tomé", dicho en voz baja.
+  const tomado = !esGrilla && wine.tasted ? resumenTomado(wine) : "";
+
   return (
     <article
       /* `wine-row--vitrina` marca la fila que SE DESPLIEGA: lista (no
@@ -176,13 +190,8 @@ function WineRow({
          transición entera, sin decir nada. */
       style={{ viewTransitionName: nombreDeFila(wine._id) }}
     >
-      {/* La cabecera tiene DOS controles hermanos: el cuerpo, que
-          expande, y el chip de probado, que cambia el dato ahí mismo.
-          Antes era un solo botón que envolvía todo, así que la marca de
-          "probado" sólo se podía MIRAR: para cambiarla había que
-          expandir la fila o entrar a la ficha, tres toques para un dato
-          que es de una palabra. Un botón adentro de otro botón no es
-          HTML válido, y por eso son hermanos y no anidados. */}
+      {/* La cabecera tiene controles HERMANOS (cuerpo, stepper, chevron): un botón adentro de otro
+          no es HTML válido. */}
       {/* ── LO QUE APARECE DETRÁS AL DESLIZAR ──────────────────────────────
           Va debajo de la cabecera en el marcado y detrás en pantalla: la
           cabecera se corre y esto queda a la vista. `inert` cuando está
@@ -214,7 +223,7 @@ function WineRow({
             aria-label={
               wine.favorite
                 ? `Quitar ${wineDisplayName(wine)} de favoritos`
-                : `Marcar ${wineDisplayName(wine)} como favorito`
+                : `Guardar ${wineDisplayName(wine)} en favoritos`
             }
           >
             <Icon name="heart" filled={wine.favorite} size={19} />
@@ -312,7 +321,15 @@ function WineRow({
                   vean bien sin esperar la migración. */}
               <span className="wine-row__name">{wineDisplayName(wine)}</span>
               {wine.favorite && (
-                <Icon name="heart" filled size={13} className="wine-row__fav" aria-label="Favorito" />
+                <span className="wine-row__fav" role="img" aria-label="En favoritos">
+                  <Icon name="heart" filled size={13} />
+                </span>
+              )}
+              {/* En Ya tomados todos lo están: ahí no hace falta la marca y la cuenta va en su renglón. */}
+              {tomado && vista !== "probados" && (
+                <span className="wine-row__tomado wine-row__tomado--icono" role="img" aria-label={tomado} title={tomado}>
+                  <Icon name="check" size={14} />
+                </span>
               )}
             </span>
             {/* Uva, cosecha y bodega como TEXTO y no como pastillas.
@@ -339,7 +356,13 @@ function WineRow({
                 )}
                 {/* La etiqueta es el TIPO; la uva va aparte, como texto simple: son dos
                     datos distintos y metidos en una sola cápsula se leían como uno. */}
-                {uvaYAño && <span className="wine-row__varietal">{uvaYAño}</span>}
+                {/* El punto va pegado al tipo: si la línea se parte, queda al final y no abriendo el renglón siguiente. */}
+                {esVitrina && uvaYAño ? "\u00a0· " : null}
+                {uvaYAño && (
+                  <span className="wine-row__varietal">
+                    {uvaYAño}
+                  </span>
+                )}
               </span>
             )}
             {/* El puntaje va con la bodega, en la línea de abajo, y no en la columna de la derecha:
@@ -380,19 +403,12 @@ function WineRow({
                 nada. */}
             {enSuPunto && (
               <span className="wine-row__peak" title={`Ventana de consumo estimada: ${guarda.detail}`}>
-                <Icon name="sparkle" size={11} /> {guarda.yearsLeft > 0 ? `Tomalo hasta ${guarda.until}` : "Tomalo este año"}
+                {guarda.yearsLeft > 0 ? `Tomalo hasta ${guarda.until}` : "Tomalo este año"}
               </span>
             )}
 
-            {/* ── LO QUE PASÓ CON ESTE VINO, EN PALABRAS ────────────────────
-                «Tomado 2 veces · hoy» y, en "Ya tomados", qué hace cada botón
-                con el stock que hay. Sin esto, tomar un vino, sumar una botella
-                y abrirla dejaba la fila igual que antes: el historial avanzaba
-                y la pantalla no lo decía. Son dos datos independientes (cuántas
-                veces lo tomaste, cuántas botellas quedan) y se dicen aparte. */}
-            {!esGrilla && wine.tasted && (
-              <span className="wine-row__tomado">{resumenTomado(wine)}</span>
-            )}
+            {/* Cuántas veces y cuándo, como un dato más (sin rótulo ni color). */}
+            {tomado && vista === "probados" && <span className="wine-row__tomado">{tomado}</span>}
 
             {/* El puntaje con estrellas y no como número: en la vitrina
                 hay lugar, y cinco estrellas se comparan de un vistazo
@@ -458,41 +474,22 @@ function WineRow({
           </span>
         )}
 
-        {/* Probado o por probar, siempre explícito y siempre editable:
-            la ausencia de marca no se lee como "pendiente", se lee como
-            nada.
-
-            Menos en la vista "Probados", donde todos lo están: una
-            columna entera repitiendo la misma palabra en verde no
-            informa, sólo ocupa el ancho del nombre. Ahí el chip se va
-            y desmarcar se hace desplegando la fila —ver el botón
-            "Sin probar" en `wine-row__acciones`, que existe
-            específicamente para esta vista—. */}
-        {chipEnFila && (
-        <button
-          type="button"
-          className={`toggle-chip wine-row__tasted ${wine.tasted ? "is-on" : ""}`}
-          onClick={() => onToggleTasted(wine)}
-          // Durante la selección la fila entera significa "elegir":
-          // dejar un control que hace otra cosa en el medio es pedir un
-          // toque equivocado.
-          disabled={isPending || modoSeleccion}
-          aria-pressed={wine.tasted}
-          // El tooltip dice el ESTADO; que se pueda tocar lo dice que
-          // sea un botón. "Tocá para desmarcarlo" es la app narrando
-          // una interacción que el control ya ofrece.
-          title={wine.tasted ? "Ya tomado" : "Todavía sin tomar: marcalo cuando lo hayas tomado, sea tuyo o no"}
-          aria-label={
-            wine.tasted
-              ? `Marcar ${wineDisplayName(wine)} como sin tomar`
-              : `Marcar ${wineDisplayName(wine)} como tomado`
-          }
-        >
-          <Icon name={wine.tasted ? "check" : "circle"} size={13} />
-          <span className="wine-row__tasted-text">
-            {wine.tasted ? resumenTomado(wine) || "Ya tomado" : "Marcar como tomado"}
-          </span>
-        </button>
+        {botonTomadoEnGrilla && (
+          <button
+            type="button"
+            className={`wine-row__tasted ${wine.tasted ? "is-on" : ""}`}
+            onClick={() => onToggleTasted(wine)}
+            disabled={isPending || modoSeleccion}
+            aria-pressed={wine.tasted}
+            title={wine.tasted ? "Ya tomado" : "Marcar como tomado"}
+            aria-label={
+              wine.tasted
+                ? `Marcar ${wineDisplayName(wine)} como sin tomar`
+                : `Marcar ${wineDisplayName(wine)} como tomado`
+            }
+          >
+            <Icon name="check" size={16} />
+          </button>
         )}
 
         {/* ── EL CORAZÓN, TOCABLE, PERO SÓLO EN GRILLA ────────────────
@@ -516,11 +513,11 @@ function WineRow({
             onClick={() => onToggleFavorite(wine)}
             disabled={isPending || modoSeleccion}
             aria-pressed={wine.favorite}
-            title={wine.favorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+            title={wine.favorite ? "Quitar de favoritos" : "Guardar"}
             aria-label={
               wine.favorite
                 ? `Quitar ${wineDisplayName(wine)} de favoritos`
-                : `Marcar ${wineDisplayName(wine)} como favorito`
+                : `Guardar ${wineDisplayName(wine)} en favoritos`
             }
           >
             <Icon name="heart" filled={wine.favorite} size={15} />
@@ -579,18 +576,27 @@ function WineRow({
         )}
       </div>
 
-      {expanded && !esGrilla && puedeExpandir && (
-        <WineRowPanel
-          wine={wine}
-          vista={vista}
-          conToggleProbado={!chipEnFila}
-          isPending={isPending}
-          nuncaFueTuyo={nuncaFueTuyo}
-          enCava={enCava}
-          onToggleTasted={onToggleTasted}
-          onToggleFavorite={onToggleFavorite}
-          onEliminar={onEliminar}
-        />
+      {montado && !esGrilla && puedeExpandir && (
+        <div
+          className={`wine-row__plegable ${abierto ? "" : "is-cerrando"}`}
+          inert={!abierto}
+          onAnimationEnd={(e) => {
+            if (!abierto && e.target === e.currentTarget) setMontado(false);
+          }}
+        >
+          <div className="wine-row__plegable-in">
+            <WineRowPanel
+              wine={wine}
+              tomado={vista === "probados" ? "" : tomado}
+              isPending={isPending}
+              nuncaFueTuyo={nuncaFueTuyo}
+              enCava={enCava}
+              onToggleTasted={onToggleTasted}
+              onToggleFavorite={onToggleFavorite}
+              onEliminar={onEliminar}
+            />
+          </div>
+        </div>
       )}
     </article>
   );

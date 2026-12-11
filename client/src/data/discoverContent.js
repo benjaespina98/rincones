@@ -72,7 +72,7 @@ export const DISCOVER_GROUPS = [
     label: "Para leer",
     hint: "Para leer con una copa",
     icon: "list",
-    accent: "#7e59c9",
+    accent: "#8c4a6e",
   },
   {
     id: "videos",
@@ -86,7 +86,7 @@ export const DISCOVER_GROUPS = [
     label: "Cursos",
     hint: "De la curiosidad al diploma",
     icon: "graduation",
-    accent: "#7e59c9",
+    accent: "#8c4a6e",
   },
   /* ── Los dos grupos que hoy nacen vacíos ─────────────────────────────────
      No tienen ítems curados: se llenan sólo con lo que se cargue desde el

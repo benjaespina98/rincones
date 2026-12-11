@@ -26,7 +26,7 @@ import Button from "./Button";
  * ya se migró y el `icon` es lo que quedó del paso anterior.
  */
 export default function EmptyState({
-  icon = "sparkles",
+  icon = "wine-glass",
   illustration,
   title,
   hint,

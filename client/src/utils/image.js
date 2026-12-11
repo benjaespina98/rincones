@@ -39,9 +39,12 @@ export const resizeImage = (file, maxDim = 1280, quality = 0.85, mime = "image/j
       canvas.width = width;
       canvas.height = height;
       canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-      const dataUrl = canvas.toDataURL(mime, quality);
+      // Una sola codificación por tamaño: el data URL sale de los bytes del blob, no de codificar otra vez.
       canvas.toBlob(
-        (blob) => (blob ? resolve({ blob, dataUrl }) : reject(new Error("resize-failed"))),
+        (blob) => {
+          if (!blob) return reject(new Error("resize-failed"));
+          fileToDataUrl(blob).then((dataUrl) => resolve({ blob, dataUrl }), reject);
+        },
         mime,
         quality
       );
@@ -52,6 +55,32 @@ export const resizeImage = (file, maxDim = 1280, quality = 0.85, mime = "image/j
     };
     img.src = url;
   });
+
+/**
+ * La foto de un favorito: chica, porque sólo se ve como miniatura en una lista que baja entera.
+ * Una URL remota pasa tal cual (dibujarla ensuciaría el canvas) y, si algo falla, no va foto:
+ * mandar la grande es justo lo que se quiere evitar.
+ */
+export const miniatura = (src, maxDim = 320, quality = 0.72) => {
+  if (!String(src || "").startsWith("data:image/")) return Promise.resolve(src || "");
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const escala = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * escala));
+        canvas.height = Math.max(1, Math.round(img.height * escala));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      } catch {
+        resolve("");
+      }
+    };
+    img.onerror = () => resolve("");
+    img.src = src;
+  });
+};
 
 /**
  * Data URL lista para guardar: redimensiona y, si el navegador no puede

@@ -95,6 +95,10 @@ const wineMomentSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Qué cambió este momento en el vino al escribirlo: sin esto, borrarlo no sabría si le toca
+    // devolver una toma o el «probado». Los momentos viejos no los tienen y al borrarlos no se toca el vino.
+    sumoToma: { type: Boolean, default: false },
+    marcoProbado: { type: Boolean, default: false },
     createdAt: {
       type: Date,
       default: Date.now,

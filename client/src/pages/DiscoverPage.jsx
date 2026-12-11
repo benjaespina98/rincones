@@ -296,7 +296,7 @@ export default function DiscoverPage() {
   // La recomendación NO se renueva sola: cambiaba a los pocos segundos, mientras la leías, y la puerta de entrada
   // tiene que sentirse firme. Cambia cuando pedís "Ver otro".
 
-  // "Quiero probar": guarda el vino en Guardados (no en la bodega). La bodega
+  // "Guardar": suma el vino a Favoritos (no a la bodega). La bodega
   // es solo stock real y entra por escaneo o carga a mano, desde Agregar.
   //
   // `source` distingue de dónde salió el vino —un recomendado que te ofrecimos
@@ -532,7 +532,7 @@ export default function DiscoverPage() {
                   </button>
 
                   {/* ── LA ACCIÓN DEPENDE DE SI YA LO TENÉS ──────────────────
-                      "Quiero probar" sobre un vino que está en tu cava es la
+                      "Guardar" sobre un vino que está en tu cava es la
                       app contestando otra cosa de la que se le preguntó. Con
                       botellas, lo útil es entrar a la ficha; sin botellas pero
                       ya probado, el dato es que lo tomaste y sigue en tu
@@ -554,7 +554,7 @@ export default function DiscoverPage() {
                     ) : (
                       <>
                         {/* La acción principal es la que más se hace con un resultado: tenerlo. Sin cámara:
-                            una sola pregunta (cuántas botellas) y listo. Guardar para probar queda al lado. */}
+                            una sola pregunta (cuántas botellas) y listo. Guardar queda al lado. */}
                         <button type="button" className="wine-result-card__add" onClick={() => agregar.abrir(r)}>
                           <Icon name="plus" size={16} /> Agregar
                         </button>
@@ -563,7 +563,7 @@ export default function DiscoverPage() {
                           className={`wine-result-card__want ${addedIds.has(r.id) ? "is-wished" : ""}`}
                           onClick={() => handleWant(r, "search")}
                           disabled={addingId === r.id || addedIds.has(r.id)}
-                          aria-label={addedIds.has(r.id) ? "Guardado para probar" : "Guardar para probar"}
+                          aria-label={addedIds.has(r.id) ? "Guardado en Favoritos" : "Guardar en Favoritos"}
                         >
                           {addedIds.has(r.id) ? (
                             <><Icon name="check" size={16} /> Guardado</>
@@ -733,7 +733,7 @@ export default function DiscoverPage() {
               {addedIds.has(spotlight.id) ? (
                 <><Icon name="check" size={16} /> Guardado</>
               ) : (
-                <><Icon name="heart" size={16} /> Quiero probarlo</>
+                <><Icon name="heart" size={16} /> Guardar</>
               )}
             </button>
             {/* Se esconde si no hay a dónde ir: ofrecer otra botella cuando no

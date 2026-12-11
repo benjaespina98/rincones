@@ -1,7 +1,7 @@
 import { leerCosecha } from "../utils/vintage";
 import { mensajeDelServidor } from "../utils/mensajeDelServidor";
 import { payloadParaRestaurar } from "../utils/restoreWine";
-import { mensajeAbrir, mensajeSinBotellas, resumenTomado } from "../utils/tomados";
+import { mensajeAbrir, mensajeSinBotellas, mensajeSumar, resumenTomado } from "../utils/tomados";
 import { limpiarCacheDeBodega, reemplazarVinoEnBodega, insertarVinoEnBodega } from "../hooks/useWineCollection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -34,6 +34,8 @@ import {
   undoOpenBottle,
   getWineMoments,
   addWineMoment,
+  updateWineMoment,
+  deleteWineMoment,
 } from "../services/wineApi";
 import { describeWine, getWinePrice, mercadoLibreUrl } from "../services/wineSearchApi";
 import { getWineReviews } from "../services/reviewApi";
@@ -55,6 +57,10 @@ const EMPTY_MOMENT = {
   notes: "",
   photos: [],
 };
+
+/** La respuesta de un ajuste de stock no trae la foto del banco compartido: sin esto, la portada se achicaba sola. */
+const conservarFoto = (nuevo, anterior) =>
+  nuevo?.image || !anterior?.image ? nuevo : { ...nuevo, image: anterior.image, imageSource: anterior.imageSource };
 
 export default function WineDetailPage() {
   const { id } = useParams();
@@ -334,26 +340,50 @@ export default function WineDetailPage() {
     };
   }, [wineName, wineWinery, wineVarietal]);
 
-  // Favorito y Probado se dejaron de tocar desde acá: son controles que ya
-  // existen, iguales y a un toque, en la fila de Mi Bodega — tenerlos también
-  // acá, al lado de "Abrí una botella", los hacía leer como una tercera forma
-  // de decir lo mismo que esa botella (ver el comentario grande más abajo,
-  // sobre por qué el ajuste de stock).
-  const handleAdjustQuantity = async (delta) => {
-    if (delta < 0 && Number(wine.quantity) <= 0) return;
+  // Favorito y Probado no se tocan desde acá: ya están, a un toque, en la fila de Mi Bodega.
+  const ajustarStock = async (delta) => {
     setPending(true);
     try {
       const updated = await adjustWineStock(id, delta);
       limpiarCacheDeBodega();
-      setWine(updated);
-      if (delta < 0 && !(Number(updated?.quantity) > 0)) {
-        showSuccess(mensajeSinBotellas(updated, wineDisplayName(updated)));
-      }
+      setWine((w) => conservarFoto(updated, w));
+      return updated;
     } catch {
       showError("No se pudo ajustar el stock");
+      return null;
     } finally {
       setPending(false);
     }
+  };
+
+  /** Corregir el número: saca una botella SIN contarla como tomada. */
+  const handleQuitar = async () => {
+    if (Number(wine.quantity) <= 0) return;
+    const updated = await ajustarStock(-1);
+    if (updated && !(Number(updated.quantity) > 0)) {
+      showSuccess(mensajeSinBotellas(updated, wineDisplayName(updated)));
+    }
+  };
+
+  /** Sumar una, con «Deshacer» que saca del lote recién agregado (un «−» común es FIFO y vaciaba el más viejo). */
+  const handleSumar = async () => {
+    const antes = wine;
+    const updated = await ajustarStock(1);
+    if (!updated) return;
+    const toastId = addToast(mensajeSumar(antes, 1, wineDisplayName(antes)), "success", 8000, {
+      label: "Deshacer",
+      onClick: async () => {
+        removeToast(toastId);
+        try {
+          const vuelto = await adjustWineStock(id, -1, { undoRestock: true });
+          if (!reemplazarVinoEnBodega(vuelto)) limpiarCacheDeBodega();
+          setWine((w) => conservarFoto(vuelto, w));
+        } catch (err) {
+          showError(mensajeDelServidor(err, "No se pudo deshacer"));
+          loadWine();
+        }
+      },
+    });
   };
 
   /**
@@ -374,7 +404,7 @@ export default function WineDetailPage() {
     try {
       const updated = await openBottle(id, n);
       limpiarCacheDeBodega();
-      setWine(updated);
+      setWine((w) => conservarFoto(updated, w));
 
       const mensaje = mensajeAbrir({
         cantidad: n,
@@ -387,7 +417,7 @@ export default function WineDetailPage() {
         label: "Contá el momento",
         onClick: () => {
           removeToast(toastId);
-          setShowMomentForm(true);
+          nuevoMomento();
         },
         secondary: {
           label: "Deshacer",
@@ -396,7 +426,7 @@ export default function WineDetailPage() {
             try {
               const devuelto = await undoOpenBottle(id, eraProbado, n, consumosAntes);
               if (!reemplazarVinoEnBodega(devuelto)) limpiarCacheDeBodega();
-              setWine(devuelto);
+              setWine((w) => conservarFoto(devuelto, w));
               showSuccess(n === 1 ? "Botella devuelta a tu bodega" : `${n} botellas devueltas`);
             } catch (err) {
               showError(mensajeDelServidor(err, "No se pudo deshacer"));
@@ -512,7 +542,25 @@ export default function WineDetailPage() {
     }
   };
 
-  const handleAddMoment = async (event) => {
+  const nuevoMomento = () => {
+    // Si había quedado una edición a medias, el formulario nuevo no la hereda.
+    setMomentDraft((d) => (d._id ? EMPTY_MOMENT : d));
+    setShowMomentForm(true);
+  };
+
+  const editarMomento = (moment) => {
+    const campos = Object.keys(EMPTY_MOMENT).map((campo) => [campo, moment[campo] || EMPTY_MOMENT[campo]]);
+    setMomentDraft({ ...Object.fromEntries(campos), _id: moment._id });
+    setShowMomentForm(true);
+    irHasta(momentsRef.current, { block: "start" });
+  };
+
+  const cerrarMomento = () => {
+    setMomentDraft((d) => (d._id ? EMPTY_MOMENT : d));
+    setShowMomentForm(false);
+  };
+
+  const handleSaveMoment = async (event) => {
     event.preventDefault();
     // Un momento vacío no cuenta nada: se pide al menos un dato o una foto.
     const algo = ["occasion", "companions", "place", "emotion", "foodPairing", "notes"].some(
@@ -524,15 +572,32 @@ export default function WineDetailPage() {
     }
     setSavingMoment(true);
     try {
-      await addWineMoment(id, momentDraft);
-      showSuccess("Momento agregado");
+      const { _id: editando, ...campos } = momentDraft;
+      if (editando) await updateWineMoment(editando, campos);
+      else await addWineMoment(id, campos);
+      limpiarCacheDeBodega();
+      showSuccess(editando ? "Cambios guardados" : "Momento agregado");
       setMomentDraft(EMPTY_MOMENT);
       setShowMomentForm(false);
       await Promise.all([loadWine(), loadMoments()]);
-    } catch {
-      showError("No se pudo guardar el momento");
+    } catch (err) {
+      showError(mensajeDelServidor(err, "No se pudo guardar el momento"));
     } finally {
       setSavingMoment(false);
+    }
+  };
+
+  const borrarMomento = async (moment) => {
+    try {
+      await deleteWineMoment(moment._id);
+      limpiarCacheDeBodega();
+      if (momentDraft._id === moment._id) cerrarMomento();
+      setMoments((lista) => lista.filter((m) => m._id !== moment._id));
+      showSuccess("Momento borrado");
+      // Borrarlo puede devolver una toma o el «probado»: la ficha se vuelve a leer.
+      await loadWine();
+    } catch (err) {
+      showError(mensajeDelServidor(err, "No se pudo borrar el momento"));
     }
   };
 
@@ -655,7 +720,6 @@ export default function WineDetailPage() {
               <div className="wine-welcome">
                 <div className="wine-welcome__head">
                   <span className="wine-welcome__title">
-                    <Icon name="sparkle" size={14} />{" "}
                     ¿Sabías que?
                   </span>
                   <button
@@ -675,91 +739,41 @@ export default function WineDetailPage() {
               <WineIdentity wine={wine} onEdit={startEditing} />
             </div>
 
-            {/* Las acciones, arriba de todo. Estaban novenas de once: para abrir
-                una botella había que bajar 2364px, casi tres pantallas, pasando
-                por la descripción de IA, el precio y tres bloques de datos.
-
-                ── POR QUÉ YA NO HAY CUATRO CONTROLES ACÁ ────────────────────
-                Favorito y Probado se sacaron enteros: ya están, con el mismo
-                toque, en la fila de Mi Bodega — tenerlos DE NUEVO acá, al lado
-                de "Abrí una botella", hacía que las tres cosas se leyeran como
-                variantes de una sola pregunta ("¿qué hago con este vino?") en
-                vez de tres decisiones distintas. La ficha se queda con la
-                acción de verdad: abrir una botella (o conseguirla, si nunca
-                fue tuya).
-
-                El ajuste de stock (el "−") es distinto y se queda, pero
-                aparte: no es una alternativa a "Abrí una botella", es la
-                corrección de un número —diste una botella, se rompió una,
-                estás sincronizando después de contar la cava a mano— y NUNCA
-                marca la botella como tomada, que es justo lo que sí hace
-                abrirla. Puesto chico y al lado, en vez de con el mismo peso
-                que el botón grande, se lee como lo que es: un ajuste
-                ocasional, no una segunda forma de hacer lo mismo. */}
+            {/* Una acción principal y, debajo, una sola fila para corregir el número. Abrir cuenta como tomada;
+                «Quitar una sin tomarla» no. No hay un «−» que repita al botón principal. */}
             <div className="wine-detail-actions">
               {Number(wine.quantity) > 0 && (
-                <button
-                  type="button"
-                  className="wine-detail-open"
-                  disabled={pending}
-                  onClick={() => setAbriendo(true)}
-                >
+                <button type="button" className="wine-detail-open" disabled={pending} onClick={() => setAbriendo(true)}>
                   <Icon name="bottle" size={17} />
                   Abrí una botella
                 </button>
               )}
 
-              {/* Con un vino que nunca fue tuyo, un contador en cero con su "−"
-                  apagado no es una herramienta: es un inventario de algo que no
-                  tenés. Lo que sí puede pasar con ese vino es que lo consigas, y
-                  ésa es la acción — la misma llamada, dicha como corresponde. */}
+              {/* Un vino que nunca fue tuyo no tiene inventario que corregir: lo que puede pasar es que lo consigas. */}
               {noEsTuyo ? (
-                <button
-                  type="button"
-                  className="wine-detail-open"
-                  disabled={pending}
-                  onClick={() => handleAdjustQuantity(1)}
-                >
+                <button type="button" className="wine-detail-open" disabled={pending} onClick={handleSumar}>
                   <Icon name="plus" size={17} />
                   Sumar a mi bodega
                 </button>
               ) : (
-                <div className="wine-qty-controls wine-qty-controls--quiet" role="group" aria-label="Botellas de este vino">
-                  {/* El − es el MISMO que el de la fila de Mi Bodega: abre una botella y
-                      cuenta como tomada. Antes acá sólo corregía el número, y la misma
-                      tecla hacía cosas distintas según la pantalla («a veces no
-                      funciona»). Quitar una SIN tomarla sigue existiendo, pero como
-                      acción aparte y con nombre (abajo). */}
-                  <button type="button" className="qty-btn" disabled={pending || Number(wine.quantity) <= 0} onClick={() => handleOpenBottle(1)} aria-label="Abrir una botella: baja el stock y cuenta como tomada" title="Abrir una botella: baja el stock y cuenta como tomada">
-                    <Icon name="minus" size={14} />
-                  </button>
-                  {/* Ver BodyPage: el `key` va en el span interno para que la
-                      región viva no se desmonte y siga anunciando. */}
-                  <span className="wine-qty" aria-live="polite">
-                    <span key={wine.quantity} className="wine-qty__n">{wine.quantity}</span>
+                <div className="wine-group wine-stock" role="group" aria-label="Botellas de este vino">
+                  <span className="wine-stock__count" aria-live="polite">
+                    <strong>{wine.quantity}</strong> {Number(wine.quantity) === 1 ? "botella" : "botellas"}
                   </span>
-                  <button type="button" className="qty-btn" disabled={pending} onClick={() => handleAdjustQuantity(1)} aria-label="Sumar una botella al stock" title="Sumar al stock: sigue entre los tomados">
-                    <Icon name="plus" size={14} />
+                  {Number(wine.quantity) > 0 && (
+                    <button type="button" className="wine-qty-correct" disabled={pending} onClick={handleQuitar}>
+                      Quitar una sin tomarla
+                    </button>
+                  )}
+                  <button type="button" className="qty-btn" disabled={pending} onClick={handleSumar} aria-label="Sumar una botella al stock">
+                    <Icon name="plus" size={16} />
                   </button>
                 </div>
               )}
+              {!noEsTuyo && wine.tasted && Number(wine.consumptionCount) >= 2 && (
+                <span className="wine-detail-tomado">{resumenTomado(wine)}</span>
+              )}
             </div>
-
-            {!noEsTuyo && (
-              <div className="wine-detail-stock-notes">
-                {wine.tasted && Number(wine.consumptionCount) >= 2 && <span className="wine-detail-tomado">{resumenTomado(wine)}</span>}
-                {Number(wine.quantity) > 0 && (
-                  <button
-                    type="button"
-                    className="wine-qty-correct"
-                    disabled={pending}
-                    onClick={() => handleAdjustQuantity(-1)}
-                  >
-                    Quitar una sin tomarla
-                  </button>
-                )}
-              </div>
-            )}
 
             {/* ── QUÉ ES ESTE VINO, ANTES QUE QUÉ HACER CON ÉL ────────────────
                 Pegado a la identidad y a las acciones, arriba de todo lo demás.
@@ -854,38 +868,34 @@ export default function WineDetailPage() {
             />
 
             {wine.notes && (
-              <div className="wine-detail-notes">
+              <div className="wine-group wine-detail-notes">
                 <h3>Notas</h3>
                 <p>{wine.notes}</p>
               </div>
             )}
 
-            {/* Dónde lo guardás y cómo lo conseguiste eran dos bloques con título,
-                de 132px cada uno, para mostrar entre uno y cuatro chips. Es un solo
-                renglón de datos: cada ícono ya dice qué es y ninguno necesita que
-                se lo presente con un encabezado. La ventana de guarda no está acá
-                porque ya la dice el bloque de arriba. */}
+            {/* Dónde lo guardás y cómo lo conseguiste. La fecha de compra no se repite: va con la guarda. */}
             {(wine.cellar?.location || wine.cellar?.shelf || wine.purchase?.price > 0 || wine.purchase?.store) && (
-              <div className="wine-meta-row">
+              <dl className="wine-group wine-datos">
                 {(wine.cellar?.location || wine.cellar?.shelf) && (
-                  <span className="wine-meta-chip">
-                    <Icon name="map-pin" size={13} />{" "}
-                    {[wine.cellar?.location, wine.cellar?.shelf].filter(Boolean).join(" · ")}
-                  </span>
+                  <div className="wine-datos__row">
+                    <dt>Lugar</dt>
+                    <dd>{[wine.cellar?.location, wine.cellar?.shelf].filter(Boolean).join(" · ")}</dd>
+                  </div>
                 )}
                 {wine.purchase?.price > 0 && (
-                  <span className="wine-meta-chip">
-                    <Icon name="tag" size={13} /> ${wine.purchase.price.toLocaleString("es-AR")}
-                  </span>
+                  <div className="wine-datos__row">
+                    <dt>Pagaste</dt>
+                    <dd>${wine.purchase.price.toLocaleString("es-AR")}</dd>
+                  </div>
                 )}
                 {wine.purchase?.store && (
-                  <span className="wine-meta-chip"><Icon name="store" size={13} /> {wine.purchase.store}</span>
+                  <div className="wine-datos__row">
+                    <dt>Tienda</dt>
+                    <dd>{wine.purchase.store}</dd>
+                  </div>
                 )}
-                {/* La fecha de compra no está acá: subió a la ficha, al lado de
-                    la guarda, donde "desde cuándo lo tengo" y "cuándo tomarlo"
-                    se leen juntas y significan algo. Repetirla sería el mismo
-                    dato dos veces. */}
-              </div>
+              </dl>
             )}
 
             {/* Las opiniones de otros y el precio de referencia se fueron al
@@ -915,10 +925,13 @@ export default function WineDetailPage() {
           momentsFailed={momentsFailed}
           loadMoments={loadMoments}
           showMomentForm={showMomentForm}
-          setShowMomentForm={setShowMomentForm}
+          onNew={nuevoMomento}
+          onCancel={cerrarMomento}
+          onEdit={editarMomento}
+          onDelete={borrarMomento}
           momentDraft={momentDraft}
           setMomentDraft={setMomentDraft}
-          handleAddMoment={handleAddMoment}
+          handleSaveMoment={handleSaveMoment}
           savingMoment={savingMoment}
           shareAsCard={shareAsCard}
           sharingCard={sharingCard}

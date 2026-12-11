@@ -62,7 +62,7 @@ describe("AddToCellarSheet", () => {
     render(<AddToCellarSheet wine={VINO} onConfirm={onConfirm} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
     expect(screen.queryByRole("button", { name: "Una botella más" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anotar como tomado" }));
     expect(onConfirm).toHaveBeenCalledWith(0);
   });
 

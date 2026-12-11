@@ -26,6 +26,12 @@ export const searchWinesGuest = async (q) => {
   return Array.isArray(data?.data) ? data.data : [];
 };
 
+/** Las secciones para mirar sin cuenta (`{ id, titulo, vinos }`). Lanza si falla. */
+export const getShowcaseGuest = async () => {
+  const { data } = await api.get("/catalog/public/showcase");
+  return Array.isArray(data?.data) ? data.data : [];
+};
+
 /**
  * Vinos destacados para la home Descubrí (catálogo curado, sin gastar cuota IA).
  *

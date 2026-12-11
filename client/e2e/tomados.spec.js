@@ -54,7 +54,8 @@ test("sacar de Ya tomados un vino que abriste pide confirmación; dejarlo no cam
   await entrar(page, u);
   await page.goto("/bodega?vista=instock");
   const fila = page.locator(".wine-row", { hasText: "Chip Uno" }).first();
-  const chip = fila.locator("button.wine-row__tasted");
+  await fila.locator(".wine-row__disclosure").click();
+  const chip = fila.getByRole("button", { name: "Sacar de tomados" });
 
   await chip.click();
   const modal = page.getByRole("dialog");
@@ -68,7 +69,7 @@ test("sacar de Ya tomados un vino que abriste pide confirmación; dejarlo no cam
   await expect.poll(async () => (await leer(request, u, id)).tasted).toBe(false);
 });
 
-test("en la ficha el − cuenta como tomada, igual que en la fila; quitar sin tomarla es otra acción", async ({ page, request }) => {
+test("en la ficha abrir cuenta como tomada; quitar sin tomarla es otra acción", async ({ page, request }) => {
   const u = await crearUsuarioListo(request, "fic");
   const id = (
     await (
@@ -81,7 +82,8 @@ test("en la ficha el − cuenta como tomada, igual que en la fila; quitar sin to
   await entrar(page, u);
   await page.goto(`/vino/${id}`);
 
-  await page.getByRole("button", { name: /Abrir una botella: baja el stock/ }).click();
+  await page.getByRole("button", { name: "Abrí una botella" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Abrí una botella" }).click();
   await expect(page.locator(".wine-detail-tomado")).toHaveText(/^Tomado · hoy$/);
   await expect(page.getByText(/Botella abierta · te quedan 2/)).toBeVisible();
   let w = await leer(request, u, id);

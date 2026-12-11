@@ -1,10 +1,12 @@
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import Icon from "./Icon";
 import Dropdown from "./Dropdown";
 import EmptyState from "./EmptyState";
 import ErrorState from "./ErrorState";
 import LoadingSkeleton from "./LoadingSkeleton";
 import StarRating from "./StarRating";
+import BottomSheet from "./BottomSheet";
+import ConfirmModal from "./ConfirmModal";
 import { OCCASIONS, EMOTIONS } from "../data/momentOptions";
 import { toUploadableDataUrl } from "../utils/image";
 
@@ -38,10 +40,13 @@ const WineMoments = forwardRef(function WineMoments(
     momentsFailed,
     loadMoments,
     showMomentForm,
-    setShowMomentForm,
+    onNew,
+    onCancel,
+    onEdit,
+    onDelete,
     momentDraft,
     setMomentDraft,
-    handleAddMoment,
+    handleSaveMoment,
     savingMoment,
     shareAsCard,
     sharingCard,
@@ -52,6 +57,10 @@ const WineMoments = forwardRef(function WineMoments(
 ) {
   const occasionLabel = (value) => OCCASIONS.find((o) => o.value === value)?.label || value;
   const emotionLabel = (value) => EMOTIONS.find((e) => e.value === value)?.label || value;
+  const fecha = (m) => new Date(m.consumedAt).toLocaleDateString("es-AR");
+  // El momento cuyas opciones están abiertas, y el que espera la confirmación de borrado.
+  const [opciones, setOpciones] = useState(null);
+  const [aBorrar, setABorrar] = useState(null);
 
   return (
     <section className="wine-moments" ref={momentsRef}>
@@ -76,14 +85,14 @@ const WineMoments = forwardRef(function WineMoments(
             vacío, que además explica qué es un momento; con la lista llena
             el estado vacío no existe y manda éste. */}
         {!showMomentForm && moments.length > 0 && (
-          <button type="button" className="wine-moments__add-btn" onClick={() => setShowMomentForm(true)}>
-            + Agregar
+          <button type="button" className="wine-moments__add-btn" onClick={onNew}>
+            <Icon name="plus" size={14} /> Agregar
           </button>
         )}
       </div>
 
       {showMomentForm && (
-        <form className="moment-form" onSubmit={handleAddMoment}>
+        <form className="moment-form" onSubmit={handleSaveMoment}>
           <Dropdown
             ariaLabel="Ocasión"
             value={momentDraft.occasion}
@@ -180,11 +189,11 @@ const WineMoments = forwardRef(function WineMoments(
               olvidado de lo que acababas de tocar arriba. "Tu opinión"
               sigue siendo el único lugar de la ficha donde se puntúa. */}
           <div className="result-actions">
-            <button type="button" className="btn-cancel" onClick={() => setShowMomentForm(false)} disabled={savingMoment}>
+            <button type="button" className="btn-cancel" onClick={onCancel} disabled={savingMoment}>
               Cancelar
             </button>
             <button type="submit" className="btn-add" disabled={savingMoment}>
-              {savingMoment ? "Guardando…" : "Guardar momento"}
+              {savingMoment ? "Guardando…" : momentDraft._id ? "Guardar cambios" : "Guardar momento"}
             </button>
           </div>
         </form>
@@ -204,7 +213,7 @@ const WineMoments = forwardRef(function WineMoments(
             // se entiende que es privado, no qué se escribe adentro.
             hint="Con quién lo tomaste, dónde y qué te pareció."
             actionLabel="Registrar un momento"
-            onAction={() => setShowMomentForm(true)}
+            onAction={onNew}
             compact
           />
         )
@@ -215,16 +224,14 @@ const WineMoments = forwardRef(function WineMoments(
               <div className="moment-item__head">
                 <strong>{moment.occasion ? occasionLabel(moment.occasion) : "Momento"}</strong>
                 <span className="moment-item__head-right">
-                  {new Date(moment.consumedAt).toLocaleDateString("es-AR")}
+                  {fecha(moment)}
                   <button
                     type="button"
-                    className="moment-item__share"
-                    onClick={() => shareAsCard(moment)}
-                    disabled={sharingCard}
-                    aria-label="Compartir esta cata como imagen"
-                    title="Compartir"
+                    className="moment-item__more"
+                    onClick={() => setOpciones(moment)}
+                    aria-label={`Opciones del momento del ${fecha(moment)}`}
                   >
-                    <Icon name="share" size={14} />
+                    <Icon name="more" size={18} />
                   </button>
                 </span>
               </div>
@@ -232,7 +239,7 @@ const WineMoments = forwardRef(function WineMoments(
               <div className="moment-item__meta">
                 {moment.place && <span><Icon name="map-pin" size={12} /> {moment.place}</span>}
                 {moment.companions && <span><Icon name="users" size={12} /> {moment.companions}</span>}
-                {moment.emotion && <span><Icon name="sparkle" size={12} /> {emotionLabel(moment.emotion)}</span>}
+                {moment.emotion && <span>{emotionLabel(moment.emotion)}</span>}
               </div>
               {moment.notes && <p className="moment-item__notes">{moment.notes}</p>}
               {/* Antes abrían la imagen suelta en otra pestaña: se salía de
@@ -262,6 +269,31 @@ const WineMoments = forwardRef(function WineMoments(
           ))}
         </ul>
       )}
+
+      <BottomSheet isOpen={Boolean(opciones)} onClose={() => setOpciones(null)} title="Momento">
+        <div className="moment-actions">
+          <button type="button" onClick={() => { onEdit(opciones); setOpciones(null); }}>
+            <Icon name="pencil" size={18} /> Editar
+          </button>
+          <button type="button" disabled={sharingCard} onClick={() => { shareAsCard(opciones); setOpciones(null); }}>
+            <Icon name="share" size={18} /> Compartir como imagen
+          </button>
+          <button type="button" className="is-danger" onClick={() => { setABorrar(opciones); setOpciones(null); }}>
+            <Icon name="trash" size={18} /> Borrar
+          </button>
+        </div>
+      </BottomSheet>
+
+      <ConfirmModal
+        isOpen={Boolean(aBorrar)}
+        title="¿Borrar este momento?"
+        message="Se borra lo que escribiste y sus fotos. No se puede deshacer."
+        confirmText="Borrar"
+        cancelText="Cancelar"
+        isDangerous
+        onConfirm={() => { onDelete(aBorrar); setABorrar(null); }}
+        onCancel={() => setABorrar(null)}
+      />
     </section>
   );
 });

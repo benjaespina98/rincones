@@ -3,9 +3,6 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
 }
 
 .wine-reviews__head {
@@ -17,15 +14,10 @@
 }
 
 .wine-reviews__head h3 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
   margin: 0;
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent-soft);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text);
 }
 
 /* ── El puntaje de la comunidad ────────────────────────────────────────────
@@ -257,3 +249,33 @@
    Se fue con ella: ahora abre y cierra el puntaje, que es lo que uno está
    mirando cuando decide leer las opiniones. Ver `.wine-score__main--tap`. */
 
+/* La lista se abre y se cierra animando el alto (0fr a 1fr). Cerrada no suma el `gap` de la sección. */
+.review-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -12px;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.review-fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.review-fold > .review-list {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.review-fold.is-open > .review-list > :first-child {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-fold {
+    transition: none;
+  }
+}

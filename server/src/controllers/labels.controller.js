@@ -313,6 +313,12 @@ const analyzeLabel = async (req, res, next) => {
       try {
         const v = await visionService.analyzeWineLabel(req.file.buffer, imagen.info.mime);
         const visionMs = ms(tVision);
+        // Una foto que no es una etiqueta no es un vino: se corta antes de verificar (no hay nada
+        // que cruzar contra el catálogo) y no se cachea. El cliente ofrece otra foto o carga a mano.
+        if (v.isWineLabel === false) {
+          console.info(`[scan] analyze cache=miss source=gemini no-es-etiqueta vision=${visionMs.toFixed(1)}ms total=${ms(t0).toFixed(1)}ms`);
+          return res.status(200).json({ data: { isWineLabel: false, source: "gemini" } });
+        }
         const data = {
           winery: v.winery || "",
           line: v.line || "",
@@ -338,15 +344,14 @@ const analyzeLabel = async (req, res, next) => {
           estimatedName: v.displayName || "",
           estimatedVintage: v.vintage || "",
         };
-        // Sólo cacheamos lecturas de Gemini (lo caro) y que sí parecen una
-        // etiqueta de vino: cachear un "no es una etiqueta" o un error servido
-        // como dato le devolvería lo mismo a cualquiera que suba ese archivo.
+        // Sólo cacheamos lecturas de Gemini (lo caro). Un "no es una etiqueta" ya
+        // salió arriba: cachearlo le devolvería lo mismo a cualquiera que suba ese archivo.
         //
         // Se guarda la lectura CRUDA, antes de verificarla: lo que la foto dice
         // no cambia nunca, pero lo que el catálogo sabe sí. Guardar el veredicto
         // dejaría un "no lo encontramos" congelado treinta días sobre un vino que
         // mañana está en el catálogo.
-        if (v.isWineLabel !== false) saveCachedAnalysis(hash, data);
+        saveCachedAnalysis(hash, data);
         const verificado = await conVerificacion(data, { userId });
         console.info(
           `[scan] analyze cache=miss source=gemini verif=${verificado.verification.status} hash=${cacheMs.toFixed(1)}ms vision=${visionMs.toFixed(1)}ms total=${ms(t0).toFixed(1)}ms`
