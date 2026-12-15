@@ -30,6 +30,7 @@ import {
   deleteWine,
   createWine,
   adjustWineStock,
+  adjustWineStockDetallado,
   openBottle,
   undoOpenBottle,
   getWineMoments,
@@ -344,10 +345,11 @@ export default function WineDetailPage() {
   const ajustarStock = async (delta) => {
     setPending(true);
     try {
-      const updated = await adjustWineStock(id, delta);
+      // Con lo que el servidor dice que MOVIÓ (`stock`): el aviso y el «Deshacer» salen de ahí, no de la copia local.
+      const { wine: updated, stock } = await adjustWineStockDetallado(id, delta);
       limpiarCacheDeBodega();
       setWine((w) => conservarFoto(updated, w));
-      return updated;
+      return { updated, stock };
     } catch {
       showError("No se pudo ajustar el stock");
       return null;
@@ -359,23 +361,59 @@ export default function WineDetailPage() {
   /** Corregir el número: saca una botella SIN contarla como tomada. */
   const handleQuitar = async () => {
     if (Number(wine.quantity) <= 0) return;
-    const updated = await ajustarStock(-1);
-    if (updated && !(Number(updated.quantity) > 0)) {
-      showSuccess(mensajeSinBotellas(updated, wineDisplayName(updated)));
+    const resultado = await ajustarStock(-1);
+    if (!resultado) return;
+    const { updated, stock } = resultado;
+    // Otro dispositivo ya había dejado el vino sin botellas: no se sacó ninguna y no hay nada que deshacer
+    // (ofrecerlo devolvería una botella que no salió de acá).
+    if (stock && stock.aplicado === 0) {
+      showSuccess("Ya no quedaban botellas para quitar");
+      return;
     }
+    // «Deshacer» devuelve lo que se sacó DE VERDAD, al lote del que salió, sin tocar consumos (nunca se contaron).
+    const sacadas = Number.isFinite(stock?.aplicado) ? Math.abs(stock.aplicado) : 1;
+    const aviso = !(Number(updated.quantity) > 0)
+      ? mensajeSinBotellas(updated, wineDisplayName(updated))
+      : "Quitaste una · no cuenta como tomada";
+    const toastId = addToast(aviso, "success", 9000, {
+      label: "Deshacer",
+      onClick: async () => {
+        removeToast(toastId);
+        try {
+          // `desdeStock`: sólo se devuelve si el stock sigue como lo dejó este «quitar» (un reintento no suma dos veces).
+          const dejado = Number.isFinite(stock?.despues) ? stock.despues : Number(updated.quantity);
+          // Sin saber desde qué stock se deshace, el servidor lo rechaza (400): se recarga en vez de mandarlo a ciegas.
+          if (!Number.isFinite(dejado)) {
+            loadWine();
+            return;
+          }
+          const vuelto = await adjustWineStock(id, sacadas, {
+            undoQuit: true,
+            desdeStock: dejado,
+            ...(Array.isArray(stock?.lotes) && stock.lotes.length > 0 ? { lotes: stock.lotes } : {}),
+          });
+          if (!reemplazarVinoEnBodega(vuelto)) limpiarCacheDeBodega();
+          setWine((w) => conservarFoto(vuelto, w));
+        } catch (err) {
+          showError(mensajeDelServidor(err, "No se pudo deshacer"));
+          loadWine();
+        }
+      },
+    });
   };
 
   /** Sumar una, con «Deshacer» que saca del lote recién agregado (un «−» común es FIFO y vaciaba el más viejo). */
   const handleSumar = async () => {
     const antes = wine;
-    const updated = await ajustarStock(1);
-    if (!updated) return;
+    const resultado = await ajustarStock(1);
+    if (!resultado) return;
+    const dejado = Number.isFinite(resultado.stock?.despues) ? resultado.stock.despues : Number(resultado.updated?.quantity);
     const toastId = addToast(mensajeSumar(antes, 1, wineDisplayName(antes)), "success", 8000, {
       label: "Deshacer",
       onClick: async () => {
         removeToast(toastId);
         try {
-          const vuelto = await adjustWineStock(id, -1, { undoRestock: true });
+          const vuelto = await adjustWineStock(id, -1, Number.isFinite(dejado) ? { undoRestock: true, desdeStock: dejado } : { undoRestock: true });
           if (!reemplazarVinoEnBodega(vuelto)) limpiarCacheDeBodega();
           setWine((w) => conservarFoto(vuelto, w));
         } catch (err) {
@@ -398,6 +436,8 @@ export default function WineDetailPage() {
     if (Number(wine.quantity) <= 0) return;
     const eraProbado = wine.tasted === true;
     const consumosAntes = Number(wine.consumptionCount) || 0;
+    // La fecha de la última toma de antes: «Deshacer» la devuelve (y con ella «este mes» del perfil).
+    const ultimaAntes = wine.lastConsumedAt ?? null;
     const n = Math.max(1, Math.min(Number(wine.quantity), cantidad));
     const quedan = Math.max(0, Number(wine.quantity) - n);
     setPending(true);
@@ -406,9 +446,12 @@ export default function WineDetailPage() {
       limpiarCacheDeBodega();
       setWine((w) => conservarFoto(updated, w));
 
+      // Cuántas quedan lo dice el servidor; la cuenta local es el respaldo. Y la fecha que dejó ESTA toma.
+      const quedanReal = Number.isFinite(updated?.quantity) ? updated.quantity : quedan;
+      const ultimaDespues = updated?.lastConsumedAt;
       const mensaje = mensajeAbrir({
         cantidad: n,
-        quedan,
+        quedan: quedanReal,
         veces: Number(updated?.consumptionCount) || 0,
         nombre: wineDisplayName(wine),
       });
@@ -424,7 +467,10 @@ export default function WineDetailPage() {
           onClick: async () => {
             removeToast(toastId);
             try {
-              const devuelto = await undoOpenBottle(id, eraProbado, n, consumosAntes);
+              const devuelto = await undoOpenBottle(id, eraProbado, n, consumosAntes, ultimaAntes, ultimaDespues, {
+                desdeStock: Number.isFinite(updated?.quantity) ? updated.quantity : undefined,
+                desdeConsumos: Number.isFinite(updated?.consumptionCount) ? updated.consumptionCount : undefined,
+              });
               if (!reemplazarVinoEnBodega(devuelto)) limpiarCacheDeBodega();
               setWine((w) => conservarFoto(devuelto, w));
               showSuccess(n === 1 ? "Botella devuelta a tu bodega" : `${n} botellas devueltas`);

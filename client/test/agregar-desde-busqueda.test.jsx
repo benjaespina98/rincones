@@ -1,14 +1,15 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, renderHook, act } from "@testing-library/react";
 
-const { createWine, deleteWine, updateWine, toasts } = vi.hoisted(() => ({
+const { createWine, deleteWine, updateWine, adjustWineStock, toasts } = vi.hoisted(() => ({
+  adjustWineStock: vi.fn(async () => ({})),
   createWine: vi.fn(),
   deleteWine: vi.fn(),
   updateWine: vi.fn(async () => ({})),
   toasts: { addToast: vi.fn(() => "t1"), removeToast: vi.fn(), showSuccess: vi.fn(), showError: vi.fn() },
 }));
 
-vi.mock("../src/services/wineApi", () => ({ createWine, deleteWine, updateWine }));
+vi.mock("../src/services/wineApi", () => ({ createWine, deleteWine, updateWine, adjustWineStock }));
 const { getWishes, deleteWish, createWish } = vi.hoisted(() => ({ getWishes: vi.fn(async () => []), deleteWish: vi.fn(async () => ({})), createWish: vi.fn(async () => ({})) }));
 vi.mock("../src/services/wishApi", () => ({ getWishes, deleteWish, createWish }));
 vi.mock("../src/services/analyticsApi", () => ({ trackEvent: vi.fn() }));
@@ -162,7 +163,7 @@ describe("useAddToCellar", () => {
     expect(createWish).not.toHaveBeenCalled();
   });
 
-  it("si ya lo tenías suma botellas y no ofrece borrarlo", async () => {
+  it("si ya lo tenías suma botellas y su Deshacer NO lo borra: saca esas botellas del último lote", async () => {
     createWine.mockResolvedValue({ wine: { _id: "w1", name: "Alamos" }, merged: true, added: 2 });
     const { result } = renderHook(() => useAddToCellar({}));
     act(() => result.current.abrir(VINO));
@@ -170,7 +171,43 @@ describe("useAddToCellar", () => {
       await result.current.confirmar(2);
     });
     expect(toasts.addToast.mock.calls[0][0]).toMatch(/Ya tenías "Alamos": sumamos 2 botellas/);
-    expect(toasts.addToast.mock.calls[0][3]).toBeUndefined();
+    expect(toasts.addToast.mock.calls[0][3].label).toBe("Deshacer");
+    await act(async () => {
+      await toasts.addToast.mock.calls[0][3].onClick();
+    });
+    expect(adjustWineStock).toHaveBeenCalledWith("w1", -2, { undoRestock: true });
+    expect(deleteWine).not.toHaveBeenCalled();
+  });
+
+  it("«lo tomé afuera» sobre un vino que ya tenías se deshace devolviendo la toma (contador, fecha y probado)", async () => {
+    const previo = { tasted: true, consumptionCount: 2, lastConsumedAt: "2026-11-01T20:00:00.000Z" };
+    createWine.mockResolvedValue({ wine: { _id: "w1", name: "Alamos" }, merged: true, added: 0, previo });
+    const { result } = renderHook(() => useAddToCellar({}));
+    act(() => result.current.abrir(VINO));
+    await act(async () => {
+      await result.current.confirmar(0);
+    });
+    expect(toasts.addToast.mock.calls[0][0]).toMatch(/sumamos que lo tomaste/);
+    await act(async () => {
+      await toasts.addToast.mock.calls[0][3].onClick();
+    });
+    expect(adjustWineStock).toHaveBeenCalledWith("w1", 0, {
+      undoOpen: true,
+      wasTasted: true,
+      consumosAntes: 2,
+      ultimaAntes: "2026-11-01T20:00:00.000Z",
+    });
+    expect(deleteWine).not.toHaveBeenCalled();
+  });
+
+  it("si ya lo tenías y no cambió nada, no hay nada que deshacer", async () => {
+    createWine.mockResolvedValue({ wine: { _id: "w1", name: "Alamos" }, merged: true, added: 0 });
+    const { result } = renderHook(() => useAddToCellar({}));
+    act(() => result.current.abrir(VINO));
+    await act(async () => {
+      await result.current.confirmar(1);
+    });
+    expect(toasts.addToast.mock.calls[0][3]).toBeNull();
   });
 
   it("si falla avisa y deja la hoja abierta para reintentar", async () => {

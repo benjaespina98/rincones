@@ -7,6 +7,8 @@ import {
   adjustWineStock,
   openBottle as openBottleApi,
   undoOpenBottle as undoOpenBottleApi,
+  corregirStock as corregirStockApi,
+  deshacerCorreccion as deshacerCorreccionApi,
   bulkWines,
 } from "../services/wineApi";
 
@@ -265,9 +267,22 @@ export const useWineCollection = () => {
   }, [aplicar]);
 
   /** Deshacer botellas abiertas: vuelven a su lote y el historial queda como estaba. */
-  const undoOpenBottle = useCallback(async (id, wasTasted, cantidad = 1, consumosAntes) => {
-    const updated = await undoOpenBottleApi(id, wasTasted, cantidad, consumosAntes);
+  const undoOpenBottle = useCallback(async (id, wasTasted, cantidad = 1, consumosAntes, ultimaAntes, ultimaDespues, desde) => {
+    const updated = await undoOpenBottleApi(id, wasTasted, cantidad, consumosAntes, ultimaAntes, ultimaDespues, desde);
     aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
+    return updated;
+  }, [aplicar]);
+
+  /** Corregir el número (sin consumo) y su deshacer exacto. Devuelve `{ wine, stock }`: ver `corregirStock` en wineApi. */
+  const corregirStock = useCallback(async (id, total) => {
+    const resultado = await corregirStockApi(id, total);
+    aplicar((prev) => prev.map((wine) => (wine._id === id ? resultado.wine : wine)));
+    return resultado;
+  }, [aplicar]);
+
+  const deshacerCorreccion = useCallback(async (id, aplicado, opciones) => {
+    const updated = await deshacerCorreccionApi(id, aplicado, opciones);
+    if (updated) aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
     return updated;
   }, [aplicar]);
 
@@ -323,6 +338,8 @@ export const useWineCollection = () => {
     adjustStock,
     openBottle,
     undoOpenBottle,
+    corregirStock,
+    deshacerCorreccion,
     bulkAction,
     recargar: loadWines,
   };

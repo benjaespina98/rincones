@@ -433,6 +433,7 @@ test("abrir una botella descuenta Y deja el vino probado, en un solo update", as
   };
 
   try {
+    const probadosAntes = sumaStats("tastedWines");
     await winesService.adjustStock("user-1", "w1", { delta: -1, markTasted: true });
 
     const json = JSON.stringify(pipeline);
@@ -440,7 +441,8 @@ test("abrir una botella descuenta Y deja el vino probado, en un solo update", as
     assert.ok(json.includes('"tasted":true'), "abrir una botella marca el vino como probado");
     assert.ok(json.includes('"lastConsumedAt":"$$NOW"'), "y deja registrada la fecha");
     assert.ok(json.includes('"$reduce"'), "el descuento sigue siendo FIFO");
-    assert.equal(user.stats.tastedWines, 1, "el contador del perfil acompaña");
+    assert.equal(sumaStats("tastedWines") - probadosAntes, 1, "el contador del perfil acompaña (update atómico +1, no leer y guardar)");
+    assert.equal(user.stats.tastedWines, 0, "y no se hace user.save() con el valor leído");
 
     // El "−" pelado no miente sobre tu historial: descontar no siempre es tomártelo.
     await winesService.adjustStock("user-1", "w1", { delta: -1 });
@@ -822,7 +824,12 @@ test("deshacer fuera de orden: sigue probado sólo si quedan MÁS consumos que a
     await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: false });
     assert.equal(pipeline[0].$set.tasted, false);
 
+    // Ya estaba probado y tenía consumos: sigue probado mientras le quede alguno (no «true» a ciegas: ver
+    // stockDeshacer.test.js, deshacer dos tomas en orden inverso no puede dejar un probado sin consumos).
     await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: true, consumosAntes: 3 });
+    assert.equal(pipeline[0].$set.tasted.$gt[1], 0, "probado y con consumos: sigue probado si queda alguno");
+    // Probado a mano, sin consumos: queda probado pase lo que pase.
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: true, consumosAntes: 0 });
     assert.equal(pipeline[0].$set.tasted, true, "si ya estaba probado antes, queda probado");
   });
 });
@@ -857,12 +864,15 @@ test("un descuento común que no encuentra el vino es 404 (null) y no consulta s
   });
 });
 
-test("si se combinan deshacer reposición y abrir, el filtro conserva la exigencia MAYOR", async () => {
+test("combinar deshacer reposición con abrir es un pedido inválido (400): no se descuenta y se devuelve a la vez", async () => {
   await conStock(async () => {
-    let filtro;
-    Wine.findOneAndUpdate = async (f) => { filtro = f; return { _id: "w1" }; };
-    await winesService.adjustStock("u1", "w1", { delta: -3, undoRestock: true, markTasted: true });
-    assert.deepEqual(filtro.quantity, { $gte: 3 });
+    let llamado = false;
+    Wine.findOneAndUpdate = async () => { llamado = true; return { _id: "w1" }; };
+    await assert.rejects(
+      () => winesService.adjustStock("u1", "w1", { delta: -3, undoRestock: true, markTasted: true }),
+      (e) => e.codigo === "PARAMETROS_INVALIDOS"
+    );
+    assert.equal(llamado, false);
   });
 });
 
@@ -1032,3 +1042,119 @@ for (const [caso, otro] of [["otra uva", { varietal: "Cabernet Sauvignon" }], ["
     }
   });
 }
+
+/**
+ * Qué cuenta como consumo: sólo «abrir» (markTasted). Corregir el número (delta pelado) y su deshacer
+ * (`undoQuit`) no tocan `consumptionCount`, `lastConsumedAt` ni `tasted`, que es lo que alimenta «Ya tomados»,
+ * «Tomado N veces» y «este mes» del perfil.
+ */
+// Mira las CLAVES que escribe cada `$set` (no los valores: `status` usa el texto "tasted" como etiqueta).
+const tocaConsumos = (pipeline) =>
+  pipeline.some((etapa) => Object.keys(etapa.$set || {}).some((k) => ["consumptionCount", "lastConsumedAt", "tasted"].includes(k)));
+
+test("corregir hacia abajo (delta pelado) NO cuenta como consumo", async () => {
+  await conStock(async () => {
+    let pipeline;
+    let filtro;
+    Wine.findOneAndUpdate = async (f, stages) => { filtro = f; pipeline = stages; return { _id: "w1" }; };
+    await winesService.adjustStock("u1", "w1", { delta: -1 });
+    assert.equal(tocaConsumos(pipeline), false, "un ajuste de inventario no puede tocar consumos ni tasted");
+    assert.equal(filtro.consumptionCount, undefined);
+  });
+});
+
+test("abrir una botella SÍ cuenta: suma un consumo, la fecha y marca probado", async () => {
+  await conStock(async () => {
+    let pipeline;
+    Wine.findOneAndUpdate = async (_f, stages) => { pipeline = stages; return { _id: "w1", tasted: true }; };
+    await winesService.adjustStock("u1", "w1", { delta: -1, markTasted: true });
+    assert.equal(pipeline[0].$set.tasted, true);
+    assert.ok(pipeline[0].$set.consumptionCount);
+    assert.equal(pipeline[0].$set.lastConsumedAt, "$$NOW");
+  });
+});
+
+test("deshacer una corrección hacia abajo (undoQuit) devuelve la botella sin tocar consumos ni exigir uno", async () => {
+  await conStock(async () => {
+    let pipeline;
+    let filtro;
+    Wine.findOneAndUpdate = async (f, stages) => { filtro = f; pipeline = stages; return { _id: "w1" }; };
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoQuit: true, desdeStock: 3 });
+    assert.equal(tocaConsumos(pipeline), false);
+    assert.equal(filtro.consumptionCount, undefined, "no hay una apertura que exigir");
+    // Es una devolución al lote (no una compra nueva): el pipeline no agrega un lote con fecha de hoy.
+    assert.ok(!JSON.stringify(pipeline).includes("\"addedAt\":\"$$NOW\""), "no abre un lote nuevo con fecha de hoy");
+  });
+});
+
+test("undoQuit gana sobre undoOpen: nunca resta un consumo que no existió", async () => {
+  await conStock(async () => {
+    let pipeline;
+    Wine.findOneAndUpdate = async (_f, stages) => { pipeline = stages; return { _id: "w1" }; };
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, undoQuit: true, desdeStock: 3 });
+    assert.equal(tocaConsumos(pipeline), false);
+  });
+});
+
+test("deshacer una apertura devuelve la fecha de la última toma de antes (para «este mes»)", async () => {
+  await conStock(async () => {
+    let pipeline;
+    Wine.findOneAndUpdate = async (_f, stages) => { pipeline = stages; return { _id: "w1", tasted: true }; };
+    const antes = "2026-11-01T20:00:00.000Z";
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: true, consumosAntes: 2, ultimaAntes: antes });
+    const cond = pipeline[1].$set.lastConsumedAt.$cond;
+    assert.deepEqual(cond[1], null, "sin consumos, sin última vez");
+    assert.ok(cond[2].$literal instanceof Date);
+    assert.equal(cond[2].$literal.toISOString(), antes);
+
+    // Sin la fecha (cliente viejo) conserva el comportamiento de siempre.
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: true, consumosAntes: 2 });
+    assert.equal(pipeline[1].$set.lastConsumedAt.$cond[2], "$lastConsumedAt");
+
+    // Una fecha inválida se ignora: no se escribe basura.
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: true, ultimaAntes: "no-es-fecha" });
+    assert.equal(pipeline[1].$set.lastConsumedAt.$cond[2], "$lastConsumedAt");
+
+    // null: el vino no tenía «última vez» antes de abrir.
+    await winesService.adjustStock("u1", "w1", { delta: 1, undoOpen: true, wasTasted: false, consumosAntes: 0, ultimaAntes: null });
+    assert.equal(pipeline[1].$set.lastConsumedAt.$cond[2], null);
+  });
+});
+
+test("«lo tomé afuera» sobre un vino que ya tenías devuelve `previo` para poder deshacer la toma", async () => {
+  const originalFind = Wine.find;
+  const originalFindOneAndUpdate = Wine.findOneAndUpdate;
+  const originalUserFindById = User.findById;
+  const ultima = new Date("2026-11-01T20:00:00.000Z");
+  const existente = {
+    _id: "w1", name: "Catena Alta Malbec", winery: "Catena Zapata", varietal: "Malbec", vintage: 2019,
+    quantity: 1, tasted: true, consumptionCount: 2, lastConsumedAt: ultima,
+  };
+  Wine.find = () => ({ select: async () => [existente] });
+  // El update devuelve el vino como estaba ANTES (returnDocument "before"): de ahí sale `previo`.
+  let opciones;
+  Wine.findOneAndUpdate = async (_f, _u, o) => { opciones = o; return { ...existente }; };
+  User.findById = async () => ({ stats: {}, save: async () => {} });
+  try {
+    const r = await winesService.createWine("user-1", {
+      name: "Catena Alta Malbec", winery: "Catena Zapata", varietal: "Malbec", vintage: "2019", quantity: 0,
+    });
+    assert.equal(opciones.returnDocument, "before");
+    assert.equal(r.wine.consumptionCount, 3, "el vino devuelto ya tiene la toma sumada");
+    assert.equal(r.wine.tasted, true);
+    assert.equal(r.merged, true);
+    assert.equal(r.added, 0);
+    assert.deepEqual(r.previo, { tasted: true, consumptionCount: 2, lastConsumedAt: ultima });
+
+    // Una reposición común (botellas) no lleva `previo`: se deshace sacando del último lote.
+    const r2 = await winesService.createWine("user-1", {
+      name: "Catena Alta Malbec", winery: "Catena Zapata", varietal: "Malbec", vintage: "2019", quantity: 2,
+    });
+    // Sin precio no hay aporte comunitario que revertir: `previo` sólo trae la fecha de «repuesto».
+    assert.deepEqual(r2.previo, { restockedAt: null });
+  } finally {
+    restore(Wine, "find", originalFind);
+    restore(Wine, "findOneAndUpdate", originalFindOneAndUpdate);
+    restore(User, "findById", originalUserFindById);
+  }
+});

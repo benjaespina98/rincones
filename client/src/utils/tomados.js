@@ -90,6 +90,21 @@ export const mensajeSumar = (wine, cantidad, nombre) => {
   return `${sumadas} · ${nombre}${wine?.tasted ? " · sigue entre los ya tomados" : ""}`;
 };
 
+/**
+ * Aviso al CORREGIR el número (no cuenta como tomada). Dice las dos cosas que la persona necesita: cómo quedó el
+ * stock y que no tocó sus tomados.
+ */
+export const mensajeCorregir = ({ wine, despues, nombre }) => {
+  if (despues <= 0) {
+    return `Quedaste en 0 · ${nombre} sigue guardado en «${dondeQueda({ ...wine, quantity: 0 })}» · no cuenta como tomada`;
+  }
+  return `Tenés ${despues === 1 ? "1 botella" : `${despues} botellas`} · número corregido, no cuenta como tomada`;
+};
+
+/** Confirmación al tomar la ÚLTIMA botella: el costo del error es alto (el vino se va de «En stock»). */
+export const mensajeConfirmarUltima = (nombre) =>
+  `Es tu última botella de ${nombre}. La contamos como tomada y el vino pasa a «Ya tomados». Si la regalaste o te equivocaste con el número, corregilo tocando la cantidad.`;
+
 /** Aviso al abrir botellas. Cada apertura cuenta una vez más: desde la segunda se dice. */
 export const mensajeAbrir = ({ cantidad, quedan, veces, nombre }) => {
   const abiertas = cantidad === 1 ? "Botella abierta" : `${cantidad} botellas abiertas`;

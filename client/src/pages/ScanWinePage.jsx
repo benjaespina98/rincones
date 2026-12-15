@@ -6,7 +6,8 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import LabelScanner from "../components/LabelScanner";
 import Icon from "../components/Icon";
 import { useToast } from "../context/ToastContext";
-import { createWine, deleteWine, updateWine } from "../services/wineApi";
+import { createWine, deleteWine } from "../services/wineApi";
+import { diferirMetrica } from "../utils/stockCommit";
 import { createWish, deleteWish } from "../services/wishApi";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
 // Esta pantalla escribe la lista de deseos sin pasar por `useWishlist` (no la
@@ -16,7 +17,7 @@ import { WINE_TYPE_LABELS } from "../data/wineReference";
 // probar" Y en la colección, o sea diciendo a la vez "lo quiero" y "lo tengo".
 import { limpiarCacheDeDeseos } from "../hooks/useWishlist";
 // Lo mismo que al agregar desde la búsqueda: el vino sale de Favoritos, hereda corazón y notas, y se devuelve.
-import { quitarDeGuardados, devolverDeseos } from "../hooks/useAddToCellar";
+import { quitarDeGuardados, devolverDeseos, deshacerFusion, deshacerHerencia, aplicarHerencia } from "../hooks/useAddToCellar";
 import { miniatura } from "../utils/image";
 import { successHaptic } from "../utils/haptics";
 import ScanReview from "../components/ScanReview";
@@ -173,7 +174,7 @@ export default function ScanWinePage() {
   // aviso hacía que su «Deshacer» devolviera el deseo equivocado.
   const saveWine = async (draft, origen = null) => {
     const payload = toWinePayload(draft);
-    const { wine: created, merged, added } = await createWine(payload);
+    const { wine: created, merged, added, previo } = await createWine(payload);
     successHaptic();
     // El evento que más dice del producto: cargar un vino es la acción por la que
     // existe la app. `source` distingue el escaneo de la carga a mano, que es lo
@@ -181,20 +182,20 @@ export default function ScanWinePage() {
     // `destino` distingue las dos cargas que ahora la pantalla pregunta de
     // frente: la botella que entra a la cava y la copa que tomaste afuera. Son
     // dos usos distintos del producto y hasta ahora se contaban como uno solo.
-    trackEvent("wine_added", {
-      source: draft?.source || "escaneo",
-      destino: payload.quantity === 0 ? "afuera" : "bodega",
-    });
+    // La analítica espera a que cierre la ventana de «Deshacer» (el alta tiene uno, también la fusión): un alta
+    // deshecha no deja rastro en las métricas del producto.
+    const cancelarMetrica = diferirMetrica(() =>
+      trackEvent("wine_added", {
+        source: draft?.source || "escaneo",
+        destino: payload.quantity === 0 ? "afuera" : "bodega",
+      })
+    );
 
     // Si estaba en Favoritos, sale de ahí (tenerlo en las dos listas es decir "lo quiero" y "lo tengo")
     // y su corazón y sus notas pasan al vino. Antes de navegar: la ficha tiene que abrir ya con eso.
     const heredado = origen?.desdeGuardado ? await quitarDeseoDeOrigen(origen) : await quitarDeGuardados(payload);
-    const cambios = {};
-    if (heredado?.favorite && created.favorite !== true) cambios.favorite = true;
     // Las notas que escribió la persona; si no hay, lo que la etiqueta decía de la elaboración.
-    const notas = heredado?.notes || origen?.ficha || "";
-    if (notas && !String(created.notes || "").trim()) cambios.notes = notas;
-    if (Object.keys(cambios).length > 0) await updateWine(created._id, cambios).catch(() => {});
+    const cambios = await aplicarHerencia(created, heredado, { notasExtra: origen?.ficha || "" });
 
     // Con cero botellas el vino NO entró a tu bodega, entró a tu historial. El
     // aviso tiene que decir lo que pasó: "agregado a tu bodega" mandaría a
@@ -206,23 +207,52 @@ export default function ScanWinePage() {
 
     // El servidor reconoce un vino que ya tenías (`merged`) y le suma las botellas en vez de crear
     // otro. Ese vino tiene historial (puntaje, notas, momentos): "Deshacer" borrándolo sería perder
-    // todo eso por un toque equivocado. Se avisa lo que pasó y no se ofrece borrar.
+    // todo eso por un toque equivocado. Por eso el «Deshacer» NO lo borra: devuelve sólo lo que esta alta
+    // movió (las botellas que sumó o la toma que contó), igual que el de la fila de Mi Bodega.
     if (merged) {
       const n = Number(added) || 0;
-      addToast(
+      const idFusion = addToast(
         n > 0
           ? `Ya tenías "${created.name}": sumamos ${n === 1 ? "1 botella" : `${n} botellas`}`
           : payload.quantity === 0
             ? `Ya tenías "${created.name}": sumamos que lo tomaste`
             : `Ya tenías "${created.name}": quedó como estaba`,
         "success",
-        6000
+        8000,
+        n > 0 || previo
+          ? {
+              label: "Deshacer",
+              onClick: async () => {
+                removeToast(idFusion);
+                cancelarMetrica();
+                try {
+                  await deshacerFusion(created, { added: n, previo });
+                } catch (err) {
+                  showError(mensajeDelServidor(err, "No se pudo deshacer"));
+                  return;
+                }
+                // El deseo borrado, el corazón y las notas que heredó el vino vuelven a como estaban. Las botellas
+                // ya volvieron: si esto falla se dice, para no mostrar «volvió a como estaba» de más.
+                try {
+                  const { fallos } = await deshacerHerencia(created, { heredado, cambios });
+                  if (fallos.length > 0) {
+                    showError("Volvieron las botellas, pero no pudimos devolver el corazón, las notas o «Quiero probar». Revisalo a mano.");
+                  } else {
+                    showSuccess("Listo, volvió a como estaba");
+                  }
+                } catch (err) {
+                  showError(mensajeDelServidor(err, "No se pudo deshacer"));
+                }
+              },
+            }
+          : null
       );
     } else {
       const toastId = addToast(mensaje, "success", 8000, {
         label: "Deshacer",
         onClick: async () => {
           removeToast(toastId);
+          cancelarMetrica();
           try {
             await deleteWine(created._id);
             // Si el vino salió de Favoritos, deshacer el alta lo devuelve ahí: si no, un toque

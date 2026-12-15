@@ -506,6 +506,142 @@ const devolverExpr = (cantidadExpr) => ({
   ],
 });
 
+/**
+ * Lo que a UN lote le falta para volver a lo que entró (`quantity - remaining`), nunca negativo. `v` es el nombre
+ * de la variable del lote (`$$v`). Una regla para todo: un `remaining` ausente vale `quantity` (como en
+ * `LOTES_NORMALIZADOS`), o sea que un lote sin `remaining` no tiene hueco.
+ */
+const huecoDeLote = (v) => ({
+  $max: [
+    0,
+    {
+      $subtract: [
+        { $ifNull: [`$$${v}.quantity`, 0] },
+        { $ifNull: [`$$${v}.remaining`, { $ifNull: [`$$${v}.quantity`, 0] }] },
+      ],
+    },
+  ],
+});
+
+/**
+ * Cuántas botellas se pueden devolver a los lotes: la suma de lo que a cada uno le falta para volver a lo que
+ * entró. Es el tope del «Deshacer» de una corrección hacia abajo (`undoQuit`).
+ */
+const HUECO_DE_LOTES = {
+  $sum: { $map: { input: { $ifNull: ["$lots", []] }, as: "l", in: huecoDeLote("l") } },
+};
+
+/**
+ * Devolver botellas CON TOPE: cada lote recupera, como mucho, lo que le falta para llegar a lo que entró.
+ *
+ * `devolverExpr` sube `quantity` del lote cuando `remaining` lo pasa (pensado para el «Deshacer» de una
+ * apertura, que siempre devuelve lo que salió). Para corregir el número no sirve: si el cliente creyó que quitó 3
+ * y el stock real sólo dejó quitar 1, devolver 3 INVENTA dos botellas y agranda un lote cuya `quantity` es
+ * inmutable. Acá se reparte desde el último lote del que se sacó algo hacia atrás, sin pasar de lo que cada uno
+ * tiene de hueco; lo que no entra se descarta (el filtro de `adjustStock` ya exige que haya hueco para todo).
+ * Es el respaldo cuando no se sabe de qué lotes salieron (`devolverALotesExpr` los restituye exactos).
+ */
+const devolverConTopeExpr = (cantidadExpr) => ({
+  $let: {
+    vars: {
+      paso: {
+        $reduce: {
+          input: { $reverseArray: "$lots" },
+          initialValue: { resto: cantidadExpr, out: [] },
+          in: {
+            $let: {
+              vars: { vuelve: { $min: ["$$value.resto", huecoDeLote("this")] } },
+              in: {
+                resto: { $subtract: ["$$value.resto", "$$vuelve"] },
+                out: {
+                  $concatArrays: [
+                    "$$value.out",
+                    [
+                      {
+                        $cond: [
+                          { $gt: ["$$vuelve", 0] },
+                          {
+                            $unsetField: {
+                              field: "depletedAt",
+                              input: {
+                                $mergeObjects: [
+                                  "$$this",
+                                  {
+                                    remaining: {
+                                      $add: [{ $ifNull: ["$$this.remaining", { $ifNull: ["$$this.quantity", 0] }] }, "$$vuelve"],
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          },
+                          "$$this",
+                        ],
+                      },
+                    ],
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    in: { $reverseArray: "$$paso.out" },
+  },
+});
+
+/**
+ * Devolver a los lotes EXACTOS de los que salieron las botellas. `entradas` es `[{ addedAt: Date, n }]` (un lote
+ * se identifica por su `addedAt`, no tiene `_id`). Cada lote recupera `min(n, hueco)`: nunca pasa de lo que entró.
+ * Una corrección «dejar en 7» descuenta FIFO (A 6/6 y B 4/6 → A 3/6, B 4/6); deshacerla con el tope solo devolvería
+ * primero a B. Esto devuelve a A.
+ */
+const devolverALotesExpr = (entradas) => ({
+  $map: {
+    input: "$lots",
+    as: "l",
+    in: {
+      $let: {
+        vars: {
+          pide: {
+            $sum: {
+              $map: {
+                input: { $filter: { input: { $literal: entradas }, as: "e", cond: { $eq: ["$$e.addedAt", "$$l.addedAt"] } } },
+                as: "e",
+                in: "$$e.n",
+              },
+            },
+          },
+          hueco: huecoDeLote("l"),
+        },
+        in: {
+          $let: {
+            vars: { vuelve: { $min: ["$$pide", "$$hueco"] } },
+            in: {
+              $cond: [
+                { $gt: ["$$vuelve", 0] },
+                {
+                  $unsetField: {
+                    field: "depletedAt",
+                    input: {
+                      $mergeObjects: [
+                        "$$l",
+                        { remaining: { $add: [{ $ifNull: ["$$l.remaining", { $ifNull: ["$$l.quantity", 0] }] }, "$$vuelve"] } },
+                      ],
+                    },
+                  },
+                },
+                "$$l",
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+});
+
 /** `status` con las mismas reglas que `toWineStatus`, para que no se separen. */
 const STATUS_SEGUN_STOCK = {
   $cond: [
@@ -522,6 +658,8 @@ const STATUS_SEGUN_STOCK = {
  *   - "restock": suma botellas y las guarda como un lote nuevo, con fecha de hoy.
  *   - "consume": descuenta FIFO, del lote más viejo con stock hacia adelante.
  *   - "return":  devuelve botellas al lote del que salieron (deshacer, no compra).
+ *   - "returnToLots": devuelve a los lotes exactos de `entradas` ([{ addedAt, n }]), con el mismo tope.
+ *   - "returnCapped": como "return" pero sin pasar de lo que cada lote tiene de hueco (corregir el número).
  *   - "unrestock": deshace una reposición: achica el último lote (no consume FIFO).
  * `lote` (sólo "restock"): precio y tienda de esa compra, ya saneados.
  *   - "set":     fija un total exacto y acomoda los lotes hacia donde haga falta.
@@ -529,12 +667,14 @@ const STATUS_SEGUN_STOCK = {
  * Siempre termina recalculando `quantity` desde lo que queda en los lotes, así
  * que la invariante no depende de que el llamador haga bien las cuentas.
  */
-const buildStockStages = (op, cantidadExpr, { lote } = {}) => {
+const buildStockStages = (op, cantidadExpr, { lote, entradas } = {}) => {
   const lotesNuevos = {
     restock: () => reponerExpr(cantidadExpr, lote),
     unrestock: () => quitarUltimoExpr(cantidadExpr),
     consume: () => consumirExpr(cantidadExpr),
     return: () => devolverExpr(cantidadExpr),
+    returnCapped: () => devolverConTopeExpr(cantidadExpr),
+    returnToLots: () => devolverALotesExpr(entradas || []),
     set: () => ({
       $let: {
         vars: { disponible: STOCK_DE_LOTES, objetivo: cantidadExpr },
@@ -579,4 +719,5 @@ module.exports = {
   reconcileLots,
   lotesParaRestaurar,
   buildStockStages,
+  HUECO_DE_LOTES,
 };

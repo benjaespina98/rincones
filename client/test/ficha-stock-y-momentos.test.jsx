@@ -53,6 +53,36 @@ describe("el stock de la ficha", () => {
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/wines/w1/stock", { delta: -1 }));
   });
 
+  it("quitar sin tomarla cuando otro dispositivo ya lo dejó sin botellas (aplicado 0): NO ofrece Deshacer", async () => {
+    api.patch.mockResolvedValue({ data: { data: { ...vino, quantity: 0 }, stock: { antes: 0, despues: 0, aplicado: 0 } } });
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
+    await waitFor(() => expect(avisos.showSuccess).toHaveBeenCalled());
+    expect(avisos.showSuccess.mock.calls[0][0]).toMatch(/Ya no quedaban botellas/);
+    expect(avisos.addToast).not.toHaveBeenCalled();
+  });
+
+  it("el Deshacer de quitar devuelve lo que el servidor SACÓ (aplicado), a los lotes de los que salió, desde el stock que dejó", async () => {
+    const lotes = [{ addedAt: "2019-01-01T00:00:00.000Z", n: 1 }];
+    api.patch.mockResolvedValue({ data: { data: { ...vino, quantity: 1 }, stock: { antes: 2, despues: 1, aplicado: -1, lotes } } });
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
+    await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
+    await avisos.addToast.mock.calls[0][3].onClick();
+    expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: 1, undoQuit: true, desdeStock: 1, lotes });
+  });
+
+  it("quitar sin tomarla ofrece Deshacer, que devuelve la botella SIN tocar los consumos", async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
+    await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
+    const [aviso, , , accion] = avisos.addToast.mock.calls[0];
+    expect(aviso).toMatch(/no cuenta como tomada|Sin botellas/);
+    expect(accion.label).toBe("Deshacer");
+    await accion.onClick();
+    expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: 1, undoQuit: true, desdeStock: 3 });
+  });
+
   it("el «+» ofrece Deshacer y deshace sobre el último lote", async () => {
     abrir();
     fireEvent.click(await screen.findByRole("button", { name: "Sumar una botella al stock" }));
@@ -60,7 +90,7 @@ describe("el stock de la ficha", () => {
     const accion = avisos.addToast.mock.calls[0][3];
     expect(accion.label).toBe("Deshacer");
     await accion.onClick();
-    expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: -1, undoRestock: true });
+    expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: -1, undoRestock: true, desdeStock: 3 });
   });
 });
 

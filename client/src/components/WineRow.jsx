@@ -54,7 +54,6 @@ function WineRow({
   onToggleFavorite,
   onExpandir,
   onSumarStock,
-  onSumarUna,
   onAbrirUna,
   onMantener,
   onEliminar,
@@ -71,11 +70,11 @@ function WineRow({
   // "En stock" normal esto no cambia nada, porque ahí todo lo que
   // llega ya tiene stock por construcción (`pasaVista`).
   const esVitrina = vista === "instock" && Number(wine.quantity) > 0;
-  // El stepper (− ×1 +) junto a la cantidad: sumar o abrir una botella sin desplegar la fila. No en
+  // El stock de la fila (número + copa): ajustar o tomar una botella sin desplegar la fila. No en
   // grilla (no hay lugar) ni mientras se elige. Un vino que tomaste afuera SÍ lo muestra, sólo con el "+":
   // sumarle una botella es exactamente lo que pasa cuando después lo comprás.
   // En todas las vistas de lista: es el único lugar donde se toca el stock de la fila.
-  const conStepper = Boolean(onSumarUna) && !esGrilla && !modoSeleccion;
+  const conStepper = Boolean(onSumarStock) && !esGrilla && !modoSeleccion;
   // Marcar como tomado vive en el panel desplegable. En grilla no hay panel, así que queda como botón
   // redondo sobre la foto (en Ya tomados no: ahí todos lo están).
   const botonTomadoEnGrilla = esGrilla && vista !== "probados";
@@ -434,43 +433,60 @@ function WineRow({
           </span>
         </button>
 
+        {/* ── EL STOCK DE LA FILA: DOS INTENCIONES, DOS BOTONES SEPARADOS ──────
+            Antes era "− 3 +" en una cápsula de 32px con los tres controles pegados: un dedo gordo tocaba el
+            "+" queriendo el "−" y sumaba una botella (o, peor, "tomaba" una y la contaba en tus métricas).
+            Ahora son dos cosas distintas, cada una de 44px y con aire entre ellas:
+
+              [ 3 ]   → el número abre la hoja donde se SUMA (compré) o se CORRIGE (no cuenta como tomada).
+                        Nunca cambia el stock de un toque: hay un botón de confirmar de por medio.
+              [copa]  → "Tomé una botella": lo único que cuenta como consumo y marca el vino como probado.
+                        Va con «Deshacer», que revierte también lo que las métricas contaron; y la última
+                        botella pide confirmar (ver BodyPage).
+
+            Sin stock queda un solo botón, «+», que abre la misma hoja. */}
         {conStepper && (
           <span className={`wine-row__stepper ${Number(wine.quantity) > 0 ? "" : "wine-row__stepper--solo"}`} role="group" aria-label={`Botellas de ${wineDisplayName(wine)}`}>
-            {Number(wine.quantity) > 0 && (
+            {Number(wine.quantity) > 0 ? (
+              <>
+                <button
+                  type="button"
+                  className="wine-row__stepper-n"
+                  onClick={() => onSumarStock?.(wine)}
+                  disabled={isPending}
+                  aria-label={`${wine.quantity} ${Number(wine.quantity) === 1 ? "botella" : "botellas"}: tocá para sumar o corregir`}
+                  title="Sumar o corregir el número de botellas"
+                >
+                  <span key={wine.quantity} className="wine-row__stepper-num">{wine.quantity}</span>
+                </button>
+                {/* El cambio de número se anuncia desde un texto aparte: un botón con aria-live pisa su propia
+                    etiqueta y los lectores de pantalla lo leen mal. */}
+                <span className="sr-only" role="status" aria-live="polite">
+                  {`${wine.quantity} ${Number(wine.quantity) === 1 ? "botella" : "botellas"}`}
+                </span>
+                <button
+                  type="button"
+                  className="wine-row__stepper-btn wine-row__tomar"
+                  onClick={() => onAbrirUna?.(wine)}
+                  disabled={isPending || !onAbrirUna}
+                  aria-label="Tomé una botella"
+                  title="Tomé una botella: baja el stock y cuenta como tomada"
+                >
+                  <Icon name="wine-glass" size={18} />
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
                 className="wine-row__stepper-btn"
-                onClick={() => onAbrirUna?.(wine)}
-                disabled={isPending}
-                aria-label="Abrir una botella"
-                title="Abrir una botella: baja el stock y cuenta como tomada"
-              >
-                <Icon name="minus" size={16} />
-              </button>
-            )}
-            {Number(wine.quantity) > 0 && (
-              <button
-                type="button"
-                className="wine-row__stepper-n"
                 onClick={() => onSumarStock?.(wine)}
-                disabled={isPending || !onSumarStock}
-                aria-live="polite"
-                aria-label={`${wine.quantity} ${Number(wine.quantity) === 1 ? "botella" : "botellas"}: tocá para sumar varias`}
-                title="Sumar varias botellas"
+                disabled={isPending}
+                aria-label="Sumar botellas"
+                title="Sumar botellas al stock"
               >
-                <span key={wine.quantity} className="wine-row__stepper-num">{wine.quantity}</span>
+                <Icon name="plus" size={18} />
               </button>
             )}
-            <button
-              type="button"
-              className="wine-row__stepper-btn"
-              onClick={() => onSumarUna(wine)}
-              disabled={isPending}
-              aria-label="Sumar una botella"
-              title="Sumar al stock: sigue entre los tomados"
-            >
-              <Icon name="plus" size={16} />
-            </button>
           </span>
         )}
 

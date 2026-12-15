@@ -172,6 +172,12 @@ app.use(protegerCsrf);
 // para las fotos, y acá se aplica antes de autenticar.
 app.use("/api/auth", express.json({ limit: "50kb" }));
 app.use("/api/analytics", express.json({ limit: "8kb" })); // público: un lote real pesa < 3 kB
+// El ajuste de stock son unos pocos campos (el más largo, `lotes`, no pasa de unos cientos de bytes): sin foto ni
+// nada que justifique el tope de 12 MB del parser global. Va ANTES de él (el primero que lee el cuerpo gana).
+const jsonDeStock = express.json({ limit: "8kb" });
+app.use("/api/wines", (req, res, next) =>
+  req.method === "PATCH" && /^\/[^/]+\/stock\/?$/.test(req.path) ? jsonDeStock(req, res, next) : next()
+);
 app.use(express.json({ limit: "12mb" }));
 
 app.get("/", (req, res) => {
