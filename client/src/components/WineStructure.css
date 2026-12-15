@@ -22,7 +22,9 @@
    barras quedan alineadas entre sí y se comparan de un vistazo. */
 .wine-structure__row {
   display: grid;
-  grid-template-columns: 62px 1fr 74px;
+  /* La columna del rótulo tiene que alojar la palabra MÁS la "i" de ConceptTerm (padding 8+4, círculo
+     de 16 + 4 de margen): con 62px "Taninos" se pasaba y la "i" se montaba sobre el inicio de la barra. */
+  grid-template-columns: 96px minmax(0, 1fr) 64px;
   align-items: center;
   gap: 10px;
 }
@@ -31,6 +33,14 @@
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--text-secondary);
+  min-width: 0;
+}
+
+/* Un rótulo sin explicación (Dulzor) arranca donde arranca el texto de los que sí la tienen: el
+   mismo sangrado que el padding izquierdo de .concept-term__text, para que las cuatro palabras
+   queden en una misma columna aunque sólo tres lleven la "i". */
+.wine-structure__label--plain {
+  padding-left: 8px;
 }
 
 .wine-structure__track {

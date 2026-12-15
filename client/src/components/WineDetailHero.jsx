@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Icon from "./Icon";
 import WinePhoto from "./WinePhoto";
 import { wineDisplayName } from "../utils/wineIdentity";
@@ -50,6 +51,10 @@ export default function WineDetailHero({
   destacado = false,
 }) {
   const nombre = wineDisplayName(wine);
+  // Qué foto ya llegó. Se guarda el src y no un booleano: si el vino cambia de foto, la nueva
+  // arranca "sin llegar" sin efectos ni resets.
+  const [fotoLlegada, setFotoLlegada] = useState("");
+  const fotoLista = Boolean(wine.image) && fotoLlegada === wine.image;
   const foto = (
     <WinePhoto
       src={wine.image}
@@ -59,6 +64,7 @@ export default function WineDetailHero({
       fit="contain"
       marca={wine.winery || wine.name}
       priority
+      onLoad={() => setFotoLlegada(wine.image)}
       className={destacado ? "wine-photo--gold" : ""}
     />
   );
@@ -70,7 +76,7 @@ export default function WineDetailHero({
     >
       {wine.image && (
         <div
-          className="wine-detail-hero__ambient"
+          className={`wine-detail-hero__ambient ${fotoLista ? "is-ready" : ""}`.trim()}
           style={{ backgroundImage: cssUrl(wine.image) }}
           aria-hidden="true"
         />

@@ -11,6 +11,17 @@
   inset: 0;
 }
 
+/* Skeleton: mientras la foto viaja, la silueta del tipo respira. Sólo opacidad (barato y sin
+   layout). Sin foto, con la foto ya cargada o con error la silueta queda quieta. */
+@keyframes wine-photo-respira {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.wine-photo.is-pending .wine-photo__art {
+  animation: wine-photo-respira 1.5s ease-in-out infinite;
+}
+
 /* La foto arranca invisible y se funde cuando terminó de cargar. */
 .wine-photo__img {
   position: absolute;
@@ -24,6 +35,11 @@
 
 .wine-photo__img.is-loaded {
   opacity: 1;
+}
+
+/* Ya estaba en caché: aparece de una, sin esperar un fundido que no esconde nada. */
+.wine-photo.is-cached .wine-photo__img {
+  transition: none;
 }
 
 /* ══ Presentación de botella ═══════════════════════════════════════════════
@@ -105,6 +121,11 @@
   .wine-photo__img,
   .wine-photo--contain::after {
     transition: none;
+  }
+
+  .wine-photo.is-pending .wine-photo__art {
+    animation: none;
+    opacity: 0.8;
   }
 }
 

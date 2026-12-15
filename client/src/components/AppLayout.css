@@ -87,16 +87,19 @@
   inset: 0;
   z-index: -1;
   background: rgb(var(--bg-rgb) / 0.72);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border-bottom: 1px solid rgb(var(--paper-rgb) / 0.06);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--transition-fast);
 }
 
+/* El blur sólo existe con la capa visible. Safari en iPhone sigue componiendo un backdrop-filter
+   aunque la capa tenga opacity: 0, y deja un halo borroso donde está el título (se vio a la
+   izquierda de "Mi Bodega"). Con la capa apagada no hay filtro que componer. */
 .app-topbar.is-compacto::before {
   opacity: 1;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 @media (prefers-reduced-motion: reduce) {
