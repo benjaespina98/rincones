@@ -11,6 +11,7 @@ const accountDeletion = require("../services/accountDeletion.service");
 const wineImages = require("../services/wineImages.service");
 const imageStorage = require("../services/imageStorage.service");
 const growthMetrics = require("../services/growthMetrics.service");
+const analyticsService = require("../services/analytics.service");
 const { CATALOG, fold } = require("../data/argentineWines");
 const { filtroDeFechas } = require("../utils/dateRange");
 const { leerPaginacion } = require("../utils/paginacion");
@@ -214,7 +215,12 @@ const getSummary = async (req, res, next) => {
 
     // En paralelo: son consultas independientes sobre índices distintos y en
     // serie el panel tardaría la suma de todas.
-    const [usuarios, admins, movimientos, creaciones, ediciones, borrados, vinos, resenas] =
+    // Cuentas que no son gente real (admins y de prueba): el mismo criterio que las métricas de uso.
+    // Sin esto el Resumen decía "Usuarios: 12" contando al admin y a las cuentas de QA, y el
+    // Crecimiento de la otra pantalla decía otra cifra para lo mismo.
+    const condicionesExcluidas = analyticsService.condicionesDeExclusion();
+
+    const [usuarios, admins, movimientos, creaciones, ediciones, borrados, vinos, resenas, excluidas] =
       await Promise.all([
         User.countDocuments({}),
         User.countDocuments({ role: "admin" }),
@@ -224,6 +230,7 @@ const getSummary = async (req, res, next) => {
         ChangeLog.countDocuments({ ...enRango, action: "delete" }),
         Wine.countDocuments({}),
         WineReview.countDocuments({}),
+        condicionesExcluidas.length > 0 ? User.countDocuments({ $or: condicionesExcluidas }) : 0,
       ]);
 
     return res.status(200).json({
@@ -231,6 +238,7 @@ const getSummary = async (req, res, next) => {
         since: desde.toISOString(),
         hours: horas,
         users: usuarios,
+        accounts: { total: usuarios, excluded: excluidas, real: Math.max(0, usuarios - excluidas) },
         admins,
         wines: vinos,
         reviews: resenas,

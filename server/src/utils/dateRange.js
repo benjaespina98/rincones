@@ -106,6 +106,15 @@ const construirRango = ({ days, from, to, maxDias = 730, porDefecto = 30 } = {})
 };
 
 /**
+ * El período inmediatamente anterior a [desde, hasta], del mismo largo y pegado al actual.
+ * Es contra lo que se compara ("esta semana vs la anterior"). Función pura.
+ */
+const rangoAnterior = (desde, hasta) => {
+  const n = diasEntre(desde, hasta);
+  return { desde: sumarDias(desde, -n), hasta: sumarDias(desde, -1), days: n };
+};
+
+/**
  * El instante en que empieza y termina un día de calendario argentino, como `Date`.
  * `fin` es el último milisegundo del día (23:59:59.999 hora de Argentina).
  *
@@ -140,6 +149,7 @@ module.exports = {
   sumarDias,
   diasEntre,
   construirRango,
+  rangoAnterior,
   limitesDelDia,
   filtroDeFechas,
   OFFSET_AR_MINUTOS,

@@ -225,11 +225,19 @@ test("consultarCrecimiento arma la forma completa y excluye cuentas de prueba y 
 test("getSummary: visitors del período >= cualquier día de la serie", async () => {
   const hoy = analytics.hoy();
   const origFind = AnalyticsDaily.find;
+  const origFindOne = AnalyticsDaily.findOne;
   const origAgg = AnalyticsEvent.aggregate;
-  AnalyticsDaily.find = () => ({
-    sort: () => ({
-      lean: async () => [{ day: hoy, views: 10, visitorCount: 9, sessions: 9 }],
-    }),
+  const filaHoy = { day: hoy, views: 10, visitorCount: 9, sessions: 9 };
+  // `find` lo usan el rango actual (con `sort`) y el período anterior (directo a `lean`).
+  AnalyticsDaily.find = (filtro) => {
+    const dentro = filtro?.day?.$gte <= hoy && hoy <= filtro?.day?.$lte;
+    const filas = dentro ? [filaHoy] : [];
+    return { sort: () => ({ lean: async () => filas }), lean: async () => filas };
+  };
+  // `findOne`: la fila de hoy y el primer día con datos.
+  AnalyticsDaily.findOne = (filtro) => ({
+    sort: () => ({ select: () => ({ lean: async () => ({ day: hoy }) }) }),
+    lean: async () => (filtro?.day === hoy ? filaHoy : null),
   });
   try {
     // Los eventos crudos ya no tienen a quien se dio de baja: el período contaría 7 y el día 9.
@@ -242,9 +250,41 @@ test("getSummary: visitors del período >= cualquier día de la serie", async ()
 
     // Y cuando el período cuenta más, manda el período.
     AnalyticsEvent.aggregate = async () => [{ total: 12 }];
-    assert.equal((await analytics.getSummary({ days: 7 })).totals.visitors, 12);
+    const r2 = await analytics.getSummary({ days: 7 });
+    assert.equal(r2.totals.visitors, 12);
+    // Lo nuevo: desde cuándo hay datos y un período anterior que se declara NO comparable
+    // (empezó a medirse hoy, así que los 7 días de antes no existían).
+    assert.equal(r2.dataSince, hoy);
+    assert.equal(r2.previous.complete, false);
+    assert.equal(r2.previous.totals.views, 0);
   } finally {
     AnalyticsDaily.find = origFind;
+    AnalyticsDaily.findOne = origFindOne;
+    AnalyticsEvent.aggregate = origAgg;
+  }
+});
+
+test("getSummary: 'hoy' no se pierde cuando el rango elegido no incluye hoy", async () => {
+  const hoy = analytics.hoy();
+  const ayer = require("../src/utils/dateRange").sumarDias(hoy, -1);
+  const origFind = AnalyticsDaily.find;
+  const origFindOne = AnalyticsDaily.findOne;
+  const origAgg = AnalyticsEvent.aggregate;
+  const filaHoy = { day: hoy, views: 4, visitorCount: 3, sessions: 3 };
+  AnalyticsDaily.find = () => ({ sort: () => ({ lean: async () => [] }), lean: async () => [] });
+  AnalyticsDaily.findOne = (filtro) => ({
+    sort: () => ({ select: () => ({ lean: async () => ({ day: ayer }) }) }),
+    lean: async () => (filtro?.day === hoy ? filaHoy : null),
+  });
+  AnalyticsEvent.aggregate = async () => [];
+  try {
+    // Un período cerrado que termina ayer: antes "hoy" salía 0 aunque hubiera entrado gente.
+    const r = await analytics.getSummary({ from: ayer, to: ayer });
+    assert.equal(r.range.to, ayer);
+    assert.equal(r.totals.today, 3);
+  } finally {
+    AnalyticsDaily.find = origFind;
+    AnalyticsDaily.findOne = origFindOne;
     AnalyticsEvent.aggregate = origAgg;
   }
 });

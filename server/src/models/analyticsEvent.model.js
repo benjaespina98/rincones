@@ -44,14 +44,11 @@ const analyticsEventSchema = new mongoose.Schema(
       maxlength: 200,
       default: "",
     },
-    // Día en formato YYYY-MM-DD, en UTC. Redundante con `createdAt`, y a
-    // propósito: es lo que permite contar visitantes únicos por día con un solo
-    // $group en vez de proyectar fechas en cada consulta.
-    //
-    // UTC y no la zona de Argentina: el corte del día queda a las 21:00 local, así
-    // que lo que pase entre esa hora y la medianoche cuenta al día siguiente. Es
-    // una distorsión conocida y aceptada —para leer tendencias da igual—, pero hay
-    // que saberla antes de sacar conclusiones de un día puntual.
+    // Día en formato YYYY-MM-DD, en CALENDARIO ARGENTINO (UTC-3), el mismo corte que el
+    // resumen diario y que las campañas (ver `hoy()` en analytics.service). Este comentario
+    // decía "UTC" y no era cierto: el servicio escribe la hora local desde hace tiempo, y
+    // quien lo leía corría los días tres horas al auditar. Redundante con `createdAt`, y a
+    // propósito: permite contar visitantes únicos por día con un solo $group.
     day: {
       type: String,
       required: true,

@@ -29,7 +29,7 @@
 const crypto = require("crypto");
 const AnalyticsEvent = require("../models/analyticsEvent.model");
 const AnalyticsDaily = require("../models/analyticsDaily.model");
-const { construirRango, sumarDias } = require("../utils/dateRange");
+const { construirRango, sumarDias, rangoAnterior } = require("../utils/dateRange");
 const { peticionHumana } = require("../utils/trafficFilter");
 
 /** Cuántos eventos distintos acepta una sola petición. */
@@ -182,6 +182,7 @@ const TIPOS_CONOCIDOS = new Set([
   "promo_click",
   "wine_added",
   "stock_added",
+  "stock_corrected",
   "bottle_opened",
   "wish_added",
   "scan_consult",
@@ -687,6 +688,31 @@ const olvidarUsuario = async (userId) => {
 };
 
 /**
+ * ¿Los eventos crudos cubren el rango entero? Viven DIAS_DE_EVENTOS días contando hoy, así que el
+ * rango es exacto sólo si EMPIEZA dentro de esa ventana (no importa cuánto dure). Función pura.
+ */
+const eventosCubren = (desde, hoyDia = hoy()) => desde >= sumarDias(hoyDia, -(DIAS_DE_EVENTOS - 1));
+
+/**
+ * Totales del período anterior para comparar. `complete` es falso cuando ese período empieza antes
+ * de que hubiera datos: comparar contra un tramo que no se medía mostraría crecimientos enormes que
+ * son un artefacto. `visitors` es null si los eventos de ese tramo ya caducaron. Función pura.
+ */
+const armarPeriodoAnterior = ({ desde, hasta, filas = [], unicos = null, primerDia = null }) => {
+  const sumar = (campo) => filas.reduce((n, f) => n + (f?.[campo] || 0), 0);
+  const mejorDia = filas.reduce((m, f) => Math.max(m, f?.visitorCount || 0), 0);
+  return {
+    range: { from: desde, to: hasta },
+    complete: Boolean(primerDia) && primerDia <= desde,
+    totals: {
+      views: sumar("views"),
+      sessions: sumar("sessions"),
+      visitors: unicos === null ? null : Math.max(unicos, mejorDia),
+    },
+  };
+};
+
+/**
  * El resumen para el panel: la evolución día por día y los totales del período.
  *
  * Los visitantes únicos del período NO son la suma de los diarios (la misma
@@ -752,11 +778,36 @@ const getSummary = async ({ days = 30, from = "", to = "" } = {}) => {
   // Los únicos del período: hay que cruzar hashes entre días y eso sólo vive en
   // el evento crudo. Si el rango se pasa de la retención, el número queda corto
   // y la respuesta lo dice en vez de disimularlo.
-  const dentroDeRetencion = rango.length <= DIAS_DE_EVENTOS;
-  const [unicosDelPeriodo] = await AnalyticsEvent.aggregate([
-    { $match: { day: { $gte: desde, $lte: hasta } } },
-    { $group: { _id: "$visitorHash" } },
-    { $count: "total" },
+  //
+  // OJO: antes esto comparaba el LARGO del rango con la retención. Un rango corto pero VIEJO
+  // (del día 300 al 290 hacia atrás: 11 días) pasaba por "exacto" cuando sus eventos ya habían
+  // caducado, y el panel mostraba 0 o un número corto sin avisar. Lo que importa es QUÉ TAN ATRÁS
+  // empieza el rango, no cuánto dura.
+  const hoyDia = hoy();
+  const dentroDeRetencion = eventosCubren(desde, hoyDia);
+
+  // El período anterior, del mismo largo y pegado al actual: es contra lo que se compara.
+  const { desde: desdePrev, hasta: hastaPrev } = rangoAnterior(desde, hasta);
+  const prevCubierto = eventosCubren(desdePrev, hoyDia);
+
+  const unicos = (d, h) =>
+    AnalyticsEvent.aggregate([
+      { $match: { day: { $gte: d, $lte: h } } },
+      { $group: { _id: "$visitorHash" } },
+      { $count: "total" },
+    ]);
+
+  const [[unicosDelPeriodo], filasPrev, filaHoy, primerDia, [unicosPrev]] = await Promise.all([
+    unicos(desde, hasta),
+    AnalyticsDaily.find({ day: { $gte: desdePrev, $lte: hastaPrev } }).lean(),
+    // "Hoy" no depende del rango elegido: si se mira un mes cerrado, hoy no está en `filas`
+    // y salía 0, que se leía como "hoy no entró nadie".
+    porDia.has(hoyDia)
+      ? Promise.resolve(porDia.get(hoyDia))
+      : AnalyticsDaily.findOne({ day: hoyDia }).lean(),
+    // Desde cuándo hay datos: sin esto un rango anterior al lanzamiento se lee como "cero visitas".
+    AnalyticsDaily.findOne({}).sort({ day: 1 }).select("day").lean(),
+    prevCubierto ? unicos(desdePrev, hastaPrev) : Promise.resolve([]),
   ]);
 
   const sumar = (campo) => filas.reduce((n, f) => n + (f[campo] || 0), 0);
@@ -776,17 +827,29 @@ const getSummary = async ({ days = 30, from = "", to = "" } = {}) => {
   // día se conserva: se corrige hacia arriba en vez de mostrar "período 7, un día 9".
   const mejorDia = serie.reduce((m, d) => Math.max(m, d.visitors), 0);
 
+  const previous = armarPeriodoAnterior({
+    desde: desdePrev,
+    hasta: hastaPrev,
+    filas: filasPrev,
+    unicos: prevCubierto ? unicosPrev?.total || 0 : null,
+    primerDia: primerDia?.day || null,
+  });
+
   return {
     range: { days: rango.length, from: desde, to: hasta },
+    // Desde cuándo se mide (null si todavía no hay ni un día). Los estados vacíos lo usan para decir
+    // "se cuenta desde el 3/8" en vez de "cero".
+    dataSince: primerDia?.day || null,
     totals: {
       views: sumar("views"),
       sessions: sumar("sessions"),
       visitors: Math.max(unicosDelPeriodo?.total || 0, mejorDia),
-      today: porDia.get(hoy())?.visitorCount || 0,
+      today: filaHoy?.visitorCount || 0,
       // Falso cuando el rango se pasa de lo que viven los eventos: el panel lo
       // aclara en vez de mostrar un número corto como si fuera exacto.
       visitorsExact: dentroDeRetencion,
     },
+    previous,
     daily: serie,
     devices: { mobile: sumar("mobile"), desktop: sumar("desktop") },
     topPaths: ranking("byPath", 10).map((r) => ({ path: r.clave, views: r.count })),
@@ -836,6 +899,9 @@ module.exports = {
   horaDe,
   DIAS_DE_EVENTOS,
   MAX_DIAS,
+  eventosCubren,
+  rangoAnterior,
+  armarPeriodoAnterior,
 };
 
 
