@@ -21,7 +21,7 @@ const { identityKey } = require("../data/wineIdentity");
 const TIPOS_DE_VINO = Wine.schema.path("type").enumValues;
 const tipoValido = (tipo, porDefecto = "unknown") => (TIPOS_DE_VINO.includes(tipo) ? tipo : porDefecto);
 const { canonicalVarietal, checkCoherence, identificationVerdict, esNombreProvisorio } = require("../data/wineValidation");
-const { buildStockStages, reconcileLots, availableFromLots, lotesParaRestaurar, HUECO_DE_LOTES } = require("../utils/lots");
+const { buildStockStages, reconcileLots, availableFromLots, lotesParaRestaurar, HUECO_DE_LOTES, CANTIDAD_EN_BASE, HAY_LUGAR_PARA_LOTE } = require("../utils/lots");
 
 /**
  * Qué tan buena es esta identificación y qué se puede hacer con ella.
@@ -120,13 +120,6 @@ const lotesDeDevolucion = (lotes) => {
  * Mongoose, al leer un vino viejo sin `quantity`, inventa ese 1: comparar contra `$ifNull: [$quantity, 0]` nunca
  * matcheaba y todo ajuste daba 404/409 falsos. `CANTIDAD_EN_BASE` y `cantidadDeAntes` son la MISMA regla.
  */
-const CANTIDAD_EN_BASE = {
-  $cond: [
-    { $gt: [{ $size: { $ifNull: ["$lots", []] } }, 0] },
-    { $sum: { $map: { input: "$lots", as: "l", in: { $ifNull: ["$$l.remaining", { $ifNull: ["$$l.quantity", 0] }] } } } },
-    { $ifNull: ["$quantity", 1] },
-  ],
-};
 const cantidadDeAntes = (a) =>
   Array.isArray(a?.lots) && a.lots.length > 0
     ? a.lots.reduce((n, l) => n + (Number(l.remaining ?? l.quantity) || 0), 0)
@@ -1066,6 +1059,11 @@ async function updateWine(userId, id, payload) {
  * de consumos baja y `tasted` vuelve a como estaba —`wasTasted` dice a qué, para
  * no borrar un "probado" que ya era cierto antes de abrir esta botella—.
  */
+/** Agrega una precondición al filtro. Van en `$and` + `$expr` para poder comparar contra el stock DE LOS LOTES. */
+const exigir = (filtro, expr) => {
+  filtro.$and = [...(filtro.$and || []), { $expr: expr }];
+};
+
 async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
   const {
     delta,
@@ -1119,7 +1117,11 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     // un dato inválido sería vaciar la cava por un error de tipeo.
     const parsed = parseInt(quantity, 10);
     if (Number.isFinite(parsed) && parsed >= 0) {
-      stages = buildStockStages("set", { $literal: Math.min(parsed, MAX_STOCK) });
+      const objetivo = Math.min(parsed, MAX_STOCK);
+      stages = buildStockStages("set", { $literal: objetivo });
+      // Subir el total agrega un lote: sólo si queda lugar. Bajar o dejar igual no lo necesita.
+      exigir(filtro, { $or: [{ $lte: [objetivo, CANTIDAD_EN_BASE] }, HAY_LUGAR_PARA_LOTE] });
+      falla.push("Este vino ya tiene el máximo de compras registradas.");
     }
   } else {
     const movimientoBruto = Number.parseInt(delta, 10);
@@ -1152,7 +1154,7 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
       // Deshacer una reposición sólo se puede si hay esas botellas para quitar; con `desdeStock` el stock tiene
       // que ser exactamente el que dejó la reposición (un reintento ya no lo encuentra).
       if (op === "unrestock") {
-        filtro.quantity = desdeStockN !== undefined ? desdeStockN : { $gte: n };
+        exigir(filtro, desdeStockN !== undefined ? { $eq: [CANTIDAD_EN_BASE, desdeStockN] } : { $gte: [CANTIDAD_EN_BASE, n] });
         falla.push(desdeStockN !== undefined ? "Ya no se puede deshacer: el stock cambió desde entonces." : "No hay botellas para deshacer esa reposición.");
       }
       // Deshacer una corrección hacia abajo sólo devuelve lo que SALIÓ: los lotes tienen que tener hueco para
@@ -1160,14 +1162,19 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
       if (op === "returnCapped" || op === "returnToLots") {
         const total = entradas ? entradas.reduce((t, e) => t + e.n, 0) : n;
         filtro.$expr = { $gte: [HUECO_DE_LOTES, total] };
-        filtro.quantity = desdeStockN;
+        exigir(filtro, { $eq: [CANTIDAD_EN_BASE, desdeStockN] });
         falla.push("Ya no se puede deshacer: el stock cambió desde entonces.");
         stages = buildStockStages(op, { $literal: total }, { entradas });
       } else {
         // Deshacer una apertura con `desdeStock`: el stock sigue como lo dejó esa apertura.
         if (op === "return" && desdeStockN !== undefined) {
-          filtro.quantity = desdeStockN;
+          exigir(filtro, { $eq: [CANTIDAD_EN_BASE, desdeStockN] });
           falla.push("Ya no se puede deshacer: el stock cambió desde entonces.");
+        }
+        // Reponer agrega un lote: con el tope de compras lleno no se agrega otro (409, no se escribe).
+        if (op === "restock") {
+          exigir(filtro, HAY_LUGAR_PARA_LOTE);
+          falla.push("Este vino ya tiene el máximo de compras registradas.");
         }
         stages = buildStockStages(op, { $literal: n });
       }
@@ -1190,7 +1197,8 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     // Abrir exige tener las botellas que se abren: con el cliente desactualizado (otro
     // dispositivo ya las tomó) `consume` recortaba en silencio, el contador sumaba igual y el
     // «Deshacer» devolvía más de lo que salió.
-    filtro.quantity = { $gte: Math.max(filtro.quantity?.$gte || 0, 1, Math.min(Math.abs(Number.parseInt(delta, 10)) || 1, MAX_STOCK)) };
+    const aAbrir = Math.max(1, Math.min(Math.abs(Number.parseInt(delta, 10)) || 1, MAX_STOCK));
+    exigir(filtro, { $gte: [CANTIDAD_EN_BASE, aAbrir] });
     falla.push("No te quedan botellas para abrir.");
     stages = [
       {
@@ -1281,15 +1289,8 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     if (Number.isFinite(cantidad)) cond.push({ $eq: [CANTIDAD_EN_BASE, cantidad] });
     if (Number.isFinite(a.consumptionCount)) cond.push({ $eq: [{ $ifNull: ["$consumptionCount", 0] }, a.consumptionCount] });
     if (cond.length === 0) return f;
-    return { ...f, $and: [{ $expr: cond.length === 1 ? cond[0] : { $and: cond } }] };
+    return { ...f, $and: [{ $expr: cond.length === 1 ? cond[0] : { $and: cond } }, ...(f.$and || [])] };
   };
-  const mismoEstado = (x, y) =>
-    Boolean(x) &&
-    Boolean(y) &&
-    x.tasted === y.tasted &&
-    cantidadDeAntes(x) === cantidadDeAntes(y) &&
-    x.consumptionCount === y.consumptionCount;
-
   const MAX_INTENTOS = 3;
   let antes = null;
   let updated = null;
@@ -1300,12 +1301,11 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
       updatePipeline: true,
     });
     if (updated || !antes) break;
-    // No matcheó: o cambió el estado en el medio (se reintenta) o falla una precondición (se informa abajo).
+    // No matcheó: o cambió el estado en el medio (CAS) o falla una precondición. No se intenta adivinar cuál: se
+    // reintenta, y el último intento va SIN la condición de estado, así que si todavía no matchea es una
+    // precondición de verdad (se informa abajo con 409). Un vino que desapareció es un 404.
     const ahora = await leerAntes();
-    if (!ahora) break; // el vino ya no está: 404
-    // Igual que antes: o falla una precondición (se informa abajo con 409) o fue un ABA (otro pedido lo cambió y lo
-    // devolvió a como estaba) y el vino EXISTE: se reintenta, nunca se lo da por inexistente.
-    if (mismoEstado(ahora, antes) && falla.length > 0) break;
+    if (!ahora) break;
   }
 
   // Sin resultado hay dos causas: el vino no es tuyo/no existe (404, devuelve null) o existe pero

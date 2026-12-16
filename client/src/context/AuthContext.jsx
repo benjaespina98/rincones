@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMe, login as loginRequest, logout as logoutRequest } from "../services/authApi";
-import { limpiarCacheDeBodega } from "../hooks/useWineCollection";
+import { limpiarCacheDeBodega } from "../utils/bodegaCache";
 import { limpiarCacheDeDeseos } from "../hooks/useWishlist";
 import { limpiarCacheDeResenas } from "../services/reviewApi";
 import { precargarDestacados } from "../services/wineSearchApi";

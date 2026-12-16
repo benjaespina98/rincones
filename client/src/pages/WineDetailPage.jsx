@@ -2,7 +2,7 @@ import { leerCosecha } from "../utils/vintage";
 import { mensajeDelServidor } from "../utils/mensajeDelServidor";
 import { payloadParaRestaurar } from "../utils/restoreWine";
 import { mensajeAbrir, mensajeSinBotellas, mensajeSumar, resumenTomado } from "../utils/tomados";
-import { limpiarCacheDeBodega, reemplazarVinoEnBodega, insertarVinoEnBodega } from "../hooks/useWineCollection";
+import { limpiarCacheDeBodega, reemplazarVinoEnBodega, insertarVinoEnBodega } from "../utils/bodegaCache";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ConfirmModal from "../components/ConfirmModal";

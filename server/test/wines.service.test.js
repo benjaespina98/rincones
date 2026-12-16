@@ -757,7 +757,8 @@ test("abrir una botella exige stock: el filtro pide quantity >= 1", async () => 
     let filtro;
     Wine.findOneAndUpdate = async (f) => { filtro = f; return { _id: "w1", tasted: true }; };
     await winesService.adjustStock("u1", "w1", { delta: -1, markTasted: true });
-    assert.deepEqual(filtro.quantity, { $gte: 1 });
+    assert.equal(filtro.quantity, undefined, "no compara contra el campo `quantity` (puede faltar en vinos viejos)");
+    assert.ok(filtro.$and.some((c) => c.$expr && c.$expr.$gte && c.$expr.$gte[1] === 1), "pide stock >= 1 sobre los lotes");
   });
 });
 
@@ -802,7 +803,8 @@ test("deshacer una reposición exige tener esas botellas", async () => {
     let filtro;
     Wine.findOneAndUpdate = async (f) => { filtro = f; return { _id: "w1" }; };
     await winesService.adjustStock("u1", "w1", { delta: -2, undoRestock: true });
-    assert.deepEqual(filtro.quantity, { $gte: 2 });
+    assert.equal(filtro.quantity, undefined, "no compara contra el campo `quantity` (puede faltar en vinos viejos)");
+    assert.ok(filtro.$and.some((c) => c.$expr && c.$expr.$gte && c.$expr.$gte[1] === 2), "pide stock >= 2 sobre los lotes");
   });
 });
 
@@ -839,7 +841,8 @@ test("abrir n botellas exige tener n: el filtro pide quantity >= n, no >= 1", as
     let filtro;
     Wine.findOneAndUpdate = async (f) => { filtro = f; return { _id: "w1", tasted: true }; };
     await winesService.adjustStock("u1", "w1", { delta: -3, markTasted: true });
-    assert.deepEqual(filtro.quantity, { $gte: 3 });
+    assert.equal(filtro.quantity, undefined, "no compara contra el campo `quantity` (puede faltar en vinos viejos)");
+    assert.ok(filtro.$and.some((c) => c.$expr && c.$expr.$gte && c.$expr.$gte[1] === 3), "pide stock >= 3 sobre los lotes");
   });
 });
 

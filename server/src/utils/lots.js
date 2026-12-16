@@ -41,6 +41,9 @@
 // vino) con `remaining: 1e15` dejaba un stock absurdo que después se sumaba y se mostraba tal cual.
 const MAX_BOTELLAS_POR_LOTE = 100000;
 
+/** Cuántas compras (lotes) puede acumular un vino: el mismo tope con que se sanea una restauración. */
+const MAX_LOTES = 200;
+
 const enteroPositivo = (valor) => {
   const n = Number(valor);
   if (!Number.isFinite(n) || n <= 0) return 0;
@@ -140,7 +143,7 @@ const normalizeLots = (lots, { quantity = 0, createdAt } = {}) => {
 const lotesParaRestaurar = (restauraDe, lots) => {
   if (typeof restauraDe !== "string" || !/^[0-9a-fA-F]{24}$/.test(restauraDe)) return [];
   if (!Array.isArray(lots) || lots.length === 0) return [];
-  return normalizeLots(lots.slice(0, 200));
+  return normalizeLots(lots.slice(0, MAX_LOTES));
 };
 
 /** Reposición: botellas nuevas son un lote nuevo, con su propia fecha. */
@@ -507,6 +510,23 @@ const devolverExpr = (cantidadExpr) => ({
 });
 
 /**
+ * El stock de un vino tal como lo ve un FILTRO de update: la suma de lo que QUEDA en los lotes (un `remaining`
+ * ausente vale lo que entró) y, sin lotes, el `quantity` guardado o —si el campo falta, como en un vino anterior a
+ * los lotes— el default del schema (1), que es lo que Mongoose hidrata al leerlo. Comparar contra el campo
+ * `quantity` a secas daba 409/404 falsos con esos vinos.
+ */
+const CANTIDAD_EN_BASE = {
+  $cond: [
+    { $gt: [{ $size: { $ifNull: ["$lots", []] } }, 0] },
+    { $sum: { $map: { input: "$lots", as: "l", in: { $ifNull: ["$$l.remaining", { $ifNull: ["$$l.quantity", 0] }] } } } },
+    { $ifNull: ["$quantity", 1] },
+  ],
+};
+
+/** ¿Queda lugar para otro lote? (condición de filtro para toda operación que agrega uno). */
+const HAY_LUGAR_PARA_LOTE = { $lt: [{ $size: { $ifNull: ["$lots", []] } }, MAX_LOTES] };
+
+/**
  * Lo que a UN lote le falta para volver a lo que entró (`quantity - remaining`), nunca negativo. `v` es el nombre
  * de la variable del lote (`$$v`). Una regla para todo: un `remaining` ausente vale `quantity` (como en
  * `LOTES_NORMALIZADOS`), o sea que un lote sin `remaining` no tiene hueco.
@@ -720,4 +740,7 @@ module.exports = {
   lotesParaRestaurar,
   buildStockStages,
   HUECO_DE_LOTES,
+  CANTIDAD_EN_BASE,
+  HAY_LUGAR_PARA_LOTE,
+  MAX_LOTES,
 };

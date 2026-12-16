@@ -827,3 +827,78 @@ test("6. lotesQuitados: un lote sin `remaining` cuenta como completo (misma regl
   const r = await correr(enBase, { quantity: 3 });
   assert.deepEqual(r.salida.lotes, [{ addedAt: new Date("2019-01-01").toISOString(), n: 1 }]);
 });
+
+// ─── cuarta tanda: las precondiciones de stock con un vino SIN `quantity` guardado ─
+
+/** Un vino viejo: en la base sólo hay lotes (o nada), ningún campo `quantity`. */
+const sinQuantity = (lots, extra = {}) => ({ _id: "w1", lots, tasted: false, consumptionCount: 0, ...extra });
+
+test("1. abrir una botella de un vino SIN `quantity` guardado no da un 409 falso: el stock sale de los lotes", async () => {
+  const doc = sinQuantity([{ addedAt: new Date("2019-01-01"), quantity: 4, remaining: 4 }]);
+  const r = await correr(doc, { delta: -1, markTasted: true }, { hidratado: { ...doc, quantity: 1 } });
+  assert.equal(r.error, undefined);
+  assert.equal(r.wine.quantity, 3);
+  assert.equal(r.wine.consumptionCount, 1);
+  // Y abrir MÁS de lo que hay sigue siendo conflicto (la precondición existe y compara contra los lotes).
+  const demasiadas = await correr(doc, { delta: -5, markTasted: true });
+  assert.ok(demasiadas.error && demasiadas.error.codigo === "CONFLICTO_DE_STOCK");
+});
+
+test("1. un vino viejo sin lotes ni `quantity` vale 1 botella (default del schema): abrir 1 anda, abrir 2 es conflicto", async () => {
+  const doc = sinQuantity([]);
+  const una = await correr(doc, { delta: -1, markTasted: true }, { hidratado: { ...doc, quantity: 1, lots: [] } });
+  assert.equal(una.error, undefined);
+  const dos = await correr(doc, { delta: -2, markTasted: true }, { hidratado: { ...doc, quantity: 1, lots: [] } });
+  assert.ok(dos.error && dos.error.codigo === "CONFLICTO_DE_STOCK");
+});
+
+test("1. undoRestock y undoQuit con `desdeStock` sobre un vino SIN `quantity` guardado comparan contra los lotes", async () => {
+  const repuesto = sinQuantity([
+    { addedAt: new Date("2019-01-01"), quantity: 2, remaining: 2 },
+    { addedAt: new Date("2026-12-01"), quantity: 1, remaining: 1 },
+  ]);
+  const ok = await correr(repuesto, { delta: -1, undoRestock: true, desdeStock: 3 });
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.wine.quantity, 2);
+  const otro = await correr(repuesto, { delta: -1, undoRestock: true, desdeStock: 9 });
+  assert.ok(otro.error && otro.error.codigo === "CONFLICTO_DE_STOCK");
+  // Sin desdeStock: alcanza con que haya las botellas para quitar.
+  const sin = await correr(repuesto, { delta: -1, undoRestock: true });
+  assert.equal(sin.error, undefined);
+
+  const corregido = sinQuantity([{ addedAt: new Date("2019-01-01"), quantity: 5, remaining: 1 }]);
+  const quit = await correr(corregido, { delta: 2, undoQuit: true, desdeStock: 1 });
+  assert.equal(quit.error, undefined);
+  assert.equal(quit.wine.quantity, 3);
+  const quitMal = await correr(corregido, { delta: 2, undoQuit: true, desdeStock: 4 });
+  assert.ok(quitMal.error && quitMal.error.codigo === "CONFLICTO_DE_STOCK");
+});
+
+test("1. las precondiciones de stock conviven con el CAS y distinguen 404 de 409 (hay más claves que `_id` y `userId`)", async () => {
+  const doc = sinQuantity([{ addedAt: new Date("2019-01-01"), quantity: 4, remaining: 4 }]);
+  const r = await correr(doc, { delta: -1, markTasted: true });
+  assert.ok(Object.keys(r.filtro).length > 2);
+  assert.ok(Array.isArray(r.filtro.$and) && r.filtro.$and.length >= 2, "CAS + la precondición, juntos en `$and`");
+  assert.equal(r.filtro.quantity, undefined, "no queda ninguna comparación contra el campo `quantity`");
+});
+
+// ─── 6. tope de largo de `lots` al reponer ─────────────────────────────────────
+
+test("6. reponer no deja crecer `lots` sin límite: con el tope de lotes lleno, es un conflicto y no se escribe", async () => {
+  const { MAX_LOTES } = require("../src/utils/lots");
+  assert.equal(MAX_LOTES, 200);
+  const lleno = vino(Array.from({ length: MAX_LOTES }, (_, i) => ({ addedAt: new Date(2000 + (i % 25), 0, 1 + Math.floor(i / 25)), quantity: 1, remaining: 1 })));
+  const r = await correr(lleno, { delta: 1 });
+  assert.ok(r.error && r.error.codigo === "CONFLICTO_DE_STOCK", "no se agrega el lote 201");
+  assert.equal(r.wine, undefined);
+  // «Dejar en N» hacia arriba también agrega un lote.
+  const fijar = await correr(lleno, { quantity: MAX_LOTES + 5 });
+  assert.ok(fijar.error && fijar.error.codigo === "CONFLICTO_DE_STOCK");
+  // Con un lugar libre sí anda; y consumir o deshacer con el tope lleno no se bloquea.
+  const casiLleno = vino(lleno.lots.slice(1));
+  const ok = await correr(casiLleno, { delta: 1 });
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.wine.lots.length, MAX_LOTES);
+  const consumir = await correr(lleno, { delta: -1 });
+  assert.equal(consumir.error, undefined);
+});

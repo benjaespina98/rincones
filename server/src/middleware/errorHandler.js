@@ -29,9 +29,15 @@ const errorHandler = async (err, req, res, next) => {
   }
 
   if (err.type === "entity.too.large") {
+    // Sólo las rutas que reciben fotos hablan de imágenes; el resto (stock, métricas, eventos, auth) es genérico.
+    const ruta = String(req.originalUrl || req.url || "").split("?")[0];
+    const recibeFotos =
+      /^\/api\/(wines|labels|sommelier|wishes)(\/|$)/.test(ruta) && !/\/stock\/?$/.test(ruta);
     return res.status(413).json({
       success: false,
-      message: "Las imágenes pesan demasiado. Probá con archivos más chicos.",
+      message: recibeFotos
+        ? "Las imágenes pesan demasiado. Probá con archivos más chicos."
+        : "El pedido es demasiado grande.",
     });
   }
 

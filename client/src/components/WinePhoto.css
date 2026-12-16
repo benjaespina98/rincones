@@ -64,11 +64,11 @@
      pinta tal cual y sólo se desvanecen los costados y los bordes de arriba y abajo, que es donde está el negro sobrante:
      la foto termina en el color del panel sin tocar la botella. */
   -webkit-mask-image:
-    linear-gradient(to right, transparent 0, #000 26%, #000 74%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 5%, #000 95%, transparent 100%);
+    linear-gradient(to right, transparent 0, rgb(var(--ink-rgb)) 26%, rgb(var(--ink-rgb)) 74%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, rgb(var(--ink-rgb)) 5%, rgb(var(--ink-rgb)) 95%, transparent 100%);
   mask-image:
-    linear-gradient(to right, transparent 0, #000 26%, #000 74%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 5%, #000 95%, transparent 100%);
+    linear-gradient(to right, transparent 0, rgb(var(--ink-rgb)) 26%, rgb(var(--ink-rgb)) 74%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, rgb(var(--ink-rgb)) 5%, rgb(var(--ink-rgb)) 95%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
