@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, configure } from "@testing-library/react";
+import { render, screen, waitFor, within, configure } from "@testing-library/react";
 
 configure({ asyncUtilTimeout: 4000 });
 
@@ -116,7 +116,10 @@ describe("Métricas de uso", () => {
     // El selector de período sigue ahí, y reintentar vuelve a pedir.
     expect(screen.getByRole("button", { name: "7 días" })).toBeTruthy();
     m.getAnalyticsSummary.mockResolvedValue(resumen());
-    screen.getByRole("button", { name: "Reintentar" }).click();
+    // Acotado al aviso de las métricas de uso: la sección de crecimiento (que acá devuelve null)
+    // también dibuja su propio "Reintentar", y según qué consulta resuelva primero aparece o no.
+    const aviso = screen.getByText("No se pudieron cargar las métricas.").closest('[role="alert"]');
+    within(aviso).getByRole("button", { name: "Reintentar" }).click();
     await waitFor(() => expect(document.querySelector(".an__card-n")).not.toBeNull());
   });
 
