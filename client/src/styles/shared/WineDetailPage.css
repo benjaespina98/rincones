@@ -85,7 +85,20 @@
   background-size: cover;
   filter: blur(38px) saturate(1.25) brightness(0.62);
   transform: scale(1.08);
+  /* Nace apagado y se enciende cuando llega la foto (WineDetailHero marca .is-ready): el fondo es la
+     propia foto desenfocada, y aparecer de golpe antes que ella era el salto que se veía. */
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+}
+
+.wine-detail-hero__ambient.is-ready {
   opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wine-detail-hero__ambient {
+    transition: none;
+  }
 }
 
 /* Con foto, el violeta de la base se apaga: ya no tiene que llenar nada y sólo

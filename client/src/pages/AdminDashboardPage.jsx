@@ -88,14 +88,18 @@ const AdminDashboardPage = () => {
         <div className="admin-dashboard-grid">
           <article className="admin-metric-card">
             <span>Usuarios</span>
-            <strong>{metrics.users}</strong>
-            <small>Cuentas registradas</small>
+            <strong>{metrics.accounts ? metrics.accounts.real : metrics.users}</strong>
+            <small>
+              {metrics.accounts
+                ? `Cuentas reales. En total hay ${metrics.accounts.total}, con ${metrics.accounts.excluded} de admins o de prueba`
+                : "Cuentas registradas"}
+            </small>
           </article>
 
           <article className="admin-metric-card">
             <span>Vinos</span>
             <strong>{metrics.wines}</strong>
-            <small>Cargados por los usuarios</small>
+            <small>Cargados en total, incluidas las cuentas de prueba</small>
           </article>
 
           <article className="admin-metric-card">

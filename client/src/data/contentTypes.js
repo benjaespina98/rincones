@@ -72,19 +72,19 @@ export const CONTENT_TYPES = {
   article: {
     label: "Nota",
     icon: "list",
-    accent: "#8c4a6e",
+    accent: "var(--accent)",
     cta: "Leer",
   },
   book: {
     label: "Libro",
     icon: "book",
-    accent: "#8c4a6e",
+    accent: "var(--accent)",
     cta: "Ver el libro",
   },
   course: {
     label: "Curso",
     icon: "graduation",
-    accent: "#8c4a6e",
+    accent: "var(--accent)",
     cta: "Ver el curso",
   },
   video: {
@@ -106,7 +106,7 @@ export const CONTENT_TYPES = {
     // contenido tiene que llamarse igual en los dos lados.
     label: "Concepto del día",
     icon: "graduation",
-    accent: "#dba9c2",
+    accent: "var(--accent-light)",
     cta: "Leer",
   },
 };

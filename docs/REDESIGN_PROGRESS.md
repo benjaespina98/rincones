@@ -608,3 +608,26 @@ nombre sin leer se suman en una.
   cuenta exista; Sentry sin tokens en URLs. Términos y privacidad puestos al día.
 - Momentos editables y borrables. El escaneo corta lo que no es etiqueta y los favoritos se limpian al escanear.
 - Por decidir (dueño): datos legales (razón social, domicilio, correo de contacto), plan de Gemini, aviso al compartir fotos.
+
+## Stock con Deshacer exacto, métricas admin y propuesta B2B (2026-12-15)
+
+- **Acento:** bordó `#a3213c` (reemplaza a la ciruela de la tanda del 11/12).
+- **Modelo de stock (tres intenciones):** *tomé una botella* (consumo: marca probado, suma a «Tomado N veces» y «este mes»),
+  *compré más* (lote nuevo) y *corregir el número* («Dejar en N»: ajuste de inventario, no es consumo). Cada una tiene su
+  Deshacer exacto: el servidor informa lo que movió (`stock: { antes, despues, aplicado, lotes }`) y el Deshacer devuelve
+  eso, a los lotes de los que salió, sólo si el vino sigue como lo dejó la acción (`desdeStock`, `desdeConsumos`). Un reintento
+  de red o el cambio de otro dispositivo da 409 en vez de devolver dos veces. Un segundo movimiento del mismo vino retira el aviso
+  anterior. Contrato completo en `docs/api.md`.
+- **Métricas admin:** Uso (con comparación contra el período anterior), Crecimiento y el informe de campañas con período anterior;
+  «Cuentas reales» excluye admins y cuentas de prueba. Las impresiones facturables nunca cuentan al admin, sin depender de
+  `ANALYTICS_EXCLUIR_ADMINS`.
+- **Límite conocido:** la analítica de las acciones con Deshacer se manda recién al cerrarse la ventana de 9 s. Si se cierra la
+  pestaña o el teléfono se bloquea en esos segundos, ese evento se pierde (lo contrario sería contar un toque deshecho).
+- **Propuesta B2B, por prioridad:**
+  1. Ranking de campañas (cuál rinde más: personas alcanzadas, clics y efectividad lado a lado).
+  2. Comparación en el informe del anunciante (período contra período, ya existe `previous`; falta mostrarla en el enlace público).
+  3. Costo por campaña (CPM/CPC sobre lo que se cobró, para que el anunciante vea qué paga).
+  4. Perfil público de bodega o vinoteca (página propia con sus vinos y campañas).
+  5. Reporte mensual por correo con el enlace del informe.
+  6. Segmentos (por uva, región o momento) para dirigir una campaña.
+

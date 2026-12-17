@@ -1524,21 +1524,6 @@
   inset: -6px 0;
 }
 
-.wine-row__stepper-n::after {
-  content: "";
-  position: absolute;
-  inset: -6px -6px; /* 32 + 12 = 44 en los dos ejes; se solapa con los + y - vecinos */
-}
-
-.wine-row__stepper-n:active:not(:disabled) {
-  background: rgb(var(--paper-rgb) / 0.12);
-}
-
-.wine-row__stepper-n:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 .bodega-dim__tab.is-active {
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--accent-soft);
@@ -1662,91 +1647,102 @@
   cursor: default;
 }
 
-/* ══ El stepper junto a la cantidad ═════════════════════════════════════════
-   "− ×2 +" en el lugar del "×2": sumar o abrir una botella sin desplegar la fila. Es una cápsula
-   chica y apagada (sin bordes ni relleno fuerte) para que la fila no se vea más densa. El "−" abre
-   una botella (descuenta y deja el vino como probado, con Deshacer) y no es una corrección de
-   inventario: eso se hace en la ficha. */
+/* ══ El stock de la fila: número + copa ═════════════════════════════════════
+   Dos controles de 44px, separados por 12px, cada uno con UNA intención (antes: "− 3 +" pegados en una
+   cápsula de 32px, con áreas de toque que se solapaban):
+     · el número abre la hoja donde se suma o se corrige (siempre con botón de confirmar);
+     · la copa es "Tomé una botella" (cuenta como consumo, con Deshacer).
+   Sin stock queda sólo el "+" (también de 44px) que abre la misma hoja. */
 .wine-row__head {
   position: relative;
 }
 
 .wine-row__qty.tiene-stepper {
-  /* Reserva el ancho del stepper (queda debajo, invisible) para que el nombre no lo pise. */
+  /* Reserva el ancho del stock (queda debajo, invisible) para que el nombre no lo pise: 44 + 12 + 44. */
   visibility: hidden;
-  min-width: 84px;
+  min-width: 100px;
 }
 
-/* Sin stock el stepper es sólo el "+": reserva menos. */
+/* Sin stock es sólo el "+": reserva menos. */
 .wine-row__qty.tiene-stepper.is-empty {
-  min-width: 40px;
+  min-width: 44px;
 }
 
 .wine-row__stepper {
   position: absolute;
-  top: 10px;
+  top: 6px;
   right: 12px;
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: rgb(var(--paper-rgb) / 0.1);
+  gap: 12px;
+  height: 44px;
 }
-
 
 .wines-list--archivo .wine-row__stepper {
   top: 50%;
   transform: translateY(-50%);
 }
 
-/* En el archivo el chevron de "más acciones" va en la misma línea, a la derecha: el stepper se corre a su izquierda
-   en vez de dibujarse encima (el "+" se veía como un garabato). 12 de margen + 36 del chevron + 10 de aire (para que no se pisen las áreas de toque). */
+/* En el archivo el chevron de "más acciones" va en la misma línea, a la derecha: el stock se corre a su izquierda
+   en vez de dibujarse encima. 12 de margen + 36 del chevron + 10 de aire (para que no se pisen las áreas de toque). */
 .wines-list--archivo .wine-row__head:has(.wine-row__disclosure) .wine-row__stepper {
   right: 58px;
 }
 
-/* El número es un botón: tocarlo abre la hoja para sumar varias de una (una caja, un pack). */
-/* Área de toque propia (vertical 44) y sin pisar a los vecinos: los botones de al lado ya no se estiran a lo ancho. */
+/* La fila del archivo tiene que alojar un control de 44px sin apretarlo contra el borde. */
+.wines-list--archivo .wine-row__head:has(.wine-row__stepper) {
+  min-height: 56px;
+}
+
+/* El número: un botón con borde (se ve que se toca) y 44px de alto. */
 .wine-row__stepper-n {
   position: relative;
-  min-width: 24px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-control);
+  background: rgb(var(--paper-rgb) / 0.06);
   cursor: pointer;
   text-align: center;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+
+.wine-row__stepper-n:active:not(:disabled) {
+  background: rgb(var(--paper-rgb) / 0.14);
+}
+
+.wine-row__stepper-n:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .wine-row__stepper-btn {
   position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-control);
+  background: rgb(var(--paper-rgb) / 0.06);
   color: var(--text);
   cursor: pointer;
 }
 
-/* El área de toque llega a 44 sin agrandar lo que se ve. */
-.wine-row__stepper-btn::after {
-  content: "";
-  position: absolute;
-  inset: -8px -6px;
+/* "Tomé una botella": en acento, para distinguirla del número (que sólo ajusta). */
+.wine-row__tomar {
+  color: var(--accent-soft);
 }
 
 .wine-row__stepper-btn:active:not(:disabled) {
   color: var(--text);
-  background: rgb(var(--paper-rgb) / 0.12);
+  background: rgb(var(--paper-rgb) / 0.14);
 }
 
 .wine-row__stepper-btn:disabled {
@@ -1755,8 +1751,9 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .wine-row__stepper-btn:hover:not(:disabled) {
-    color: var(--text);
+  .wine-row__stepper-btn:hover:not(:disabled),
+  .wine-row__stepper-n:hover:not(:disabled) {
+    background: rgb(var(--paper-rgb) / 0.12);
   }
 }
 

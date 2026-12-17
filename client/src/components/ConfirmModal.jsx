@@ -18,6 +18,8 @@ export default function ConfirmModal({
   onConfirm,
   onCancel,
   isDangerous = false,
+  // Foco inicial en cancelar sin pintar de peligro (acciones reversibles que igual conviene frenar).
+  cancelFirst = false,
 }) {
   const confirmRef = useRef(null);
   const cancelRef = useRef(null);
@@ -29,8 +31,8 @@ export default function ConfirmModal({
     if (!isOpen) return;
     // En acciones destructivas el foco arranca en Cancelar, para que un Enter
     // reflejo no borre nada.
-    (isDangerous ? cancelRef : confirmRef).current?.focus();
-  }, [isOpen, isDangerous]);
+    (isDangerous || cancelFirst ? cancelRef : confirmRef).current?.focus();
+  }, [isOpen, isDangerous, cancelFirst]);
 
   if (!isOpen) return null;
 

@@ -85,7 +85,9 @@ test("adjustStock filtra por el dueño en TODAS sus variantes", async () => {
     Wine.findOne = originalFindOne;
     Wine.exists = originalExists;
   }
-  assert.equal(filtros.length, variantes.length);
+  // Un descuento común que no matchea se reintenta (puede ser un ABA del filtro de estado): hay más de un filtro por
+  // variante, y TODOS llevan al dueño.
+  assert.ok(filtros.length >= variantes.length);
   for (const f of filtros) assert.equal(String(f.userId), DUENO);
 });
 

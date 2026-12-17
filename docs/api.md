@@ -60,9 +60,55 @@ también acepta `Authorization: Bearer`) salvo las marcadas como públicas. La l
 | `POST` | `/wines` | Alta |
 | `POST` | `/wines/bulk` | Acción sobre varios a la vez |
 | `PUT` | `/wines/:id` | Edición |
-| `PATCH` | `/wines/:id/stock` | Ajuste de stock |
+| `PATCH` | `/wines/:id/stock` | Ajuste de stock (ver abajo) |
 | `GET` `POST` | `/wines/:id/moments` | Momentos de degustación |
 | `DELETE` | `/wines/:id` | Baja |
+
+### `PATCH /wines/:id/stock`
+
+Un solo endpoint para todo movimiento de stock. Cada pedido es **un movimiento**: o fija un total (`quantity`) o mueve un
+`delta`. El stock sale siempre de la suma de `remaining` de los lotes. Todo se evalúa en un solo update atómico con el
+filtro del dueño (`userId`).
+
+| Campo | Qué hace |
+|---|---|
+| `quantity` | Fija el total (0 a 100.000). Sobra → consume FIFO; falta → lote nuevo. Es lo que manda «Dejar en N» |
+| `delta` | `< 0` consume FIFO; `> 0` repone (lote nuevo con fecha de hoy). Acotado a ±100.000 |
+| `markTasted: true` | Con `delta < 0`: «abrí una botella». Descuenta, marca probado, suma un consumo y la fecha. Exige tener las botellas (409 si no) |
+| `undoOpen: true` | Con `delta > 0` (o `0`): deshace una apertura. Exige un consumo previo; la botella vuelve a su lote |
+| `undoQuit: true` | Con `delta > 0`: deshace una corrección hacia abajo. Devuelve con tope (cada lote recupera como mucho lo que le falta). **Exige `desdeStock`** (400 si falta) |
+| `undoRestock: true` | Con `delta < 0`: deshace una reposición; saca del ÚLTIMO lote |
+| `desdeStock` | Entero ≥ 0: el stock que dejó la acción que se deshace. Si el vino ya no tiene ese stock → 409. Hace idempotente el reintento. Aplica a `undoQuit` (obligatorio), `undoOpen` y `undoRestock` |
+| `desdeConsumos` | Con `undoOpen`: el `consumptionCount` que dejó la apertura. Distinto → 409 |
+| `lotes` | Con `undoQuit`: `[{ addedAt, n }]`, de qué lotes salieron las botellas (viene en `stock.lotes`). Se devuelven a esos lotes, con tope. Si no sirve, se usa el tope general |
+| `wasTasted`, `consumosAntes` | Con `undoOpen`: cómo estaba el vino antes de abrir. `consumosAntes` manda; `wasTasted` desempata sin él |
+| `ultimaAntes`, `ultimaDespues` | Con `undoOpen`: la fecha de la última toma antes de abrir y la que dejó esta apertura. Se restaura `ultimaAntes` sólo si `lastConsumedAt` sigue siendo `ultimaDespues`. Aceptan ISO o ms; no futuras (> ahora + 60 s) ni anteriores a 2000: si no, se ignoran |
+| `restockedAntes`, `precioAntes` | Con `undoRestock`: la fecha de «repuesto» de antes (o `null`) y el aporte de precio de antes (`null` = retirar). `precioAntes` sólo se aplica si el pedido sacó botellas de verdad; > 0 y ≤ 100.000.000 |
+
+`markTasted` combinado con `undoOpen`, `undoQuit` o `undoRestock` es **400**.
+
+**Respuesta** `200`: `{ success, data: <vino>, stock: { antes, despues, aplicado, lotes? } }`. `stock` es lo que ESTE pedido movió
+de verdad (un descuento puede recortar; «dejar en N» contra un stock que otro dispositivo cambió mueve otra cantidad que
+la calculada en el cliente): los avisos y el «Deshacer» se arman con estos números, no con los locales. `aplicado` es con
+signo; `lotes` (sólo si `aplicado < 0`) es de qué lotes salieron. `stock` no viene si no se pudo leer el estado de antes.
+
+**Errores:** `404` el vino no es tuyo o no existe; `409` `CONFLICTO_DE_STOCK` (no hay botellas para abrir, no hay apertura o
+reposición que deshacer, el stock cambió desde `desdeStock`/`desdeConsumos`, no hay hueco para devolver); `400` parámetros
+incompatibles o `undoQuit` sin `desdeStock`.
+
+**Contadores:** el cambio de `tasted` mueve `stats.tastedWines` del perfil con un update atómico de ±1; el estado de antes se toma
+del mismo update (el filtro exige que el vino siga como se lo leyó y, si otro pedido se coló, se vuelve a leer).
+
+### `POST /wines` y `previo`
+
+Si el vino ya existe se **funde** (no se duplica): responde `200` con `merged: true` y `added` (botellas sumadas). `201` si es nuevo,
+sin la clave `previo`. En una fusión, `previo` es lo que hace falta para deshacer **sólo lo que esa alta movió**:
+
+- **«Lo tomé afuera»** (`quantity: 0`): `previo = { tasted, consumptionCount, lastConsumedAt }` de antes de contar la toma.
+- **Reposición** (`quantity > 0`): `previo = { restockedAt, precioAntes? }`. `precioAntes` sólo viene si el alta aportó un precio
+  al promedio comunitario (`null` = no había uno y el aporte se retira al deshacer).
+
+Si el vino se borró entre la búsqueda y el update, se reintenta como alta nueva una vez; si vuelve a fallar, `409`.
 
 `POST /wines/bulk` (`{ ids, action }`, `action`: `tasted`, `untasted`, `favorite`, `unfavorite`, `delete`; máx. 200 ids)
 responde `{ affected, ids, omitidos }`. Para `delete` **suma `inexistentes`**: los ids pedidos que ya no existen

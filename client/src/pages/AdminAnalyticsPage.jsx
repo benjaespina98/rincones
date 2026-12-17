@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon";
+import MetricDelta from "../components/MetricDelta";
 import { getAnalyticsSummary } from "../services/analyticsApi";
+import { diaCorto as fechaCorta, NUM } from "../utils/format";
+import { etiquetaEvento, etiquetaPantalla } from "../utils/metricLabels";
 import AdminGrowthSection from "./AdminGrowthSection";
 import "./AdminAnalyticsPage.css";
 
@@ -92,7 +95,7 @@ function Grafico({ serie, metrica }) {
         preserveAspectRatio="none"
         className="an-chart__svg"
         role="img"
-        aria-label={`Evolución de ${metrica}. Máximo del período: ${max}.`}
+        aria-label={`Evolución diaria de ${metrica === "visitors" ? "personas que entraron" : "pantallas abiertas"}. Máximo en un día: ${max}.`}
       >
         <defs>
           <linearGradient id="anFill" x1="0" y1="0" x2="0" y2="1">
@@ -164,6 +167,7 @@ export default function AdminAnalyticsPage() {
   /** Cambiar de período: el spinner se enciende acá, no en el efecto. */
   const cambiarRango = (n) => {
     setLoading(true);
+    setFailed(false);
     setDays(n);
     // Elegir un preset limpia las fechas a mano: si no, el botón se marcaría
     // como activo y los números serían de otro período.
@@ -181,7 +185,10 @@ export default function AdminAnalyticsPage() {
     const h = cual === "hasta" ? valor : hasta;
     if (cual === "desde") setDesde(valor);
     else setHasta(valor);
-    if (d && h) setLoading(true);
+    if (d && h) {
+      setLoading(true);
+      setFailed(false);
+    }
   };
 
   const aMano = Boolean(desde && hasta);
@@ -192,20 +199,16 @@ export default function AdminAnalyticsPage() {
     setReloadToken((t) => t + 1);
   };
 
-  if (loading && !data) return <p className="admin-empty-state">Cargando métricas…</p>;
-
-  if (failed) {
-    return (
-      <div className="admin-empty-state">
-        <p>No se pudieron cargar las métricas.</p>
-        <button className="button" type="button" onClick={reintentar}>Reintentar</button>
-      </div>
-    );
-  }
+  if (loading && !data && !failed) return <p className="admin-empty-state">Cargando métricas…</p>;
 
   const t = data?.totals || {};
   const serie = data?.daily || [];
   const sinDatos = (t.views || 0) === 0;
+  const rango = data?.range;
+  const prev = data?.previous;
+  // Se compara sólo si el período anterior ya se medía entero: si no, el "crecimiento" es un artefacto.
+  const comparable = Boolean(prev?.complete);
+  const empiezaDespues = data?.dataSince && rango && data.dataSince > rango.from;
 
   /**
    * La hora pico y su franja.
@@ -282,39 +285,74 @@ export default function AdminAnalyticsPage() {
         {loading && <span className="an__cargando" role="status">Actualizando…</span>}
       </div>
 
-      {sinDatos ? (
+      {/* El período que se está mirando, dicho con fechas: "30 días" no dice si
+          termina hoy ni cuándo empieza, y el día cuenta en hora de Argentina. */}
+      {rango && !failed && (
+        <p className="an__periodo">
+          Del <strong>{fechaCorta(rango.from)}</strong> al <strong>{fechaCorta(rango.to)}</strong>
+          {" "}({NUM.format(rango.days)} {rango.days === 1 ? "día" : "días"}, hora de Argentina)
+          {comparable && prev?.range && (
+            <>
+              . Se compara con el período anterior, del {fechaCorta(prev.range.from)} al{" "}
+              {fechaCorta(prev.range.to)}.
+            </>
+          )}
+        </p>
+      )}
+
+      {failed ? (
+        /* Un error NO se muestra como ceros: acá no hay ningún número, y se dice por qué. */
+        <div className="admin-empty-state" role="alert">
+          <p><strong>No se pudieron cargar las métricas.</strong></p>
+          <p>No es que no haya entrado nadie: no llegó la respuesta del servidor.</p>
+          <button className="button" type="button" onClick={reintentar}>Reintentar</button>
+        </div>
+      ) : sinDatos ? (
         /* El vacío se explica en vez de mostrar cuatro ceros: con cuatro ceros no
            se sabe si nadie entró o si la medición no está funcionando. */
         <div className="admin-empty-state">
           <p><strong>Todavía no hay visitas registradas en este período.</strong></p>
           <p>
-            La medición se activa sola cuando alguien abre la app. Si acabás de
-            desplegar, esperá un par de minutos y recargá.
+            {data?.dataSince
+              ? `La medición empezó el ${fechaCorta(data.dataSince)}${empiezaDespues ? ", después del comienzo de este período" : ""}: antes de esa fecha no hay datos, no es que no haya entrado nadie.`
+              : "Todavía no se registró ninguna visita: la medición se activa sola cuando alguien abre la app."}
           </p>
+          <p>Las visitas de administradores, cuentas de prueba y bots no se cuentan.</p>
         </div>
       ) : (
         <>
+          {empiezaDespues && (
+            <p className="an__aviso" role="note">
+              Los datos empiezan el {fechaCorta(data.dataSince)}: lo anterior de este período no se
+              medía, así que los totales son de menos días de los que dice el rango.
+            </p>
+          )}
+
           {/* Cada tarjeta aclara si cuenta PERSONAS o PANTALLAS: es la
               distinción que hace que los números signifiquen algo. */}
           <div className="an__cards">
             <article className="an__card is-primary">
-              <span className="an__card-label">Visitantes</span>
-              <strong className="an__card-n">{t.visitors ?? 0}</strong>
+              <span className="an__card-label">Personas que entraron</span>
+              <strong className="an__card-n">{NUM.format(t.visitors ?? 0)}</strong>
               <small>
                 {t.visitorsExact === false
-                  ? "Distintas. Más allá de 180 días el número queda corto"
+                  ? "Distintas. Los eventos se guardan 180 días: en este período el número queda corto"
                   : "Distintas, sin repetir entre días"}
               </small>
+              {t.visitorsExact !== false && (
+                <MetricDelta actual={t.visitors} anterior={prev?.totals?.visitors} completo={comparable} />
+              )}
             </article>
             <article className="an__card">
               <span className="an__card-label">Hoy</span>
-              <strong className="an__card-n">{t.today ?? 0}</strong>
-              <small>Personas distintas hoy</small>
+              <strong className="an__card-n">{NUM.format(t.today ?? 0)}</strong>
+              <small>Personas distintas hoy, sin importar el período elegido</small>
             </article>
             <article className="an__card">
-              <span className="an__card-label">Visitas</span>
-              <strong className="an__card-n">{t.views ?? 0}</strong>
-              <small>Pantallas abiertas, todas las veces</small>
+              <span className="an__card-label">Pantallas abiertas</span>
+              <strong className="an__card-n">{NUM.format(t.views ?? 0)}</strong>
+              <small>Todas las veces: la misma persona suma varias</small>
+              <MetricDelta actual={t.views} anterior={prev?.totals?.views} completo={comparable} />
             </article>
             {/* No es "sesiones" en el sentido de "de tal hora a tal hora": el
                 reloj se parte en bloques de media hora y se cuenta en cuántos
@@ -322,18 +360,24 @@ export default function AdminAnalyticsPage() {
                 el dato no tiene. Ver SESION_MS en analytics.service.js. */}
             <article className="an__card">
               <span className="an__card-label">Ratos de uso</span>
-              <strong className="an__card-n">{t.sessions ?? 0}</strong>
+              <strong className="an__card-n">{NUM.format(t.sessions ?? 0)}</strong>
               <small title="Bloques de media hora con actividad">Medias horas con actividad</small>
+              <MetricDelta actual={t.sessions} anterior={prev?.totals?.sessions} completo={comparable} />
             </article>
           </div>
+          {!comparable && (
+            <p className="an__none">
+              Sin comparación con el período anterior: todavía no hay datos de ese tramo completo.
+            </p>
+          )}
 
           <div className="an__block">
             <div className="an__block-head">
               <h3>Evolución</h3>
               <div className="an__toggle" role="group" aria-label="Métrica del gráfico">
                 {[
-                  { id: "visitors", label: "Visitantes" },
-                  { id: "views", label: "Visitas" },
+                  { id: "visitors", label: "Personas" },
+                  { id: "views", label: "Pantallas abiertas" },
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -401,8 +445,8 @@ export default function AdminAnalyticsPage() {
                 <ul className="an__list">
                   {data.topPaths.map((p) => (
                     <li key={p.path}>
-                      <span className="an__list-key">{p.path}</span>
-                      <span className="an__list-n">{p.views}</span>
+                      <span className="an__list-key" title={p.path}>{etiquetaPantalla(p.path)}</span>
+                      <span className="an__list-n">{NUM.format(p.views)}</span>
                     </li>
                   ))}
                 </ul>
@@ -417,8 +461,8 @@ export default function AdminAnalyticsPage() {
                 <ul className="an__list">
                   {data.byType.map((e) => (
                     <li key={e.type}>
-                      <span className="an__list-key">{e.type}</span>
-                      <span className="an__list-n">{e.count}</span>
+                      <span className="an__list-key" title={e.type}>{etiquetaEvento(e.type)}</span>
+                      <span className="an__list-n">{NUM.format(e.count)}</span>
                     </li>
                   ))}
                 </ul>
@@ -428,7 +472,7 @@ export default function AdminAnalyticsPage() {
             </div>
 
             <div className="an__block">
-              <div className="an__block-head"><h3>Dispositivos</h3></div>
+              <div className="an__block-head"><h3>Desde qué dispositivo</h3></div>
               <ul className="an__list">
                 <li>
                   <span className="an__list-key"><Icon name="bottle" size={13} /> Celular</span>
@@ -478,7 +522,7 @@ export default function AdminAnalyticsPage() {
 
         <dl className="an__metodo-lista">
           <div>
-            <dt>Visitantes</dt>
+            <dt>Personas que entraron</dt>
             <dd>
               Códigos anónimos distintos en todo el período. No es la suma de los
               días: quien entra el lunes y el martes cuenta una vez.
@@ -486,11 +530,29 @@ export default function AdminAnalyticsPage() {
           </div>
           <div>
             <dt>Hoy</dt>
-            <dd>Los mismos códigos, contados sólo dentro del día de hoy.</dd>
+            <dd>
+              Los mismos códigos, contados sólo dentro del día de hoy. No cambia con el
+              período que elijas.
+            </dd>
           </div>
           <div>
-            <dt>Visitas</dt>
+            <dt>Pantallas abiertas</dt>
             <dd>Cada vez que se abre una pantalla. La misma persona suma varias.</dd>
+          </div>
+          <div>
+            <dt>Comparación con el período anterior</dt>
+            <dd>
+              Se compara contra un período del mismo largo, justo antes. No se muestra
+              cuando ese tramo es anterior al inicio de la medición, para no inventar
+              un crecimiento.
+            </dd>
+          </div>
+          <div>
+            <dt>Qué no se cuenta</dt>
+            <dd>
+              Administradores, cuentas de prueba, bots y rastreadores, y quienes
+              activan &quot;no me rastrees&quot; en el navegador.
+            </dd>
           </div>
           <div>
             <dt>Ratos de uso</dt>

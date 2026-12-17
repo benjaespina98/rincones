@@ -49,13 +49,16 @@ const create = async (req, res) => {
     const invalido = validarVino(req.body);
     if (invalido) return res.status(400).json({ success: false, error: invalido });
 
-    const { wine, merged, added } = await winesService.createWine(req.user.id, req.body);
+    const { wine, merged, added, previo } = await winesService.createWine(req.user.id, req.body);
     // 200 y no 201 cuando fue una reposición: no se creó un recurso nuevo. El
     // cliente lo usa para decir "sumamos 1, ahora tenés 3" en vez de "agregado".
-    return res.status(merged ? 200 : 201).json({ success: true, data: wine, merged, added });
+    return res.status(merged ? 200 : 201).json({ success: true, data: wine, merged, added, ...(previo ? { previo } : {}) });
   } catch (error) {
     if (error?.codigo === "CUENTA_INEXISTENTE") {
       return res.status(401).json({ success: false, error: error.message });
+    }
+    if (error?.codigo === "CONFLICTO_DE_STOCK") {
+      return res.status(409).json({ success: false, error: error.message });
     }
     return fail(res, error, req);
   }
@@ -75,12 +78,19 @@ const update = async (req, res) => {
 
 const adjustStock = async (req, res) => {
   try {
-    const updatedWine = await winesService.adjustStock(req.user.id, req.params.id, req.body);
+    // `salida` la llena el servicio con lo que movió DE VERDAD (antes, despues, aplicado): el cliente lo usa para el
+    // aviso y para deshacer exacto, en vez de fiarse de su copia local del stock (que otro dispositivo pudo cambiar).
+    const salida = {};
+    const updatedWine = await winesService.adjustStock(req.user.id, req.params.id, req.body, salida);
     if (!updatedWine) return res.status(404).json({ success: false, error: "Vino no encontrado" });
-    return res.json({ success: true, data: updatedWine });
+    return res.json({ success: true, data: updatedWine, ...(Number.isFinite(salida.aplicado) ? { stock: salida } : {}) });
   } catch (error) {
     if (error?.codigo === "CONFLICTO_DE_STOCK") {
       return res.status(409).json({ success: false, error: error.message });
+    }
+    // Una combinación imposible (abrir y deshacer a la vez) o un «deshacer» sin decir desde qué stock.
+    if (error?.codigo === "PARAMETROS_INVALIDOS") {
+      return res.status(400).json({ success: false, error: error.message });
     }
     return fail(res, error, req);
   }

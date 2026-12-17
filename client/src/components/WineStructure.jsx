@@ -52,7 +52,7 @@ export default function WineStructure({ structure, wine }) {
                   ESTE vino adentro. Es donde de verdad se hace la pregunta:
                   nadie se pregunta qué son los taninos en abstracto, se lo
                   pregunta mirando una barra que dice 4 de 5. */}
-              <span className="wine-structure__label">
+              <span className={`wine-structure__label ${concept ? "" : "wine-structure__label--plain"}`.trim()}>
                 {concept ? (
                   <ConceptTerm id={concept} ctx={{ wine, info: { structure } }}>
                     {label}

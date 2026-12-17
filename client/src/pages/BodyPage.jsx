@@ -32,7 +32,16 @@ import { WINE_TYPE_LABELS } from "../data/wineReference";
 import { normalizarVista, pasaVista, VISTA_DESEOS, VISTA_SIN_STOCK } from "../utils/cellarViews";
 import { wineDisplayName } from "../utils/wineIdentity";
 import { payloadParaRestaurar } from "../utils/restoreWine";
-import { requiereConfirmarSacar, mensajeConfirmarSacar, mensajeSumar, mensajeAbrir, dondeQueda } from "../utils/tomados";
+import {
+  requiereConfirmarSacar,
+  mensajeConfirmarSacar,
+  mensajeSumar,
+  mensajeAbrir,
+  mensajeCorregir,
+  mensajeConfirmarUltima,
+  dondeQueda,
+} from "../utils/tomados";
+import { diferirMetrica, deltaDeCorreccion, VENTANA_DESHACER_MS } from "../utils/stockCommit";
 import { trackEvent } from "../services/analyticsApi";
 import { tapHaptic } from "../utils/haptics";
 import { conTransicion } from "../utils/viewTransition";
@@ -93,6 +102,8 @@ export default function BodyPage({ initialFilter = "instock" }) {
     openBottle,
     undoOpenBottle,
     adjustStock,
+    corregirStock,
+    deshacerCorreccion,
     bulkAction,
     recargar,
   } = useWineCollection();
@@ -784,18 +795,38 @@ export default function BodyPage({ initialFilter = "instock" }) {
   // (dos botellas abiertas con un solo gesto). Bloquea por fila: otra fila sigue andando.
   const enVueloRef = useRef(new Set());
 
+  // El aviso con «Deshacer» vigente de cada vino. Un segundo movimiento del MISMO vino retira el aviso anterior:
+  // su «Deshacer» llevaba un estado de antes (consumosAntes, fechas, stock) que ya no vale, y aplicado fuera de
+  // orden pisaba lo nuevo. Cada «Deshacer» deshace lo último que pasó con ese vino, no cualquier cosa.
+  const avisosPorVinoRef = useRef(new Map());
+  const avisoDeVino = (vinoId, ...args) => {
+    const previo = avisosPorVinoRef.current.get(vinoId);
+    if (previo) removeToast(previo);
+    const id = addToast(...args);
+    avisosPorVinoRef.current.set(vinoId, id);
+    return id;
+  };
+  const avisoCerrado = (vinoId, id) => {
+    removeToast(id);
+    if (avisosPorVinoRef.current.get(vinoId) === id) avisosPorVinoRef.current.delete(vinoId);
+  };
+
+  // Devuelve si la acción TERMINÓ bien: la hoja de stock sólo se cierra con un sí; con un no queda abierta, con el
+  // número elegido y el aviso del error, para reintentar sin volver a empezar.
   const withPendingAction = useCallback(async (id, action) => {
-    if (enVueloRef.current.has(id)) return;
+    if (enVueloRef.current.has(id)) return false;
     enVueloRef.current.add(id);
     setPendingActionId(id);
     try {
       await action();
+      return true;
     } catch (err) {
       // Un 409 dice por qué no se puede (otro dispositivo ya cambió el stock) y la fila que se ve
       // quedó vieja: se muestra el mensaje del servidor y se recarga, para que reintentar no falle igual.
       const conflicto = err?.response?.status === 409;
       showError(conflicto ? mensajeDelServidor(err, "Esto ya cambió") : "No se pudo completar la acción. Probá de nuevo.");
       if (conflicto) recargar();
+      return false;
     } finally {
       enVueloRef.current.delete(id);
       setPendingActionId((actual) => (actual === id ? null : actual));
@@ -928,23 +959,31 @@ export default function BodyPage({ initialFilter = "instock" }) {
    */
   const handleAddStock = (wine, cantidad = 1) => {
     const n = Math.max(1, Math.min(999, Number(cantidad) || 1));
-    withPendingAction(wine._id, async () => {
-      await adjustStock(wine._id, n);
-      trackEvent("stock_added", { cantidad: n, eraSinStock: Number(wine.quantity) <= 0 });
+    return withPendingAction(wine._id, async () => {
+      const actualizado = await adjustStock(wine._id, n);
+      // La analítica de uso espera a que cierre la ventana de «Deshacer»: un toque deshecho no deja rastro.
+      const cancelarMetrica = diferirMetrica(() =>
+        trackEvent("stock_added", { cantidad: n, eraSinStock: Number(wine.quantity) <= 0 })
+      );
+      // El stock que dejó esta reposición: el «Deshacer» sólo saca si sigue así (un reintento no saca dos veces).
+      const dejado = Number(actualizado?.quantity);
       // Si ya lo habías tomado, el aviso aclara que SIGUE entre los tomados: sumar
       // stock es otra cosa que tomar, y no se tocan entre sí.
-      const toastId = addToast(
+      const toastId = avisoDeVino(
+        wine._id,
         mensajeSumar(wine, n, wineDisplayName(wine)),
         "success",
-        8000,
+        VENTANA_DESHACER_MS,
         {
           label: "Deshacer",
           onClick: async () => {
-            removeToast(toastId);
+            avisoCerrado(wine._id, toastId);
+            cancelarMetrica();
             try {
               // Deshacer una reposición saca del lote que se acaba de agregar. Un «−» común es FIFO: vaciaba
               // el lote más viejo e inventaba una botella tomada.
-              await adjustStock(wine._id, -n, { undoRestock: true });
+              await adjustStock(wine._id, -n, Number.isFinite(dejado) ? { undoRestock: true, desdeStock: dejado } : { undoRestock: true });
+              showSuccess("Listo, volvió a como estaba");
             } catch (err) {
               showError(mensajeDelServidor(err, "No se pudo deshacer"));
               recargar();
@@ -955,54 +994,125 @@ export default function BodyPage({ initialFilter = "instock" }) {
     });
   };
 
-  // Para el stepper de cada fila: funciones ESTABLES (WineRow está memoizada; una función nueva en
+  /**
+   * CORREGIR el número: el inventario no coincide con lo que tenés. No cuenta como tomada (no toca «Ya tomados»,
+   * ni «Tomado N veces», ni «este mes») y no es una compra: sólo deja el stock en el número real.
+   * Con «Deshacer», que devuelve cada botella al lote del que salió (o saca la que se sumó).
+   */
+  const handleCorregir = (wine, total) => {
+    const delta = deltaDeCorreccion(wine.quantity, total);
+    if (delta === 0) return Promise.resolve(true);
+    // Se manda el TOTAL elegido, no un delta contra el stock local: con otro dispositivo de por medio el delta
+    // dejaba un número distinto. El aviso y el «Deshacer» usan lo que el servidor dice que movió.
+    const objetivo = Math.max(0, Number(wine.quantity) + delta);
+    return withPendingAction(wine._id, async () => {
+      const { stock } = await corregirStock(wine._id, objetivo);
+      // Un servidor que no informa (versión vieja): se cae a la cuenta local, como antes.
+      const aplicado = Number.isFinite(stock?.aplicado) ? stock.aplicado : delta;
+      const despues = Number.isFinite(stock?.despues) ? stock.despues : objetivo;
+      if (aplicado === 0) {
+        showSuccess(`Ya tenías ${despues === 1 ? "1 botella" : `${despues} botellas`}: no hizo falta cambiar nada`);
+        return;
+      }
+      const cancelarMetrica = diferirMetrica(() => trackEvent("stock_corrected", { delta: aplicado }));
+      const toastId = avisoDeVino(
+        wine._id,
+        mensajeCorregir({ wine, despues, nombre: wineDisplayName(wine) }),
+        "success",
+        VENTANA_DESHACER_MS,
+        {
+          label: "Deshacer",
+          onClick: async () => {
+            avisoCerrado(wine._id, toastId);
+            cancelarMetrica();
+            try {
+              // El stock que dejó la corrección y de QUÉ lotes salieron las botellas: se devuelven a esos lotes.
+              await deshacerCorreccion(wine._id, aplicado, { desdeStock: despues, lotes: stock?.lotes });
+              showSuccess("Listo, volvió a como estaba");
+            } catch (err) {
+              showError(mensajeDelServidor(err, "No se pudo deshacer"));
+              recargar();
+            }
+          },
+        }
+      );
+    });
+  };
+
+  // Para el stock de cada fila: funciones ESTABLES (WineRow está memoizada; una función nueva en
   // cada render la haría re-renderizar entera) que siempre llaman a la versión actual.
   const accionesRef = useRef({});
   useEffect(() => {
-    accionesRef.current = { sumar: (w) => handleAddStock(w, 1), abrir: (w) => handleOpenBottle(w, 1) };
+    accionesRef.current = { abrir: (w) => pedirTomarUna(w) };
   });
-  const sumarUna = useCallback((w) => accionesRef.current.sumar?.(w), []);
   const abrirUna = useCallback((w) => accionesRef.current.abrir?.(w), []);
+
+  /**
+   * «Tomé una botella» desde la fila. Con la ÚLTIMA botella se pide un toque más: el vino se va de «En stock» y
+   * es el error más caro de esta fila. Con más de una basta el toque y el «Deshacer» del aviso.
+   */
+  const [confirmarUltima, setConfirmarUltima] = useState(null);
+  const pedirTomarUna = (wine) => {
+    if (Number(wine.quantity) <= 0) return;
+    if (Number(wine.quantity) === 1) {
+      // Se guarda el vino que se mostró; al confirmar se resuelve el ACTUAL (otro dispositivo, o un Deshacer en
+      // el medio, pudo cambiarle el stock mientras el modal estaba abierto).
+      setConfirmarUltima(wine);
+      return;
+    }
+    handleOpenBottle(wine, 1);
+  };
 
   const handleOpenBottle = (wine, cantidad = 1) => {
     if (Number(wine.quantity) <= 0) return;
     const eraProbado = wine.tasted === true;
     const consumosAntes = Number(wine.consumptionCount) || 0;
+    // Qué fecha de última toma había: «Deshacer» la devuelve, y con ella lo que cuentan «este mes» y «este año».
+    const ultimaAntes = wine.lastConsumedAt ?? null;
     const n = Math.max(1, Math.min(Number(wine.quantity), cantidad));
-    const quedan = Math.max(0, Number(wine.quantity) - n);
 
-    withPendingAction(wine._id, async () => {
+    return withPendingAction(wine._id, async () => {
       const actualizado = await openBottle(wine._id, n);
       const veces = Number(actualizado?.consumptionCount) || 0;
+      // Cuántas quedan lo dice el servidor (otro dispositivo pudo cambiar el stock); la cuenta local es el respaldo.
+      const quedan = Number.isFinite(actualizado?.quantity) ? actualizado.quantity : Math.max(0, Number(wine.quantity) - n);
+      // La fecha que dejó ESTA toma: «Deshacer» no pisa la de una toma posterior.
+      const ultimaDespues = actualizado?.lastConsumedAt;
       // Abrir una botella es el uso real de la bodega: es lo que distingue una
       // colección que se vive de una lista que se cargó una vez y quedó ahí.
-      trackEvent("bottle_opened", { emptied: quedan === 0, cantidad: n });
+      const cancelarMetrica = diferirMetrica(() => trackEvent("bottle_opened", { emptied: quedan === 0, cantidad: n }));
 
       // Cada apertura suma una vez a «Tomado N veces»: el aviso lo dice para que
       // se vea que este vino cuenta como tomado de nuevo.
       const mensaje = mensajeAbrir({ cantidad: n, quedan, veces, nombre: wineDisplayName(wine) });
 
-      const toastId = addToast(mensaje, "success", 9000, {
-        label: "Contá el momento",
-        onClick: () => {
-          removeToast(toastId);
-          // A la ficha, con el formulario de momentos ya abierto: el momento
-          // pertenece al vino y ahí es donde vive su historia.
-          navigate(`/vino/${wine._id}`, { state: { abrirMomento: true, wine } });
+      // «Deshacer» es la acción principal: cuesta botellas de tu cava y entra en tus métricas, y es lo que
+      // hace falta ante un toque equivocado. Contar el momento queda debajo.
+      const toastId = avisoDeVino(wine._id, mensaje, "success", VENTANA_DESHACER_MS, {
+        label: "Deshacer",
+        onClick: async () => {
+          avisoCerrado(wine._id, toastId);
+          cancelarMetrica();
+          try {
+            await undoOpenBottle(wine._id, eraProbado, n, consumosAntes, ultimaAntes, ultimaDespues, {
+              desdeStock: Number.isFinite(actualizado?.quantity) ? actualizado.quantity : undefined,
+              desdeConsumos: Number.isFinite(actualizado?.consumptionCount) ? actualizado.consumptionCount : undefined,
+            });
+            showSuccess(n === 1 ? "Botella devuelta a tu bodega" : `${n} botellas devueltas`);
+          } catch (err) {
+            // Un 409 es «ya no se puede deshacer» (otro dispositivo cambió el stock): se dice
+            // y se recarga, para que la fila no siga mostrando lo que ya no es.
+            showError(mensajeDelServidor(err, "No se pudo deshacer"));
+            recargar();
+          }
         },
         secondary: {
-          label: "Deshacer",
-          onClick: async () => {
+          label: "Contá el momento",
+          onClick: () => {
             removeToast(toastId);
-            try {
-              await undoOpenBottle(wine._id, eraProbado, n, consumosAntes);
-              showSuccess(n === 1 ? "Botella devuelta a tu bodega" : `${n} botellas devueltas`);
-            } catch (err) {
-              // Un 409 es «ya no se puede deshacer» (otro dispositivo cambió el stock): se dice
-              // y se recarga, para que la fila no siga mostrando lo que ya no es.
-              showError(mensajeDelServidor(err, "No se pudo deshacer"));
-              recargar();
-            }
+            // A la ficha, con el formulario de momentos ya abierto: el momento
+            // pertenece al vino y ahí es donde vive su historia.
+            navigate(`/vino/${wine._id}`, { state: { abrirMomento: true, wine } });
           },
         },
       });
@@ -1388,7 +1498,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
                 onToggleFavorite={handleToggleFavorite}
                 onExpandir={setExpandedId}
                 onSumarStock={setSumando}
-                onSumarUna={sumarUna}
                 onAbrirUna={abrirUna}
                 onMantener={entrarEnSeleccion}
                 onEliminar={setShowDeleteConfirm}
@@ -1579,15 +1688,42 @@ export default function BodyPage({ initialFilter = "instock" }) {
         onCancel={() => setShowDeleteConfirm(null)}
       />
 
+      <ConfirmModal
+        isOpen={confirmarUltima !== null}
+        title="¿Tomaste la última botella?"
+        message={mensajeConfirmarUltima(confirmarUltima ? wineDisplayName(confirmarUltima) : "este vino")}
+        confirmText="Sí, la tomé"
+        cancelText="Todavía no"
+        // El foco arranca en «Todavía no»: un Enter reflejo no puede vaciar la cava. No es destructivo (tiene Deshacer), así que no usa el rojo de peligro.
+        cancelFirst
+        onConfirm={() => {
+          const mostrado = confirmarUltima;
+          setConfirmarUltima(null);
+          if (!mostrado) return;
+          const actual = wines.find((w) => w._id === mostrado._id);
+          // Ya no existe: nada que tomar. Si dejó de ser «la última» el aviso de arriba ya no es cierto: se
+          // vuelve a decidir con el stock actual (confirmar otra vez si es la última, tomar una si hay más).
+          if (!actual) return;
+          if (Number(actual.quantity) === 1) handleOpenBottle(actual, 1);
+          else pedirTomarUna(actual);
+        }}
+        onCancel={() => setConfirmarUltima(null)}
+      />
+
       {sumando && (
         <AddStockSheet
           wine={sumando}
           saving={pendingActionId === sumando._id}
           onCancel={() => setSumando(null)}
-          onConfirm={(cantidad) => {
+          // La hoja se cierra recién cuando el pedido terminó bien: si falla queda abierta, con el número
+          // elegido y el error a la vista, para reintentar sin volver a empezar.
+          onConfirm={async (cantidad) => {
             const wine = sumando;
-            setSumando(null);
-            handleAddStock(wine, cantidad);
+            if (await handleAddStock(wine, cantidad)) setSumando(null);
+          }}
+          onCorregir={async (total) => {
+            const wine = sumando;
+            if (await handleCorregir(wine, total)) setSumando(null);
           }}
         />
       )}

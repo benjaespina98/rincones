@@ -1,5 +1,5 @@
 const promotionsService = require("../services/promotions.service");
-const { identificar } = require("../services/analytics.service");
+const { identificar, esCuentaExcluida } = require("../services/analytics.service");
 const { peticionHumana } = require("../utils/trafficFilter");
 
 /**
@@ -55,7 +55,15 @@ const collect = async (req, res) => {
     // número que incluye al que factura no lo puede defender nadie, y de paso
     // esto vuelve el conteo conservador, que es como tiene que estar sesgado un
     // número que se cobra.
-    if (req.user?.role === "admin") return res.status(204).end();
+    //
+    // Misma regla que las métricas de uso (`esCuentaExcluida`): admins y cuentas de prueba
+    // (QA/E2E). Antes sólo se miraba el rol, así que una cuenta de prueba inflaba las
+    // impresiones de una campaña que el panel de uso, en cambio, ya no contaba.
+    //
+    // El rol admin se mira APARTE y sin variable de entorno: `esCuentaExcluida` respeta ANALYTICS_EXCLUIR_ADMINS
+    // (que se apaga para medirse a uno mismo en el panel de uso), y una impresión facturable no puede depender
+    // de eso.
+    if (req.user?.role === "admin" || esCuentaExcluida(req.user)) return res.status(204).end();
 
     const entries = Array.isArray(req.body?.events) ? req.body.events : [];
     const { visitorHash } = identificar(req);

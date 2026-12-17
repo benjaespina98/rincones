@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
+import MetricDelta from "./MetricDelta";
 import { getPromotionStats } from "../services/promotionsApi";
 import { NUM, cantidad, diaCorto } from "../utils/format";
 import "./PromoStats.css";
@@ -25,6 +26,8 @@ import "./PromoStats.css";
 
 export default function PromoStats({ promoId, title, onClose }) {
   const [days, setDays] = useState(30);
+  // Cambia al tocar "Reintentar" y vuelve a pedir sin tocar el período.
+  const [reintento, setReintento] = useState(0);
   /**
    * La respuesta viene con la CLAVE del pedido que la produjo (campaña + período).
    * "Está cargando" se deduce de que la clave que hay no es la que se está pidiendo,
@@ -33,7 +36,7 @@ export default function PromoStats({ promoId, title, onClose }) {
    * dato y su estado de carga se guardan por separado.
    */
   const [respuesta, setRespuesta] = useState({ key: "", data: null, failed: false });
-  const clave = `${promoId}:${days}`;
+  const clave = `${promoId}:${days}:${reintento}`;
   const loading = respuesta.key !== clave;
   const data = loading ? null : respuesta.data;
   const failed = !loading && respuesta.failed;
@@ -52,6 +55,9 @@ export default function PromoStats({ promoId, title, onClose }) {
   // divide por cero y el gráfico queda plano, que es la lectura correcta.
   const tope = Math.max(1, ...(data?.daily || []).map((d) => d.impressions));
   const conActividad = (data?.daily || []).some((d) => d.impressions || d.clicks);
+  // Contra el período anterior sólo si la campaña ya existía entonces (si no, "+400 %" es un artefacto).
+  const previo = data?.previous;
+  const comparable = Boolean(previo?.complete);
 
   return (
     <div className="pstats">
@@ -84,7 +90,15 @@ export default function PromoStats({ promoId, title, onClose }) {
       </div>
 
       {loading && <p className="pstats__msg">Cargando el informe…</p>}
-      {failed && <p className="pstats__msg">No se pudo traer el informe.</p>}
+      {/* Un error no se dibuja como ceros: no hay números, y se ofrece reintentar. */}
+      {failed && (
+        <p className="pstats__msg" role="alert">
+          No se pudo traer el informe (no es que no haya actividad).{" "}
+          <button type="button" className="pstats__retry" onClick={() => setReintento((n) => n + 1)}>
+            Reintentar
+          </button>
+        </p>
+      )}
 
       {data && !loading && (
         <>
@@ -93,11 +107,13 @@ export default function PromoStats({ promoId, title, onClose }) {
               <span>Impresiones</span>
               <strong>{NUM.format(data.period.impressions)}</strong>
               <small>Veces que se mostró</small>
+              <MetricDelta actual={data.period.impressions} anterior={previo?.impressions} completo={comparable} />
             </article>
             <article className="pstats__card">
               <span>Personas</span>
               <strong>{NUM.format(data.period.reach)}</strong>
               <small>Distintas, sin repetir por día</small>
+              <MetricDelta actual={data.period.reach} anterior={previo?.reach} completo={comparable} />
             </article>
             <article className="pstats__card">
               <span>Clics</span>
@@ -105,6 +121,7 @@ export default function PromoStats({ promoId, title, onClose }) {
               {/* Toques, no gente: la misma persona puede tocar cinco veces. Por
                   eso la efectividad de al lado no se calcula con este número. */}
               <small>Veces que la tocaron</small>
+              <MetricDelta actual={data.period.clicks} anterior={previo?.clicks} completo={comparable} />
             </article>
             {/* La efectividad son personas sobre personas: cuánta gente de la que
                 la vio la tocó. Decía "clics sobre impresiones" y llegó a mostrar

@@ -16,7 +16,7 @@ const {
   esImagenSubida,
   colorSeguro,
 } = require("../utils/promotionState");
-const { construirRango } = require("../utils/dateRange");
+const { construirRango, rangoAnterior } = require("../utils/dateRange");
 
 /**
  * El gestor de campañas del espacio destacado de Descubrí.
@@ -786,6 +786,40 @@ const remove = async (id, actor) => {
 };
 
 /**
+ * Los números del período anterior de una campaña, para comparar. Función pura.
+ *
+ * `complete` es falso si la campaña todavía no existía al empezar ese período: comparar contra
+ * un tramo en que no estaba al aire mostraría "+400%" que es sólo un artefacto del arranque.
+ */
+const armarAnterior = ({ rango, filas = [], creada = null, startsAt = null }) => {
+  const sumar = (campo) => filas.reduce((n, f) => n + (f?.[campo] || 0), 0);
+  const reach = sumar("reach");
+  const clickReach = sumar("clickReach");
+  // La campaña empieza a mostrarse el día de inicio EFECTIVO: el más tardío entre cuando se creó y su `startsAt`
+  // (una campaña creada en octubre que arranca el 20/11 no estaba al aire antes). El día es el de Argentina: una
+  // creada a las 02:30Z cuenta como el día anterior. Una fecha de creación ausente o inválida no permite afirmar
+  // que el período es comparable.
+  const valida = (f) => {
+    if (!f) return null;
+    const d = new Date(f);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+  const fechaCreada = valida(creada);
+  const fechaInicio = valida(startsAt);
+  const inicio = fechaCreada && fechaInicio && fechaInicio > fechaCreada ? fechaInicio : fechaCreada;
+  const diaInicio = inicio ? diaDe(inicio) : null;
+  return {
+    range: { from: rango.desde, to: rango.hasta },
+    complete: Boolean(diaInicio) && diaInicio <= rango.desde,
+    impressions: sumar("impressions"),
+    reach,
+    clicks: sumar("clicks"),
+    clickReach,
+    ctr: efectividad({ reach, clickReach }),
+  };
+};
+
+/**
  * El informe de una campaña: la serie por día y los totales del período.
  *
  * Es lo que se le muestra —o se le manda— a un anunciante, así que dice de qué
@@ -826,6 +860,14 @@ const stats = async (id, { days = 30, from = "", to = "" } = {}) => {
   const reach = sumar("reach");
   const clickReach = sumar("clickReach");
 
+  // El período anterior, del mismo largo y pegado: "¿mejoró o empeoró?" es la primera pregunta
+  // de quien paga, y sin esto el número suelto no dice nada.
+  const ant = rangoAnterior(desde, hasta);
+  const filasPrev = await PromotionStat.find({
+    promotion: id,
+    day: { $gte: ant.desde, $lte: ant.hasta },
+  }).lean();
+
   return {
     promotion: paraPanel(promo, new Date()),
     range: { days: rango.length, from: desde, to: hasta },
@@ -839,6 +881,7 @@ const stats = async (id, { days = 30, from = "", to = "" } = {}) => {
       // pero arriba y abajo por igual, que es lo que hace comparable la fracción.
       ctr: efectividad({ reach, clickReach }),
     },
+    previous: armarAnterior({ rango: ant, filas: filasPrev, creada: promo.createdAt, startsAt: promo.startsAt }),
     lifetime: {
       impressions: promo.impressions || 0,
       reach: promo.reach || 0,
@@ -913,6 +956,7 @@ const reportByToken = async (token, { days = 30, from = "", to = "" } = {}) => {
     },
     range: informe.range,
     period: informe.period,
+    previous: informe.previous,
     lifetime: informe.lifetime,
     daily: informe.daily,
   };
@@ -931,6 +975,8 @@ module.exports = {
   move,
   remove,
   stats,
+  armarAnterior,
+  efectividad,
   // Para los tests y para quien necesite invalidar a mano.
   invalidar,
   MAX_PUBLICAS,

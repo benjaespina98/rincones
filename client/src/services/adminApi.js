@@ -7,7 +7,9 @@ import api from "./api";
  * se plantaba en 60 y "Actividad por tipo" no decía de qué período hablaba.
  */
 export const getAdminSummary = async (hours = 24) => {
-  const { data } = await api.get("/admin/summary", { params: { hours } });
+  // growth=0: el Resumen no muestra crecimiento (eso vive en Métricas) y calcularlo costaba seis
+  // consultas pesadas en cada apertura del panel, para tirar el resultado.
+  const { data } = await api.get("/admin/summary", { params: { hours, growth: 0 } });
   return data.data;
 };
 

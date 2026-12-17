@@ -29,14 +29,23 @@
   --app-bg: linear-gradient(var(--bg), var(--bg));
 
   /* Accent Colors
-     Ciruela apagada, del lado del bordó del logo, y no el violeta saturado de antes. No es el
-     bordó puro a propósito: aclarado para texto se confunde con el rojo de peligro
-     (--danger-text), el rosa de favorito y el punto de los tintos. Blanco sobre --accent da
-     6,3:1 (test/contraste-botones). */
-  --accent: #8c4a6e;
-  --accent-light: #dba9c2;
-  --accent-strong: #6f3a57;
-  --accent-soft: #e8c6d8;
+     Bordó del logo (Logo.jsx: degradé #b4223d → #6d0f20, matiz 349°). --accent es un punto medio del
+     degradé, pero MÁS OSCURO que el violeta ciruela de antes por una razón de uso: es relleno, no
+     texto. Blanco sobre --accent da 7,4:1 (test/contraste-botones); sobre el hover, 9,2:1.
+
+     RIESGO: un bordó aclarado para leerse como texto cae en el rosa/rojo de --danger-text, de
+     --favorite y del punto de los tintos. Se separa por tres lados:
+       · luminosidad: el relleno (L 38%) es mucho más oscuro que --danger (L 61%) y --wine (L 53%), y
+         el relleno de peligro (--danger-fill, matiz 355°) es más naranja y más claro;
+       · matiz: el acento va en 345-348° (hacia el vino), el peligro en 355° (hacia el rojo) y el
+         favorito en 339° con saturación 100% (rosa chicle);
+       · rol: el acento se lee como texto con --accent-text (rosa empolvado, saturación 52%), que
+         nunca se usa para errores; los errores usan --danger-text y llevan ícono o prefijo.
+     Si algún día se confunden en una pantalla, se baja --accent-light en saturación, no se toca el relleno. */
+  --accent: #a3213c;
+  --accent-light: #e6c6ce;
+  --accent-strong: #75122a;
+  --accent-soft: #f1dce1;
   --accent-muted: rgb(var(--accent-rgb) / 0.24);
 
   /* ── EL RELLENO DE TODO LO PRIMARIO ───────────────────────────────────────
@@ -60,7 +69,7 @@
   --accent-fill: var(--accent);
   /* Hover del botón primario: MÁS OSCURO, no más claro. Con --accent-light el texto blanco no llega
      a AA; con este pasa de 7:1 (AA pide 4,5). Medido con la fórmula de luminancia de WCAG. */
-  --accent-fill-hover: #763b5c;
+  --accent-fill-hover: #8a1a32;
 
   /* ── EL ACENTO COMO TEXTO ES OTRO TONO ───────────────────────────────────
      --accent como TEXTO sobre el fondo no llega a AA (≈3:1): es para pintar. Todo lo que sea
@@ -94,9 +103,9 @@
      Con los canales sueltos la transparencia se deriva donde se usa —
      `rgb(var(--accent-rgb) / 0.18)` — y el color sigue viviendo en un solo
      lugar. Es la diferencia entre tener tokens y que los tokens manden. */
-  --accent-rgb: 140 74 110;
-  --accent-light-rgb: 219 169 194;
-  --accent-strong-rgb: 111 58 87;
+  --accent-rgb: 163 33 60;
+  --accent-light-rgb: 230 198 206;
+  --accent-strong-rgb: 117 18 42;
   /* Los dos fondos, en canales. Los usan los velos y las capas translúcidas
      que antes escribían `rgba(9, 11, 19, 0.92)` a mano — que además no era
      exactamente --bg, sino uno de los cuatro "casi negros" que convivían. */

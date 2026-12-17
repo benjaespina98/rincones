@@ -21,7 +21,7 @@ const { identityKey } = require("../data/wineIdentity");
 const TIPOS_DE_VINO = Wine.schema.path("type").enumValues;
 const tipoValido = (tipo, porDefecto = "unknown") => (TIPOS_DE_VINO.includes(tipo) ? tipo : porDefecto);
 const { canonicalVarietal, checkCoherence, identificationVerdict, esNombreProvisorio } = require("../data/wineValidation");
-const { buildStockStages, reconcileLots, availableFromLots, lotesParaRestaurar } = require("../utils/lots");
+const { buildStockStages, reconcileLots, availableFromLots, lotesParaRestaurar, HUECO_DE_LOTES, CANTIDAD_EN_BASE, HAY_LUGAR_PARA_LOTE } = require("../utils/lots");
 
 /**
  * Qué tan buena es esta identificación y qué se puede hacer con ella.
@@ -95,6 +95,64 @@ const logChange = async (actorUser, action, entityId, before, after) => {
   } catch {
     // la auditoría nunca debe romper la operación principal
   }
+};
+
+// El mismo tope de precio que el validador de vinos (`validarVino`).
+const MAX_PRECIO = 100000000;
+
+/** `[{ addedAt, n }]` del cliente → entradas saneadas para devolver a lotes exactos, o null si no sirve. */
+const lotesDeDevolucion = (lotes) => {
+  if (!Array.isArray(lotes) || lotes.length === 0 || lotes.length > 50) return null;
+  const entradas = [];
+  for (const l of lotes) {
+    const fecha = new Date(l?.addedAt);
+    const n = l?.n;
+    if (typeof l?.addedAt !== "string" && typeof l?.addedAt !== "number") return null;
+    if (Number.isNaN(fecha.getTime()) || !Number.isInteger(n) || n <= 0 || n > MAX_STOCK) return null;
+    entradas.push({ addedAt: fecha, n });
+  }
+  return entradas;
+};
+
+/**
+ * El stock de un vino tal como lo ve el filtro del update: la suma de lo que QUEDA en los lotes (un `remaining`
+ * ausente vale lo que entró) y, sin lotes, el `quantity` guardado o, si falta el campo, el default del schema (1).
+ * Mongoose, al leer un vino viejo sin `quantity`, inventa ese 1: comparar contra `$ifNull: [$quantity, 0]` nunca
+ * matcheaba y todo ajuste daba 404/409 falsos. `CANTIDAD_EN_BASE` y `cantidadDeAntes` son la MISMA regla.
+ */
+const cantidadDeAntes = (a) =>
+  Array.isArray(a?.lots) && a.lots.length > 0
+    ? a.lots.reduce((n, l) => n + (Number(l.remaining ?? l.quantity) || 0), 0)
+    : Number(a?.quantity);
+
+/** Cuánto bajó cada lote (por `addedAt`) entre dos fotos del vino: de dónde salieron las botellas. */
+const lotesQuitados = (antes, despues) => {
+  const quedan = new Map();
+  // Un `remaining` ausente vale lo que entró (la misma regla que el hueco y la normalización de lotes).
+  const restan = (l) => Number(l.remaining ?? l.quantity) || 0;
+  for (const l of despues || []) quedan.set(new Date(l.addedAt).getTime(), restan(l));
+  const salida = [];
+  for (const l of antes || []) {
+    const clave = new Date(l.addedAt).getTime();
+    const n = restan(l) - (quedan.get(clave) ?? 0);
+    if (n > 0) salida.push({ addedAt: new Date(l.addedAt).toISOString(), n });
+  }
+  return salida;
+};
+
+/**
+ * Una fecha que manda el cliente («la última toma de antes», «cuándo se repuso»): ISO o milisegundos. Es dato
+ * no confiable y se escribe en el vino, así que sólo pasa lo creíble: posterior al año 2000 y no más de un
+ * minuto en el futuro. `null` explícito se respeta (el vino no tenía fecha); todo lo demás → `undefined`
+ * (se ignora y el servidor no escribe nada).
+ */
+const fechaDelCliente = (valor) => {
+  if (valor === null) return null;
+  if (typeof valor !== "string" && typeof valor !== "number") return undefined;
+  const d = new Date(valor);
+  const t = d.getTime();
+  if (Number.isNaN(t) || t < Date.UTC(2000, 0, 1) || t > Date.now() + 60 * 1000) return undefined;
+  return d;
 };
 
 /**
@@ -297,7 +355,10 @@ async function findSameWine(userId, { name, winery, line, varietal, vintage }) {
   // `vintage: null` en Mongo matchea tanto el guardado como null como el campo
   // ausente, que son los dos estados de un vino sin cosecha.
   const candidatos = await Wine.find({ userId, vintage: year })
-    .select("name winery line varietal vintage quantity");
+    // Además de la identidad, lo que `createWine` necesita para decir cómo estaba el vino ANTES de fundir el alta
+    // (`previo`, que alimenta el «Deshacer»): sin `tasted`/`consumptionCount`/`lastConsumedAt` llegaban undefined y
+    // «lo tomé afuera» contaba un probado de más y se «deshacía» a un vino sin historial.
+    .select("name winery line varietal vintage quantity tasted consumptionCount lastConsumedAt restockedAt purchase.price");
 
   // La cosecha se vuelve a verificar acá aunque la consulta ya la filtró. Son
   // dos líneas y hacen que la función sea correcta por sí sola: si mañana la
@@ -334,7 +395,7 @@ async function reenlazarMomentos(userId, viejoId, nuevoId) {
   }
 }
 
-async function createWine(userId, payload) {
+async function createWine(userId, payload, { reintento = false } = {}) {
   const {
     name,
     winery,
@@ -388,28 +449,45 @@ async function createWine(userId, payload) {
      */
     const suman = parseQuantity(quantity, 1);
     if (suman === 0) {
-      const full = await Wine.findOneAndUpdate(
+      // El update devuelve el vino como estaba ANTES: ése es el estado que ESTE update cambió (el `yaLoTengo` de
+      // arriba pudo quedar viejo si otro pedido se coló), y de ahí salen `previo` y el delta del contador de
+      // probados. Dos «lo tomé afuera» en paralelo contaban +2 probados.
+      const ahoraMismo = new Date();
+      const previoDoc = await Wine.findOneAndUpdate(
         { _id: yaLoTengo._id, userId },
         {
-          $set: {
-            tasted: true,
-            status: toWineStatus({ tasted: true, quantity: yaLoTengo.quantity }),
-            lastConsumedAt: new Date(),
-          },
+          $set: { tasted: true, lastConsumedAt: ahoraMismo },
           $inc: { consumptionCount: 1 },
         },
-        { returnDocument: "after" }
+        { returnDocument: "before" }
       );
-      if (yaLoTengo.tasted !== true) {
+      if (!previoDoc) {
+        // El vino se borró entre que se lo buscó y se lo actualizó: se vuelve a decidir (ahora es un alta nueva).
+        if (!reintento) return createWine(userId, payload, { reintento: true });
+        throw Object.assign(new Error("El vino cambió mientras se cargaba. Probá de nuevo."), { codigo: "CONFLICTO_DE_STOCK" });
+      }
+      // `previo` es cómo estaba el vino ANTES de anotar «lo tomé afuera»: con eso el cliente puede ofrecer un
+      // «Deshacer» exacto (devuelve el contador, la fecha de la última toma y `tasted`). Sin esto, un toque de
+      // más en «lo tomé afuera» sumaba una toma a tus métricas sin salida.
+      const previo = {
+        tasted: previoDoc.tasted === true,
+        consumptionCount: Number(previoDoc.consumptionCount) || 0,
+        lastConsumedAt: previoDoc.lastConsumedAt || null,
+      };
+      const cambios = {
+        tasted: true,
+        status: toWineStatus({ tasted: true, quantity: previoDoc.quantity }),
+        lastConsumedAt: ahoraMismo,
+        consumptionCount: previo.consumptionCount + 1,
+      };
+      // Lo que quedó escrito, sin otra lectura: el update es determinista sobre el estado de antes.
+      const full = typeof previoDoc.set === "function" ? previoDoc.set(cambios) && previoDoc : { ...previoDoc, ...cambios };
+      if (previo.tasted !== true) {
         // Pasó de «sin probar» a «probado»: el contador del perfil tiene que enterarse (los otros caminos lo hacen).
-        const persona = await User.findById(userId);
-        if (persona) {
-          persona.stats.tastedWines = (persona.stats.tastedWines || 0) + 1;
-          await persona.save();
-        }
+        await ajustarStats(userId, { tastedWines: 1 });
       }
       await reenlazarMomentos(userId, payload.restauraDe, full._id);
-      return { wine: full, merged: true, added: 0 };
+      return { wine: full, merged: true, added: 0, previo };
     }
     // Las botellas que entran hoy son un LOTE nuevo, con la fecha de hoy: es la
     // diferencia entre "tengo 8 desde 2019" y "3 de 2019 y 5 de este mes", que
@@ -430,11 +508,23 @@ async function createWine(userId, payload) {
       [...buildStockStages("restock", { $literal: suman }, { lote: loteNuevo }), { $set: { restockedAt: "$$NOW" } }],
       { returnDocument: "after", updatePipeline: true }
     );
+    if (!full) {
+      // El vino se borró en el medio: se vuelve a decidir (ahora es un alta nueva) en vez de romper con un 500.
+      if (!reintento) return createWine(userId, payload, { reintento: true });
+      throw Object.assign(new Error("El vino cambió mientras se cargaba. Probá de nuevo."), { codigo: "CONFLICTO_DE_STOCK" });
+    }
     if (Number.isFinite(precioDelLote) && precioDelLote > 0) {
       await winePrices.contribute({ name, winery, varietal, price: precioDelLote, currency: currency || "ARS", userId });
     }
     await reenlazarMomentos(userId, payload.restauraDe, full._id);
-    return { wine: full, merged: true, added: suman };
+    // `previo`: lo que esta reposición movió además de las botellas, para que «Deshacer» lo devuelva. La fecha de
+    // «repuesto» y —sólo si aportó un precio al promedio comunitario— el precio que tenía el vino antes (o null:
+    // no había, y el aporte se retira). Sin precio nuevo no hay aporte que revertir y la clave no viaja.
+    const aportoPrecio = Number.isFinite(precioDelLote) && precioDelLote > 0;
+    const precioPrevio = Number(yaLoTengo.purchase?.price);
+    const previoRepo = { restockedAt: yaLoTengo.restockedAt || null };
+    if (aportoPrecio) previoRepo.precioAntes = Number.isFinite(precioPrevio) && precioPrevio > 0 ? precioPrevio : null;
+    return { wine: full, merged: true, added: suman, previo: previoRepo };
   }
 
   // Foto: si el usuario trae una, la usamos (y la aportamos al pool luego). Si
@@ -969,7 +1059,46 @@ async function updateWine(userId, id, payload) {
  * de consumos baja y `tasted` vuelve a como estaba —`wasTasted` dice a qué, para
  * no borrar un "probado" que ya era cierto antes de abrir esta botella—.
  */
-async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, undoRestock, wasTasted, consumosAntes }) {
+/** Agrega una precondición al filtro. Van en `$and` + `$expr` para poder comparar contra el stock DE LOS LOTES. */
+const exigir = (filtro, expr) => {
+  filtro.$and = [...(filtro.$and || []), { $expr: expr }];
+};
+
+async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
+  const {
+    delta,
+    quantity,
+    markTasted,
+    undoOpen,
+    undoRestock,
+    undoQuit,
+    wasTasted,
+    consumosAntes,
+    ultimaAntes,
+    ultimaDespues,
+    desdeStock,
+    desdeConsumos,
+    restockedAntes,
+    precioAntes,
+    lotes,
+  } = cuerpo || {};
+
+  const invalido = (mensaje) => Object.assign(new Error(mensaje), { codigo: "PARAMETROS_INVALIDOS" });
+  // Abrir y deshacer son movimientos opuestos: combinarlos descuenta y devuelve a la vez y deja el contador torcido.
+  if (markTasted === true && (undoOpen === true || undoQuit === true || undoRestock === true)) {
+    throw invalido("No se puede abrir una botella y deshacer en el mismo pedido.");
+  }
+  const enteroNoNegativo = (v) => {
+    const n = typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : Number.NaN;
+    return Number.isInteger(n) && n >= 0 && n <= MAX_STOCK ? n : undefined;
+  };
+  const desdeStockN = enteroNoNegativo(desdeStock);
+  const desdeConsumosN = enteroNoNegativo(desdeConsumos);
+  // Deshacer una corrección hacia abajo EXIGE decir desde qué stock: sin eso un reintento de red devuelve dos veces.
+  if (undoQuit === true && desdeStockN === undefined) {
+    throw invalido("Falta desdeStock: el stock que dejó la corrección que se quiere deshacer.");
+  }
+
   // Precondiciones de las operaciones que dependen del estado actual. Van en el FILTRO del
   // update (no en un chequeo previo) para que se evalúen atómicamente con la escritura:
   // sin ellas, "abrir" un vino sin botellas sumaba un consumo de la nada, y un "deshacer"
@@ -980,6 +1109,7 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
   // vino cargado antes de que existieran y recalcula status, que es justo lo
   // que hacía la versión anterior ante una entrada inválida.
   let stages = buildStockStages("consume", { $literal: 0 });
+  let opAplicada = null;
 
   if (quantity !== undefined) {
     // Fijar un valor exacto es idempotente: no hay problema de concurrencia.
@@ -987,7 +1117,11 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
     // un dato inválido sería vaciar la cava por un error de tipeo.
     const parsed = parseInt(quantity, 10);
     if (Number.isFinite(parsed) && parsed >= 0) {
-      stages = buildStockStages("set", { $literal: Math.min(parsed, MAX_STOCK) });
+      const objetivo = Math.min(parsed, MAX_STOCK);
+      stages = buildStockStages("set", { $literal: objetivo });
+      // Subir el total agrega un lote: sólo si queda lugar. Bajar o dejar igual no lo necesita.
+      exigir(filtro, { $or: [{ $lte: [objetivo, CANTIDAD_EN_BASE] }, HAY_LUGAR_PARA_LOTE] });
+      falla.push("Este vino ya tiene el máximo de compras registradas.");
     }
   } else {
     const movimientoBruto = Number.parseInt(delta, 10);
@@ -997,13 +1131,53 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
       // Deshacer devuelve la botella a su lote; reponer abre uno nuevo. Es la
       // diferencia entre "me equivoqué" y "compré más", y se nota en la ficha.
       // «Deshacer» de un «+» saca del ÚLTIMO lote (el recién agregado); un «−» común descuenta FIFO.
-      const op = movimiento > 0 ? (undoOpen === true ? "return" : "restock") : undoRestock === true ? "unrestock" : "consume";
-      // Deshacer una reposición sólo se puede si hay esas botellas para quitar.
+      // `undoQuit` es el «Deshacer» de CORREGIR hacia abajo («quitar sin tomarla»): la botella vuelve a su lote
+      // como `undoOpen`, pero sin tocar el contador de consumos (nunca se contó uno).
+      let entradas = movimiento > 0 && undoQuit === true ? lotesDeDevolucion(lotes) : null;
+      // `lotes` dice DE DÓNDE sale lo que se devuelve, no CUÁNTO: si la suma no es lo pedido (`delta`) el detalle no
+      // es de esta corrección y se descarta (cae al tope general). Así `lotes` nunca devuelve más que `delta`.
+      if (entradas && entradas.reduce((t, e) => t + e.n, 0) !== Math.abs(movimiento)) entradas = null;
+      const op =
+        movimiento > 0
+          ? undoQuit === true
+            ? entradas
+              ? "returnToLots"
+              : "returnCapped"
+            : undoOpen === true
+              ? "return"
+              : "restock"
+          : undoRestock === true
+            ? "unrestock"
+            : "consume";
+      opAplicada = op;
+      const n = Math.abs(movimiento);
+      // Deshacer una reposición sólo se puede si hay esas botellas para quitar; con `desdeStock` el stock tiene
+      // que ser exactamente el que dejó la reposición (un reintento ya no lo encuentra).
       if (op === "unrestock") {
-        filtro.quantity = { $gte: Math.abs(movimiento) };
-        falla.push("No hay botellas para deshacer esa reposición.");
+        exigir(filtro, desdeStockN !== undefined ? { $eq: [CANTIDAD_EN_BASE, desdeStockN] } : { $gte: [CANTIDAD_EN_BASE, n] });
+        falla.push(desdeStockN !== undefined ? "Ya no se puede deshacer: el stock cambió desde entonces." : "No hay botellas para deshacer esa reposición.");
       }
-      stages = buildStockStages(op, { $literal: Math.abs(movimiento) });
+      // Deshacer una corrección hacia abajo sólo devuelve lo que SALIÓ: los lotes tienen que tener hueco para
+      // todas las botellas (si no, se inventarían) y el stock tiene que seguir siendo el que dejó la corrección.
+      if (op === "returnCapped" || op === "returnToLots") {
+        const total = entradas ? entradas.reduce((t, e) => t + e.n, 0) : n;
+        filtro.$expr = { $gte: [HUECO_DE_LOTES, total] };
+        exigir(filtro, { $eq: [CANTIDAD_EN_BASE, desdeStockN] });
+        falla.push("Ya no se puede deshacer: el stock cambió desde entonces.");
+        stages = buildStockStages(op, { $literal: total }, { entradas });
+      } else {
+        // Deshacer una apertura con `desdeStock`: el stock sigue como lo dejó esa apertura.
+        if (op === "return" && desdeStockN !== undefined) {
+          exigir(filtro, { $eq: [CANTIDAD_EN_BASE, desdeStockN] });
+          falla.push("Ya no se puede deshacer: el stock cambió desde entonces.");
+        }
+        // Reponer agrega un lote: con el tope de compras lleno no se agrega otro (409, no se escribe).
+        if (op === "restock") {
+          exigir(filtro, HAY_LUGAR_PARA_LOTE);
+          falla.push("Este vino ya tiene el máximo de compras registradas.");
+        }
+        stages = buildStockStages(op, { $literal: n });
+      }
     }
   }
 
@@ -1011,13 +1185,20 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
   // de las etapas de stock a propósito, porque el `status` que calculan al final
   // se decide mirando `tasted`.
   const abriendo = markTasted === true;
-  const deshaciendo = undoOpen === true;
+  // `quitando` gana sobre `undoOpen`: es la misma devolución pero sin consumo que descontar.
+  const deshaciendo = undoOpen === true && undoQuit !== true;
+  // La fecha de la última toma antes de abrir o null. `undefined`: el cliente no la mandó, o no es creíble.
+  const ultimaAntesFecha = fechaDelCliente(ultimaAntes);
+  const ultimaAntesValida = ultimaAntesFecha instanceof Date ? { $literal: ultimaAntesFecha } : ultimaAntesFecha;
+  // La fecha que dejó ESA toma: si otra toma posterior ya la cambió, deshacer ésta no puede pisarla.
+  const ultimaDespuesFecha = fechaDelCliente(ultimaDespues);
 
   if (abriendo) {
     // Abrir exige tener las botellas que se abren: con el cliente desactualizado (otro
     // dispositivo ya las tomó) `consume` recortaba en silencio, el contador sumaba igual y el
     // «Deshacer» devolvía más de lo que salió.
-    filtro.quantity = { $gte: Math.max(filtro.quantity?.$gte || 0, 1, Math.min(Math.abs(Number.parseInt(delta, 10)) || 1, MAX_STOCK)) };
+    const aAbrir = Math.max(1, Math.min(Math.abs(Number.parseInt(delta, 10)) || 1, MAX_STOCK));
+    exigir(filtro, { $gte: [CANTIDAD_EN_BASE, aAbrir] });
     falla.push("No te quedan botellas para abrir.");
     stages = [
       {
@@ -1030,9 +1211,10 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
       ...stages,
     ];
   } else if (deshaciendo) {
-    // Sólo se deshace un consumo que existe.
-    filtro.consumptionCount = { $gte: 1 };
-    falla.push("No hay una apertura para deshacer.");
+    // Sólo se deshace un consumo que existe; con `desdeConsumos`, exactamente el que dejó esa apertura (un
+    // reintento de red, u otra apertura en el medio, ya no lo encuentra).
+    filtro.consumptionCount = desdeConsumosN !== undefined && desdeConsumosN >= 1 ? desdeConsumosN : { $gte: 1 };
+    falla.push(desdeConsumosN !== undefined ? "Ya no se puede deshacer: el vino cambió desde entonces." : "No hay una apertura para deshacer.");
     // El consumo nunca ocurrió: se descuenta del contador y `tasted` vuelve a
     // donde estaba. Si con esto el vino queda sin consumos, tampoco tiene una
     // "última vez que lo tomaste" que contar.
@@ -1041,22 +1223,37 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
       {
         $set: {
           consumptionCount: consumos,
-          // Si quedan otras aperturas (deshacer fuera de orden: abriste A y B y deshacés A),
-          // el vino SIGUE probado. Pero un vino destildado puede conservar consumos viejos, así
-          // que «quedan consumos» no alcanza: tienen que ser MÁS que los que había antes de abrir
-          // esta botella. Sin `consumosAntes` (cliente viejo) manda `wasTasted`, como siempre.
-          tasted:
-            wasTasted === true
-              ? true
-              : Number.isFinite(consumosAntes)
-                ? { $gt: [consumos, Math.max(0, consumosAntes)] }
-                : false,
+          // `consumosAntes` manda: un `wasTasted` que dejó de ser cierto (abriste A y B, deshiciste A y ahora B:
+          // B vio «probado» por la toma de A) no puede dejar un vino probado SIN consumos.
+          //   · ya estaba probado y tenía consumos: sigue probado mientras le quede alguno;
+          //   · ya estaba probado sin consumos (a mano): sigue probado;
+          //   · no lo estaba: sólo si quedan MÁS consumos que los de antes de abrir esta botella
+          //     (un vino destildado puede conservar consumos viejos, así que «quedan consumos» no alcanza).
+          // Sin `consumosAntes` (cliente viejo) manda `wasTasted`, como siempre.
+          tasted: Number.isFinite(consumosAntes)
+            ? wasTasted === true
+              ? consumosAntes > 0
+                ? { $gt: [consumos, 0] }
+                : true
+              : { $gt: [consumos, Math.max(0, consumosAntes)] }
+            : wasTasted === true,
         },
       },
       {
         $set: {
+          // Sin consumos no hay «última vez». Con consumos que quedan, `ultimaAntes` (la fecha que tenía el vino
+          // ANTES de abrir) la devuelve a lo que era: si no, «este mes» seguía contando un vino que ya no tomaste.
           lastConsumedAt: {
-            $cond: [{ $eq: ["$consumptionCount", 0] }, null, "$lastConsumedAt"],
+            $cond: [
+              { $eq: ["$consumptionCount", 0] },
+              null,
+              ultimaAntesValida === undefined
+                ? "$lastConsumedAt"
+                : ultimaDespuesFecha instanceof Date
+                  ? // Sólo se restaura si la última toma sigue siendo la de ESTA apertura (deshacer fuera de orden).
+                    { $cond: [{ $eq: ["$lastConsumedAt", { $literal: ultimaDespuesFecha }] }, ultimaAntesValida, "$lastConsumedAt"] }
+                  : ultimaAntesValida,
+            ],
           },
         },
       },
@@ -1064,17 +1261,52 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
     ];
   }
 
-  // Para saber si hay que mover el contador de probados del perfil hace falta el
-  // valor ANTERIOR, y el pipeline sólo devuelve el posterior.
-  const antes =
-    abriendo || deshaciendo
-      ? await Wine.findOne({ _id: id, userId }).select("tasted")
-      : null;
+  // «Deshacer» una reposición también devuelve lo que ESA alta movió además de las botellas: la fecha de
+  // «repuesto». Va en el mismo update: si el filtro no matchea, no se escribe nada.
+  const restockedAntesFecha = undoRestock === true && opAplicada === "unrestock" ? fechaDelCliente(restockedAntes) : undefined;
+  if (restockedAntesFecha !== undefined) {
+    stages = [...stages, { $set: { restockedAt: restockedAntesFecha === null ? null : { $literal: restockedAntesFecha } } }];
+  }
 
-  const updated = await Wine.findOneAndUpdate(filtro, stages, {
-    returnDocument: "after",
-    updatePipeline: true,
-  });
+  // ── El estado de ANTES, del mismo update ────────────────────────────────────
+  // Hace falta para el contador de probados del perfil y para decirle al cliente cuánto se movió de verdad, y el
+  // pipeline sólo devuelve el posterior. Leerlo aparte y usarlo después es una carrera (dos aperturas en paralelo
+  // contaban +2): se lee y el update lleva como condición que el vino siga como se lo leyó (`$expr`). Si otro
+  // pedido se coló en el medio no matchea y se vuelve a leer; así lo que se lee es EXACTAMENTE lo que este update
+  // cambió. Como último recurso (mucha contención) se aplica igual, sin informar ni tocar contadores.
+  const leerAntes = async () => {
+    try {
+      return await Wine.findOne({ _id: id, userId }).select("tasted quantity consumptionCount lots");
+    } catch {
+      return null; // informar es un extra: no puede tirar abajo el ajuste
+    }
+  };
+  const conCas = (f, a) => {
+    if (!a) return f;
+    const cond = [];
+    if (typeof a.tasted === "boolean") cond.push({ $eq: [{ $ifNull: ["$tasted", false] }, a.tasted] });
+    const cantidad = cantidadDeAntes(a);
+    if (Number.isFinite(cantidad)) cond.push({ $eq: [CANTIDAD_EN_BASE, cantidad] });
+    if (Number.isFinite(a.consumptionCount)) cond.push({ $eq: [{ $ifNull: ["$consumptionCount", 0] }, a.consumptionCount] });
+    if (cond.length === 0) return f;
+    return { ...f, $and: [{ $expr: cond.length === 1 ? cond[0] : { $and: cond } }, ...(f.$and || [])] };
+  };
+  const MAX_INTENTOS = 3;
+  let antes = null;
+  let updated = null;
+  for (let intento = 1; intento <= MAX_INTENTOS; intento += 1) {
+    antes = intento < MAX_INTENTOS ? await leerAntes() : null;
+    updated = await Wine.findOneAndUpdate(conCas(filtro, antes), stages, {
+      returnDocument: "after",
+      updatePipeline: true,
+    });
+    if (updated || !antes) break;
+    // No matcheó: o cambió el estado en el medio (CAS) o falla una precondición. No se intenta adivinar cuál: se
+    // reintenta, y el último intento va SIN la condición de estado, así que si todavía no matchea es una
+    // precondición de verdad (se informa abajo con 409). Un vino que desapareció es un 404.
+    const ahora = await leerAntes();
+    if (!ahora) break;
+  }
 
   // Sin resultado hay dos causas: el vino no es tuyo/no existe (404, devuelve null) o existe pero
   // la precondición no se cumple (409). Se distinguen con una lectura barata.
@@ -1085,12 +1317,36 @@ async function adjustStock(userId, id, { delta, quantity, markTasted, undoOpen, 
     }
   }
 
-  if (updated && antes && antes.tasted !== updated.tasted) {
-    const user = await User.findById(userId);
-    if (user) {
-      const n = user.stats.tastedWines || 0;
-      user.stats.tastedWines = updated.tasted ? n + 1 : Math.max(0, n - 1);
-      await user.save();
+  if (updated && antes && Number.isFinite(cantidadDeAntes(antes)) && Number.isFinite(updated.quantity)) {
+    salida.antes = cantidadDeAntes(antes);
+    salida.despues = updated.quantity;
+    salida.aplicado = updated.quantity - salida.antes;
+    // De qué lotes salieron las botellas: «Deshacer» las devuelve a ESOS lotes, no a los más nuevos.
+    if (salida.aplicado < 0) {
+      const detalle = lotesQuitados(antes.lots, updated.lots);
+      if (detalle.length > 0) salida.lotes = detalle;
+    }
+  }
+
+  // Atómico y con el cambio real (+1/−1): el estado de antes es el de ESTE update.
+  const cambiaProbado = abriendo || deshaciendo;
+  if (updated && cambiaProbado && antes && typeof antes.tasted === "boolean" && antes.tasted !== updated.tasted) {
+    await ajustarStats(userId, { tastedWines: updated.tasted ? 1 : -1 });
+  }
+
+  // Deshacer una reposición con precio: la muestra del perfil vuelve a lo que era (o se retira si no había). Sólo
+  // si ESTE pedido sacó botellas de verdad (si el filtro no matcheó no hay `updated`, y un reintento no saca nada).
+  if (
+    updated &&
+    opAplicada === "unrestock" &&
+    salida.aplicado < 0 &&
+    precioAntes !== undefined &&
+    !esNombreProvisorio(updated)
+  ) {
+    const ref = { name: updated.name, winery: updated.winery, varietal: updated.varietal, userId };
+    if (precioAntes === null) await winePrices.retract(ref);
+    else if (typeof precioAntes === "number" && Number.isFinite(precioAntes) && precioAntes > 0 && precioAntes <= MAX_PRECIO) {
+      await winePrices.contribute({ ...ref, price: precioAntes, currency: updated.purchase?.currency || "ARS" });
     }
   }
 
