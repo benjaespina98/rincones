@@ -50,6 +50,7 @@ const vino = (extra = {}) => {
   const w = { _id: "w1", tasted: true, consumptionCount: 1, lastConsumedAt: NOCHE, ...extra };
   w.guardado = 0;
   w.save = async () => { w.guardado += 1; };
+  w.unmarkModified = () => {};
   return w;
 };
 
@@ -175,6 +176,8 @@ test("el momento nuevo guarda qué le puso al vino", async () => {
   const originalFindById = User.findById;
   const creados = [];
   WineMoment.create = async (d) => { creados.push(d); return d; };
+  const originalUpdateOne = Wine.updateOne;
+  Wine.updateOne = async () => ({ modifiedCount: 0 });
   User.findById = async () => ({ stats: {}, save: async () => {} });
   try {
     await conStub({ wine: vino({ tasted: false, consumptionCount: 0, lastConsumedAt: null }) }, async () => {
@@ -186,6 +189,7 @@ test("el momento nuevo guarda qué le puso al vino", async () => {
   } finally {
     WineMoment.create = originalCreate;
     User.findById = originalFindById;
+    Wine.updateOne = originalUpdateOne;
   }
   assert.deepEqual(creados.map((c) => [c.sumoToma, c.marcoProbado]), [[true, true], [false, false]]);
 });

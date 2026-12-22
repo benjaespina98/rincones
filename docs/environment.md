@@ -39,7 +39,7 @@ Dos cosas a tener presentes:
 | `CLOUDINARY_URL` | No | Almacenamiento de imágenes |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `EMAIL_FROM` | No | Envío de mails |
 | `GOOGLE_CLIENT_ID` | No | "Continuar con Google" (mismo valor que `VITE_GOOGLE_CLIENT_ID`) |
-| `ANALYTICS_SALT` | No | Sal del hash de visitantes |
+| `ANALYTICS_SALT` | No | Sal del hash de visitantes. Sin definir se usa `JWT_SECRET` (ver abajo) |
 | `ANALYTICS_EXCLUIR_ADMINS` | No | Por defecto las cuentas admin no cuentan en las métricas; `0` o `false` las vuelve a medir |
 | `ANALYTICS_EXCLUIR_DOMINIOS` | No | Dominios de email de cuentas de prueba que no cuentan (por defecto `example.test`) |
 | `ANALYTICS_MAX_VISITANTES_DIA` / `ANALYTICS_MAX_SESIONES_DIA` | No | Tope de visitantes (5000) y sesiones (20000) nuevos por día: pasado el tope no se suman más |
@@ -52,6 +52,14 @@ Dos cosas a tener presentes:
 
 Las variables opcionales degradan sin romper la app (ver
 [architecture.md](architecture.md)).
+
+### `ANALYTICS_SALT` en Vercel
+
+Conviene una sal propia para no atar las métricas al secreto de sesión (rotar `JWT_SECRET` cambiaría los hashes).
+En el proyecto del backend: **Settings → Environment Variables → Add**, nombre `ANALYTICS_SALT`, un valor aleatorio
+largo (por ejemplo, el resultado de `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`),
+entorno **Production**, y volver a desplegar. Definirla o cambiarla modifica el hash de todos los visitantes: desde
+ese día, quien ya había entrado cuenta como nuevo en los rangos que cruzan el cambio. Elegila una vez y no la toques.
 
 ## Frontend (`client/.env`)
 

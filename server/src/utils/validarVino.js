@@ -8,7 +8,7 @@
  * Es validación de forma y rango, no de contenido: el texto raro (comillas, "<script>") no se
  * rechaza porque la UI siempre escapa; sólo se acota el largo.
  */
-const MAX = { name: 120, line: 120, winery: 120, region: 120, varietal: 80, notes: 4000, text: 120 };
+const MAX = { name: 120, line: 120, winery: 120, region: 120, varietal: 80, notes: 4000, currency: 10, text: 120 };
 
 const vacio = (v) => v === undefined || v === null || v === "";
 
@@ -40,6 +40,8 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
     ["notes", "Las notas", "largas"],
     ["cellarLocation", "La ubicación", "larga"],
     ["store", "El lugar de compra", "largo"],
+    ["cellarShelf", "La posición", "larga"],
+    ["currency", "La moneda", "larga"],
   ]) {
     const limite = MAX[campo] || MAX.text;
     if (typeof b[campo] === "string" && b[campo].length > limite) {
@@ -65,6 +67,23 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
   if (!vacio(b.quantity)) {
     const n = Number(b.quantity);
     if (!Number.isFinite(n) || n < 0 || n > 100000) return "La cantidad tiene que estar entre 0 y 100.000";
+  }
+
+  if (!vacio(b.consumptionCount)) {
+    const n = Number(b.consumptionCount);
+    if (!entero(b.consumptionCount) || n < 0 || n > 100000) return "Las veces que lo tomaste tienen que estar entre 0 y 100.000";
+  }
+
+  for (const [campo, etiqueta] of [["lastConsumedAt", "de la última toma"], ["purchasedAt", "de compra"]]) {
+    const v = b[campo];
+    if (vacio(v)) continue;
+    const d = typeof v === "string" || typeof v === "number" ? new Date(v) : null;
+    // `NaN` no cumple ninguna comparación: una fecha ilegible cae acá también.
+    if (!d || !(d.getUTCFullYear() >= 1900 && d.getUTCFullYear() <= anioMax)) return `La fecha ${etiqueta} no es válida`;
+  }
+
+  if (!vacio(b.status) && !["stock", "tasted", "archived"].includes(String(b.status).trim())) {
+    return "El estado del vino no es válido";
   }
 
   const desde = vacio(b.drinkFrom) ? null : Number(b.drinkFrom);
