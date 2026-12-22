@@ -8,13 +8,14 @@ const {
   esDelDominio,
   usaTuBodega,
   esPreguntaDeInventario,
+  esPreguntaDeUltimoTomado,
   filtroDeInventario,
   normalizarPregunta,
 } = require("../data/sommelierDomain");
 const { fold } = require("../data/argentineWines");
 const { limpiarDato } = require("../utils/promptSeguro");
 const { validarImagen } = require("../utils/imagenCabecera");
-const { respuestaDeRespaldo, fueraDeTemaPara } = require("../services/sommelierRespaldo");
+const { respuestaDeRespaldo, respuestaDeUltimoTomado, fueraDeTemaPara } = require("../services/sommelierRespaldo");
 const { captureException } = require("../config/sentry");
 const { recordError } = require("../services/errorLog.service");
 
@@ -210,15 +211,47 @@ const recipeWineDe = (recipeFor, wines, wishes) => {
  * infinitamente mejor que un error. Sin `personal` no se piden la bodega ni los
  * guardados (ver MEDIDA 3 en `ask`); el gusto declarado va siempre, es una línea.
  */
+const CAMPOS_DE_CONTEXTO = "name winery varietal vintage region type image quantity rating tasted lastConsumedAt consumptionCount";
+/** Cuántos tomados se piden aparte (el contexto usa 10: ver TOMADOS_DE_CONTEXTO en sommelier.service). */
+const TOMADOS_A_CARGAR = 15;
+
 const cargarContexto = async ({ userId, personal }) => {
-  const [wines, wishes, user] = await Promise.all([
+  // Si una consulta de vinos falla se sigue sin ella, pero NO se puede afirmar después que "no hay
+  // tomados": `historialCompleto` queda en false y el controlador manda `bodegaCargada: false`.
+  let historialCompleto = true;
+  const fallaDeVinos = () => {
+    historialCompleto = false;
+    return [];
+  };
+  const [stock, tomados, mejores, wishes, user] = await Promise.all([
     personal
       ? Wine.find({ userId })
-          .select("name winery varietal vintage region type image quantity rating tasted")
+          .select(CAMPOS_DE_CONTEXTO)
           .sort({ quantity: -1, updatedAt: -1 })
           .limit(60)
           .lean()
-          .catch(() => [])
+          .catch(fallaDeVinos)
+      : Promise.resolve([]),
+    // Los tomados van en su PROPIA consulta, por última toma. Con una sola ordenada por stock, los
+    // que ya no tienen botellas (los de "Ya tomados") quedaban fuera apenas la bodega pasaba de 60
+    // vinos, y "¿cuál fue el último que tomé?" contestaba "no tengo anotado" (bug reportado).
+    personal
+      ? Wine.find({ userId, tasted: true })
+          .select(CAMPOS_DE_CONTEXTO)
+          .sort({ lastConsumedAt: -1 })
+          .limit(TOMADOS_A_CARGAR)
+          .lean()
+          .catch(fallaDeVinos)
+      : Promise.resolve([]),
+    // Los tres mejor puntuados, aunque sean viejos: "¿cuál fue el mejor que tomé?" no puede salir sólo
+    // de los más recientes.
+    personal
+      ? Wine.find({ userId, tasted: true, rating: { $gt: 0 } })
+          .select(CAMPOS_DE_CONTEXTO)
+          .sort({ rating: -1, lastConsumedAt: -1 })
+          .limit(3)
+          .lean()
+          .catch(fallaDeVinos)
       : Promise.resolve([]),
     personal
       ? WineWish.find({ userId })
@@ -230,7 +263,21 @@ const cargarContexto = async ({ userId, personal }) => {
       : Promise.resolve([]),
     User.findById(userId).select("preferences").lean().catch(() => null),
   ]);
-  return { wines, wishes, user };
+  // Sin duplicar: un tomado con stock está en las dos consultas.
+  const vistos = new Set(stock.map((w) => String(w._id)));
+  const wines = [...stock];
+  for (const w of [...tomados, ...mejores]) {
+    if (vistos.has(String(w._id))) continue;
+    vistos.add(String(w._id));
+    wines.push(w);
+  }
+  return { wines, wishes, user, historialCompleto };
+};
+
+/** "¿Cuál fue el último que tomé?" contestado con el historial, en la forma de respuesta del Sommelier. */
+const armarUltimoTomado = (wines, question, hoy = new Date()) => {
+  const { answer, vinos, followups } = respuestaDeUltimoTomado(wines, question, hoy);
+  return { answer, wines: vinos.map(mapWineCard), followups, offTopic: false };
 };
 
 /**
@@ -415,7 +462,9 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
      * verdad se usan, y si alguna falla se sigue sin ella: una respuesta menos
      * personal es infinitamente mejor que un error.
      */
-    const { wines, wishes, user } = await cargarContexto({ userId: req.user.id, personal });
+    const { wines, wishes, user, historialCompleto } = await cargarContexto({ userId: req.user.id, personal });
+    // Sólo se afirma algo sobre el historial (incluido "no tenés tomados") si se cargó completo.
+    const bodegaCargada = personal && historialCompleto;
 
     /**
      * MEDIDA 3.5 — el inventario ni pasa por el modelo.
@@ -425,7 +474,7 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
      * en `armarInventario`. `personal` de guarda extra — si la pregunta no
      * pidió su bodega, `wines` viene vacío y no hay nada que listar.
      */
-    if (personal && esPreguntaDeInventario(question)) {
+    if (bodegaCargada && esPreguntaDeInventario(question)) {
       const inventario = armarInventario(wines, question);
       // También va al historial: "¿qué Malbec tengo?" es una consulta como
       // cualquier otra, y que la haya contestado la base en vez del modelo no
@@ -445,6 +494,30 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
       });
     }
 
+    /**
+     * MEDIDA 3.6 — "el último que tomé" tampoco pasa por el modelo: es el primer elemento del
+     * historial ordenado por `lastConsumedAt`. Si Gemini lo redacta, puede esquivarlo ("contame qué
+     * uva te gusta") aunque tenga el dato. Las demás preguntas de historial sí van al modelo, con el
+     * contexto fechado (ver `resumirBodega`). "Otra opción" sobre esta pregunta devuelve lo mismo: no hay
+     * "otro último vino", y presentar otro como el último sería mentir.
+     */
+    if (bodegaCargada && esPreguntaDeUltimoTomado(question)) {
+      const ultimo = armarUltimoTomado(wines, question);
+      const detUltimo = await historial.guardarTurnoDetallado({
+        userId: req.user?.id,
+        conversationId: req.body.conversationId,
+        question,
+        data: ultimo,
+        reemplazaMensajeId,
+      });
+      return enviar(200, {
+        data: ultimo,
+        cached: false,
+        conversationId: detUltimo?.id ?? null,
+        mensajeId: detUltimo?.mensajeId ?? null,
+      });
+    }
+
     let resultado;
     try {
       resultado = await llamarModelo({
@@ -456,6 +529,8 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
         // preguntó primero (se filtraba en primera persona: «como tomás Malbec…»).
         preferences: cacheable ? {} : user?.preferences || {},
         evitar,
+        // Para que el prompt distinga "no te pasé su historial" de "no tiene tomados".
+        bodegaCargada,
       });
     } catch (error) {
       // Gemini sin cuota, caído o lento. Se dice lo que pasó y qué hacer, en
@@ -491,7 +566,7 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
       return enviar(200, {
         ...(await armarRespuesta({
           req,
-          resultado: respuestaDeRespaldo({ question, wines, contexto: sommelier.vinosDeLaCharla(history) }),
+          resultado: respuestaDeRespaldo({ question, wines, contexto: sommelier.vinosDeLaCharla(history), bodegaCargada }),
           wines,
           wishes,
           question,
@@ -666,7 +741,7 @@ const askPhoto = async (req, res, next) => {
     }
 
     // La bodega va siempre: con una carta o un plato, "qué abro" se contesta mirándola.
-    const { wines, wishes, user } = await cargarContexto({ userId: req.user.id, personal: true });
+    const { wines, wishes, user, historialCompleto } = await cargarContexto({ userId: req.user.id, personal: true });
 
     let resultado;
     try {
@@ -677,6 +752,7 @@ const askPhoto = async (req, res, next) => {
         wines,
         wishes,
         preferences: user?.preferences || {},
+        bodegaCargada: historialCompleto,
       });
     } catch (error) {
       console.error("[sommelier:foto]", error?.message || error);
@@ -715,6 +791,8 @@ module.exports = {
   encontrarVino,
   recipeWineDe,
   armarInventario,
+  armarUltimoTomado,
+  cargarContexto,
   esImagenReal,
   FUERA_DE_TEMA,
 };

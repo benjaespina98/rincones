@@ -222,6 +222,18 @@ test("la bodega siempre viaja con la foto: con una carta, 'qué abro' se contest
   await askPhoto(pedido(), res(), () => {});
   restaurarFind();
   restaurar();
-  assert.equal(pedidoDeVinos, 1);
+  // Tres consultas: la bodega por stock, los tomados por última toma (ver `cargarContexto`): stock, tomados y mejor puntuados.
+  assert.equal(pedidoDeVinos, 3);
   assert.equal(entorno.llamadaAlModelo.wines.length, 1);
+  // El prompt de la foto lleva la bodega y las reglas de historial.
+  assert.equal(entorno.llamadaAlModelo.bodegaCargada, true);
+});
+
+test("la foto no afirma que la bodega está cargada si falló una consulta de vinos", async () => {
+  const restaurar = entorno({ resultado: RESULTADO });
+  const restaurarFind = parchar(Wine, "find", () => ({ select: () => ({ sort: () => ({ limit: () => ({ lean: () => ({ catch: (f) => Promise.resolve(f()) }) }) }) }) }));
+  await askPhoto(pedido(), res(), () => {});
+  restaurarFind();
+  restaurar();
+  assert.equal(entorno.llamadaAlModelo.bodegaCargada, false);
 });

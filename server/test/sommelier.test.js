@@ -346,8 +346,9 @@ test("lo que ya tomaste va aparte, sin varietal pero con puntaje si lo tiene", (
   assert.match(resumen, /YA TOMÓ EN ALGÚN MOMENTO/);
   assert.ok(resumen.includes("Ya tomado sin puntaje"));
   assert.ok(resumen.includes("Ya tomado con puntaje (5/5)"));
-  assert.ok(!resumen.includes("Bonarda"));
-  assert.ok(!resumen.includes("Syrah"));
+  // La uva ahora viaja: "¿qué Syrah tomé?" necesita poder contestarse (ver sommelierHistorial.test.js).
+  assert.ok(resumen.includes("Ya tomado sin puntaje · Bonarda"));
+  assert.ok(resumen.includes("Ya tomado con puntaje (5/5) · Syrah"));
 });
 
 /**

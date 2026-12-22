@@ -8,6 +8,8 @@
  * También sirve para "fuera de tema": una frase amable y distinta cada vez, en vez de la misma de siempre.
  */
 
+const { esPreguntaDeUltimoTomado, pideVariosUltimos } = require("../data/sommelierDomain");
+
 /** Un número estable a partir de un texto, para elegir una variante sin azar (misma pregunta, misma respuesta). */
 const hashDe = (texto) => {
   let h = 17;
@@ -98,14 +100,100 @@ const respuestaDeServicio = (question, contexto) => {
   };
 };
 
+const ZONA = "America/Argentina/Buenos_Aires";
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** Año, mes y día de una fecha en hora argentina (la de quien toma, no la del server). */
+const partesDeFecha = (fecha) => {
+  const [anio, mes, dia] = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(fecha)
+    .split("-")
+    .map(Number);
+  return { anio, mes, dia };
+};
+
+/** "10 de diciembre" (con el año si no es el actual). */
+const fechaLegible = (fecha, hoy = new Date()) => {
+  const f = partesDeFecha(fecha);
+  const base = `${f.dia} de ${MESES[f.mes - 1]}`;
+  return f.anio === partesDeFecha(hoy).anio ? base : `${base} de ${f.anio}`;
+};
+
+const tiempoDe = (w) => {
+  const t = w?.lastConsumedAt ? new Date(w.lastConsumedAt).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
+};
+
+/** Los vinos tomados, del más reciente al más viejo; los que no tienen fecha, al final. */
+const ordenarTomados = (wines = []) =>
+  wines
+    .filter((w) => w?.name && w.tasted)
+    .map((w, i) => ({ w, i, t: tiempoDe(w) }))
+    .sort((a, b) => (b.t ?? -Infinity) - (a.t ?? -Infinity) || a.i - b.i)
+    .map(({ w }) => w);
+
+const detalleDeToma = (w, hoy) => {
+  const bodega = w.winery ? ` de ${w.winery}` : "";
+  const fecha = tiempoDe(w) ? `, el ${fechaLegible(new Date(w.lastConsumedAt), hoy)}` : "";
+  const puntaje = w.rating > 0 ? ` (lo puntuaste ${w.rating}/5)` : "";
+  return `${w.name}${bodega}${fecha}${puntaje}`;
+};
+
+const REPREGUNTAS_HISTORIAL = ["¿Cuál fue el mejor puntuado?", "¿Qué tomé este mes?", "¿Cuál abro hoy?"];
+
+/**
+ * "¿Cuál fue el último vino que tomé?" contestado con la bodega, sin modelo.
+ * Devuelve también `vinos` (los documentos citados) para que el controlador dibuje las tarjetas.
+ */
+const respuestaDeUltimoTomado = (wines = [], question = "", hoy = new Date(), varios = pideVariosUltimos(question)) => {
+  const tomados = ordenarTomados(wines);
+  if (!tomados.length) {
+    return { answer: "Todavía no tenés ningún vino marcado como tomado. Cuando abras uno, queda anotado acá.", vinos: [], followups: ["¿Qué abro hoy?", "¿Qué tengo?"] };
+  }
+  const conFecha = tomados.filter((w) => tiempoDe(w));
+  if (!conFecha.length) {
+    const nombres = tomados.slice(0, 3).map((w) => w.name).join(", ");
+    return {
+      answer: `Tenés vinos tomados, pero ninguno con fecha anotada, así que no puedo decirte cuál fue el último. Entre los que ya probaste están ${nombres}.`,
+      vinos: tomados.slice(0, 3),
+      followups: REPREGUNTAS_HISTORIAL,
+    };
+  }
+  if (varios && conFecha.length > 1) {
+    const ultimos = conFecha.slice(0, 3);
+    return {
+      answer: `${tomados.length > conFecha.length ? "Los últimos con fecha anotada" : "Lo último que tomaste"}, del más reciente al más viejo: ${ultimos.map((w) => detalleDeToma(w, hoy)).join("; ")}.${tomados.length > conFecha.length ? " Hay otros tomados sin fecha." : ""}`,
+      vinos: ultimos,
+      followups: REPREGUNTAS_HISTORIAL,
+    };
+  }
+  // Hay tomados sin fecha: pueden ser más recientes que el último CON fecha, así que no se afirma "el último" a secas.
+  const sinFecha = tomados.length > conFecha.length;
+  const ultimo = conFecha[0];
+  return {
+    answer: sinFecha
+      ? `El último con fecha anotada es ${detalleDeToma(ultimo, hoy)}. Tenés otros tomados sin fecha, así que no puedo asegurar que sea el más reciente.`
+      : `Lo último que tomaste fue ${detalleDeToma(ultimo, hoy)}.`,
+    vinos: [ultimo],
+    followups: REPREGUNTAS_HISTORIAL,
+  };
+};
+
 /**
  * @param {{question?: string, wines?: Array<{name?: string, quantity?: number, rating?: number}>}} entrada
  * @returns {{answer: string, picks: string[], followups: string[]}} la misma forma que devuelve el modelo.
  */
-const respuestaDeRespaldo = ({ question = "", wines = [], contexto = [] } = {}) => {
+const respuestaDeRespaldo = ({ question = "", wines = [], contexto = [], bodegaCargada = false } = {}) => {
   // Primero lo que venían hablando: a «¿a qué temperatura lo tomo?» no se le contesta con otra botella.
   const deServicio = respuestaDeServicio(question, contexto);
   if (deServicio) return deServicio;
+
+  // «¿Cuál fue el último que tomé?» se contesta con el historial, no con una botella al azar.
+  // Sólo si la bodega se cargó: sin ella no se puede afirmar que no hay tomados.
+  if (bodegaCargada && esPreguntaDeUltimoTomado(question)) {
+    const { answer, followups } = respuestaDeUltimoTomado(wines, question);
+    return { answer, picks: [], followups };
+  }
 
   // Lo mejor de lo que tiene en casa: con stock, y lo mejor puntuado primero.
   const enCasa = [...wines]
@@ -154,4 +242,4 @@ const fueraDeTemaPara = (question = "") => ({
   offTopic: true,
 });
 
-module.exports = { respuestaDeRespaldo, fueraDeTemaPara, FUERA_DE_TEMA_FRASES };
+module.exports = { respuestaDeRespaldo, respuestaDeUltimoTomado, REPREGUNTAS_HISTORIAL, fueraDeTemaPara, FUERA_DE_TEMA_FRASES };
