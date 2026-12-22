@@ -58,11 +58,12 @@ const CACHE_DOC = `rincones-doc-${VERSION}`;
  * Cada deploy cambia los hashes, y las versiones viejas nunca se pedían de nuevo
  * pero tampoco se borraban: el caché crecía sin límite en el teléfono. `cache.keys()`
  * devuelve en orden de inserción, así que recortar desde el principio saca lo más
- * viejo. 80 alcanza de sobra para dos builds completos (un build son ~25-30 archivos
- * entre chunks, CSS, fuentes y fotos) y la estrategia no cambia: si algo recortado se
+ * viejo. Un build pasa hoy de 80 archivos entre chunks, CSS, fuentes y fotos, y con
+ * el adelanto de pantallas se bajan más: con 160 entra el build actual y queda
+ * margen para el anterior, y la estrategia no cambia: si algo recortado se
  * vuelve a pedir, cache-first lo trae de la red y lo guarda otra vez.
  */
-const MAX_ASSETS = 80;
+const MAX_ASSETS = 160;
 
 const recortarAssets = (cache) =>
   cache.keys().then((claves) => Promise.all(claves.slice(0, Math.max(0, claves.length - MAX_ASSETS)).map((k) => cache.delete(k))));

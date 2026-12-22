@@ -84,10 +84,10 @@ const RouteFallback = () => <SplashScreen label="Un momento" />;
  * chunk—. Así que ese tiempo muerto del paso 2 se usa para ir bajando lo que se
  * va a necesitar sí o sí.
  *
- * Se piden las tres puertas de entrada reales y nada más: Descubrí (la home),
- * Mi Bodega (la que más se usa) y el login (adonde va quien no tenga sesión).
- * Bajar las trece pantallas sería pelearle ancho de banda a la que hace falta
- * ahora, que es justo lo contrario de lo que se busca.
+ * Primero las tres puertas de entrada: Descubrí (la home), Mi Bodega (la que más
+ * se usa) y el login (adonde va quien no tenga sesión). Después, las tres que se
+ * tocan enseguida (Sommelier, Cuenta y la ficha), salvo que el navegador pida
+ * ahorrar datos. El resto no: sería pelearle ancho de banda a la que hace falta.
  *
  * Va con `requestIdleCallback` para que ni siquiera compita con el primer
  * pintado: primero se ve algo, después se adelanta trabajo.
@@ -97,6 +97,10 @@ const adelantarPantallas = () => {
     import("./pages/DiscoverPage");
     import("./pages/BodyPage");
     import("./pages/LoginPage");
+    if (navigator.connection?.saveData) return;
+    import("./pages/SuggestionsPage");
+    import("./pages/ProfilePage");
+    import("./pages/WineDetailPage");
   };
   if (typeof window === "undefined") return undefined;
   if (typeof window.requestIdleCallback === "function") {

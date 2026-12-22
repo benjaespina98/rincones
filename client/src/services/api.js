@@ -1,6 +1,7 @@
 import axios from "axios";
 import { captureError } from "./errorMonitoring";
 import { CLAVE_USUARIO } from "../utils/claveUsuario";
+import { invalidarPedidos } from "../utils/pedidosCompartidos";
 
 const devApiUrl = "http://localhost:4000/api";
 
@@ -116,7 +117,19 @@ export const sesionVencida = (ahora = Date.now()) => {
  */
 const esperaRenovacion = (url = "") => !url.includes("/auth/") || url.includes("/auth/me");
 
+// Las métricas y la renovación de sesión no cambian datos de nadie.
+const NO_CAMBIA_DATOS = ["/analytics/collect", "/promotions/events", "/auth/refresh"];
+
+export const esEscritura = ({ method = "get", url = "" } = {}) =>
+  !["get", "head", "options"].includes(String(method).toLowerCase()) && !NO_CAMBIA_DATOS.some((r) => url.includes(r));
+
+// Una escritura deja viejo lo que se haya adelantado o esté en vuelo: al salir y al volver (haya ido bien o no).
+const tirarSiEscribe = (config) => {
+  if (config && esEscritura(config)) invalidarPedidos();
+};
+
 api.interceptors.request.use(async (config) => {
+  tirarSiEscribe(config);
   /**
    * Al reabrir la app pasados los 15 minutos del token, cada pedido salía con el vencido, volvía con 401, esperaba la
    * renovación y se repetía: tres viajes en fila antes de ver nada. Ahora, si ya se sabe que venció, se renueva ANTES
@@ -209,12 +222,14 @@ const renovarSesion = async () => {
 
 api.interceptors.response.use(
   (response) => {
+    tirarSiEscribe(response?.config);
     // Login, registro, Google, reset y refresh avisan cuánto dura la sesión que acaban de abrir.
     const duraMs = response?.data?.data?.duraMs;
     if (duraMs) guardarExpiracion(Date.now() + duraMs);
     return response;
   },
   async (error) => {
+    tirarSiEscribe(error?.config);
     const status = error?.response?.status;
     const original = error?.config;
     const url = original?.url || "";

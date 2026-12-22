@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import Icon from "./Icon";
 import WinePhoto from "./WinePhoto";
+import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
 import WineRowPanel from "./WineRowPanel";
 import { useLongPress } from "../hooks/useLongPress";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
@@ -287,7 +288,7 @@ function WineRow({
               </span>
             ) : (
               <WinePhoto
-                src={wine.image}
+                src={fotoUrl(wine.image, ALTO_FOTO.fila)}
                 type={wine.type}
                 alt=""
                 marca={wine.winery || wine.name}

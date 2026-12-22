@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Icon from "./Icon";
 import WinePhoto from "./WinePhoto";
+import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
 import WineMeta from "./WineMeta";
 import LoadingSkeleton from "./LoadingSkeleton";
 import EmptyState from "./EmptyState";
@@ -176,7 +177,7 @@ export default function WishlistPanel({
               onClick={() => openDetail(wish)}
             >
               <span className="wishlist-card__thumb">
-                <WinePhoto src={wish.image} type={wish.type} alt="" artSize={52} fit="contain" marca={wish.winery || wish.name} />
+                <WinePhoto src={fotoUrl(wish.image, ALTO_FOTO.fila)} type={wish.type} alt="" artSize={52} fit="contain" marca={wish.winery || wish.name} />
               </span>
               <span className="wishlist-card__body">
                 <span className="wishlist-card__name">{wish.name}</span>

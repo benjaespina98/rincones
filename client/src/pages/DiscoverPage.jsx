@@ -37,6 +37,7 @@ import ErrorState from "../components/ErrorState";
 import { getPromotions } from "../services/promotionsApi";
 import { trackEvent } from "../services/analyticsApi";
 import { esperarFoto, precargarSiguientes } from "../utils/precargaFoto";
+import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
 import "./DiscoverPage.css";
 
 /* Cuánto se espera la foto de la recomendación antes de mostrar la tarjeta sin ella. La tarjeta aparece ENTERA (texto
@@ -145,7 +146,7 @@ export default function DiscoverPage() {
         const w = soloConFoto(todos);
         const elegido = w[elegirEntrada(w, ultimoAlEntrar, { top: topDeEntrada(w) })];
         // El esqueleto (con la forma de la tarjeta) sigue hasta que la botella está bajada: el texto no se adelanta a la foto.
-        if (elegido?.fotoConfiable === true && elegido.image) await esperarFoto(elegido.image, TOPE_FOTO_MS);
+        if (elegido?.fotoConfiable === true && elegido.image) await esperarFoto(fotoUrl(elegido.image, ALTO_FOTO.spotlight), TOPE_FOTO_MS);
         if (!active) return;
         setFeatured(w);
         /**
@@ -493,7 +494,7 @@ export default function DiscoverPage() {
                     }
                   >
                     <div className="wine-result-card__media">
-                      <WinePhoto src={r.image} type={r.type} alt={r.name} artSize={92} fit="contain" marca={r.winery || r.name} />
+                      <WinePhoto src={fotoUrl(r.image, ALTO_FOTO.rail)} type={r.type} alt={r.name} artSize={92} fit="contain" marca={r.winery || r.name} />
                     </div>
 
                     <div className="wine-result-card__body">
@@ -681,7 +682,7 @@ export default function DiscoverPage() {
                   botella chica): la ficha del vino, donde sí corresponde, la sigue mostrando. */}
               {spotlight.fotoConfiable === true && spotlight.image ? (
                 <WinePhoto
-                  src={spotlight.image}
+                  src={fotoUrl(spotlight.image, ALTO_FOTO.spotlight)}
                   type={spotlight.type}
                   alt=""
                   artSize={112}

@@ -37,6 +37,7 @@ export default function Segmented({ options, value, onChange, ariaLabel, classNa
   const contenedorRef = useRef(null);
   const activoRef = useRef(null);
   const [indicador, setIndicador] = useState(null);
+  const medido = useRef(null);
 
   const medir = useCallback(() => {
     const btn = activoRef.current;
@@ -45,7 +46,11 @@ export default function Segmented({ options, value, onChange, ariaLabel, classNa
     // `offsetLeft` y no `getBoundingClientRect`: la cápsula scrollea, y el rect
     // viaja con el scroll mientras el indicador vive adentro del mismo
     // contenedor desplazado. Con offsets los dos se mueven juntos.
-    setIndicador({ left: btn.offsetLeft, width: btn.offsetWidth });
+    const { offsetLeft: left, offsetWidth: width } = btn;
+    // El ResizeObserver avisa de más: si no se movió nada, no hay por qué volver a renderizar.
+    if (medido.current?.left === left && medido.current.width === width) return;
+    medido.current = { left, width };
+    setIndicador(medido.current);
   }, []);
 
   // `useLayoutEffect`: si se midiera después del pintado, el indicador

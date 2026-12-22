@@ -200,6 +200,13 @@
   }
 }
 
+/* En la lista, lo que está fuera de pantalla no se calcula ni se pinta. La contención no recorta nada nuevo:
+   la fila ya tiene `overflow: hidden`. La grilla queda afuera (sus tarjetas miden otra cosa). */
+.wines-list:not(.wines-list--grid) .wine-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 122px;
+}
+
 .wine-row.is-pending {
   opacity: 0.55;
   pointer-events: none;

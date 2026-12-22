@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from './useAuth';
-import api from '../services/api';
+import { getUserWineStats } from '../services/wineStatsApi';
 
 /**
  * Las estadísticas de la bodega: { countsByType, topVarietals, topRegions,
@@ -42,7 +42,7 @@ export const useWineStats = () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await api.get(`/users/${user.id}/wine-stats`);
+        const response = await getUserWineStats(user.id);
         if (!vigente) return;
         if (response.data?.success) {
           setStats(response.data.data);

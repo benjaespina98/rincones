@@ -1,10 +1,16 @@
 import api from "./api";
 import { invalidarDestacados } from "./wineSearchApi";
+import { compartir } from "../utils/pedidosCompartidos";
 
-export const getWishes = async () => {
-  const { data } = await api.get("/wishes");
-  return data.data || [];
-};
+export const getWishes = ({ adelantado = false } = {}) =>
+  compartir(
+    "wishes",
+    async () => {
+      const { data } = await api.get("/wishes");
+      return data.data || [];
+    },
+    { adelantado }
+  );
 
 export const createWish = async (payload) => {
   const { data } = await api.post("/wishes", payload);

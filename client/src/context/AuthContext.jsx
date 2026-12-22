@@ -5,6 +5,8 @@ import { limpiarCacheDeBodega } from "../utils/bodegaCache";
 import { limpiarCacheDeDeseos } from "../hooks/useWishlist";
 import { limpiarCacheDeResenas } from "../services/reviewApi";
 import { precargarDestacados } from "../services/wineSearchApi";
+import { precargarInicio } from "../services/precargaInicio";
+import { fijarPersona } from "../utils/pedidosCompartidos";
 import { limpiarDatosLocales } from "../utils/limpiarDatosLocales";
 import { guardarUsuario, leerUsuarioGuardado, olvidarUsuario } from "../utils/usuarioGuardado";
 
@@ -169,7 +171,10 @@ export const AuthProvider = ({ children }) => {
       ? sesion.user?.id
       : "";
   useEffect(() => {
-    if (idDeLaSesion) precargarDestacados(idDeLaSesion);
+    fijarPersona(idDeLaSesion);
+    if (!idDeLaSesion) return;
+    precargarDestacados(idDeLaSesion);
+    precargarInicio(idDeLaSesion);
   }, [idDeLaSesion]);
 
   // En el mount, restaurar sesión

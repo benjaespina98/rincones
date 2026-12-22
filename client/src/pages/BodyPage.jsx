@@ -584,6 +584,40 @@ export default function BodyPage({ initialFilter = "instock" }) {
     };
   }, [wines, pasaFiltros, pasaBusqueda]);
 
+  const cantidadDeseos = wishlist.wishes.length;
+  // Memorizadas: si no, el segmentado se vuelve a medir en cada render de la pantalla.
+  const opcionesDeVista = useMemo(
+    () => [
+      { id: "instock", label: "En stock", title: "Los que tenés en casa ahora", count: conteoPorVista.instock },
+      { id: "probados", label: "Ya tomados", title: "Los que ya tomaste, los tengas todavía en tu bodega o no", count: conteoPorVista.probados },
+      // Lo que tenés marcado con el corazón, lo tengas o no. Era "Quiero
+      // probar" y sólo miraba la wishlist — un vino que ya tenías y te
+      // gustaba no entraba ahí, y "quiero probar" tampoco era cierto de
+      // él (ya lo probaste). Unifica los dos "favorito" que tenía la app
+      // en uno (ver el comentario grande de VISTA_DESEOS en
+      // cellarViews.js).
+      {
+        id: VISTA_DESEOS,
+        label: "Favoritos",
+        title: "Lo que te gusta: lo tengas o lo estés buscando",
+        count: conteoPorVista.favoritos + cantidadDeseos,
+      },
+      // Sólo aparece cuando hay vinos sin otro lugar donde estar (ver VISTA_SIN_STOCK). Si es la vista
+      // abierta se queda aunque se vacíe, para que el segmentado no cambie debajo del dedo.
+      ...(conteoPorVista.sinStockTotal > 0 || vista === VISTA_SIN_STOCK
+        ? [
+            {
+              id: VISTA_SIN_STOCK,
+              label: "Sin stock",
+              title: "Los que no te quedan y todavía no tomaste",
+              count: conteoPorVista.sinStock,
+            },
+          ]
+        : []),
+    ],
+    [conteoPorVista, cantidadDeseos, vista]
+  );
+
   /**
    * Los filtros puestos, como fichas que se pueden sacar de a una.
    *
@@ -1286,34 +1320,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
         ariaLabel="Qué parte de tu bodega ver"
         value={vista}
         onChange={setVista}
-        options={[
-          { id: "instock", label: "En stock", title: "Los que tenés en casa ahora", count: conteoPorVista.instock },
-          { id: "probados", label: "Ya tomados", title: "Los que ya tomaste, los tengas todavía en tu bodega o no", count: conteoPorVista.probados },
-          // Lo que tenés marcado con el corazón, lo tengas o no. Era "Quiero
-          // probar" y sólo miraba la wishlist — un vino que ya tenías y te
-          // gustaba no entraba ahí, y "quiero probar" tampoco era cierto de
-          // él (ya lo probaste). Unifica los dos "favorito" que tenía la app
-          // en uno (ver el comentario grande de VISTA_DESEOS en
-          // cellarViews.js).
-          {
-            id: VISTA_DESEOS,
-            label: "Favoritos",
-            title: "Lo que te gusta: lo tengas o lo estés buscando",
-            count: conteoPorVista.favoritos + wishlist.wishes.length,
-          },
-          // Sólo aparece cuando hay vinos sin otro lugar donde estar (ver VISTA_SIN_STOCK). Si es la vista
-          // abierta se queda aunque se vacíe, para que el segmentado no cambie debajo del dedo.
-          ...(conteoPorVista.sinStockTotal > 0 || vista === VISTA_SIN_STOCK
-            ? [
-                {
-                  id: VISTA_SIN_STOCK,
-                  label: "Sin stock",
-                  title: "Los que no te quedan y todavía no tomaste",
-                  count: conteoPorVista.sinStock,
-                },
-              ]
-            : []),
-        ]}
+        options={opcionesDeVista}
       />
       </div>
 

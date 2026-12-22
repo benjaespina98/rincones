@@ -1,9 +1,10 @@
 import api from "./api";
+import { compartir } from "../utils/pedidosCompartidos";
 
 /** Los destacados al aire que ve cualquiera. Nunca lanza: es contenido extra. */
-export const getPromotions = async () => {
+export const getPromotions = async ({ adelantado = false } = {}) => {
   try {
-    const { data } = await api.get("/promotions");
+    const { data } = await compartir("promotions", () => api.get("/promotions"), { adelantado });
     return Array.isArray(data?.data) ? data.data : [];
   } catch {
     // Si esto falla, Descubrí muestra su contenido curado y nadie se enteró.

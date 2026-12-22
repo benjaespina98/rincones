@@ -28,9 +28,33 @@ export const VENTANA_DESHACER_MS = 9000;
  * el aviso.
  */
 export const diferirMetrica = (fn, ms = VENTANA_DESHACER_MS) => {
-  const t = setTimeout(fn, ms);
-  return () => clearTimeout(t);
+  const pendiente = () => {
+    if (!pendientes.delete(pendiente)) return;
+    clearTimeout(t);
+    fn();
+  };
+  pendientes.add(pendiente);
+  const t = setTimeout(pendiente, ms);
+  return () => {
+    pendientes.delete(pendiente);
+    clearTimeout(t);
+  };
 };
+
+/**
+ * Si la pestaña se cierra (o el teléfono cambia de app) antes de que venza la ventana, el timer no llega a
+ * correr y la métrica se perdía: se mandan ya las que no se deshicieron.
+ *
+ * Van en fase de captura para correr ANTES que el vaciado de la cola de analytics (services/analyticsApi.js),
+ * que escucha los mismos eventos: así el evento entra en la tanda que sale con `sendBeacon`.
+ */
+const pendientes = new Set();
+const vaciar = () => [...pendientes].forEach((p) => p());
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", vaciar, true);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && vaciar(), true);
+}
 
 /** Cuánto hay que mover para dejar el stock en `total` (acotado a 0..999). */
 export const deltaDeCorreccion = (stock, total) => {

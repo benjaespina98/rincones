@@ -1,5 +1,6 @@
 import api from "./api";
 import { invalidarDestacados } from "./wineSearchApi";
+import { compartir } from "../utils/pedidosCompartidos";
 
 export const getWines = async () => {
   const { data } = await api.get("/wines");
@@ -155,10 +156,11 @@ export const getSuggestedWines = async (context = {}) => {
  * la respuesta a "¿qué abro hoy?" estaba calculada y sin usar—. Cada uno viene
  * con su `cellarStatus`, que es de dónde sale la ventana que se muestra.
  */
-export const getCellarReady = async () => {
-  const { data } = await api.get("/wines/cellar-ready");
-  return data.data || [];
-};
+export const getCellarReady = () =>
+  compartir("cellar-ready", async () => {
+    const { data } = await api.get("/wines/cellar-ready");
+    return data.data || [];
+  });
 
 export const getWineMoments = async (id) => {
   const { data } = await api.get(`/wines/${id}/moments`);
