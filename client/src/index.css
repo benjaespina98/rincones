@@ -664,8 +664,7 @@ button:not(:disabled):active,
     .wine-row__icon-btn,
     .app-topbar__nav-btn,
     .search-clear,
-    .qty-btn,
-    .add-fab
+    .qty-btn
   ):not(:disabled):active {
   transform: scale(0.94);
 }
@@ -833,7 +832,7 @@ button svg {
   /* Sin escala al presionar (es movimiento); el velo de luz es opacidad y se queda. */
   button:not(:disabled):active,
   [role="button"]:not([aria-disabled="true"]):active,
-  :is(.bodega-modo, .bodega-filtros, .wine-row__disclosure, .wine-row__gridfav, .wine-row__icon-btn, .app-topbar__nav-btn, .search-clear, .qty-btn, .add-fab):not(:disabled):active,
+  :is(.bodega-modo, .bodega-filtros, .wine-row__disclosure, .wine-row__gridfav, .wine-row__icon-btn, .app-topbar__nav-btn, .search-clear, .qty-btn):not(:disabled):active,
   .wine-row:has(.wine-row__main:active) {
     transform: none;
   }
@@ -1076,7 +1075,7 @@ img {
    era la suma de dos reglas que hacían el mismo trabajo sin saber una de la otra.
 
    El valor es la barra (`--nav-height`: 58px, 72px desde 768) + lo que el botón de escanear le saca por
-   encima (sobresale 44px: mide 52 y está metido 8 dentro de la barra) + un
+   encima (el + de 56px sobresale ~13px; ver --nav-fab-rise) + un
    respiro (12px) + el safe-area del teléfono. Si mañana cambia la altura de la
    barra o del botón, se cambia acá y en ningún otro lado.
 
@@ -1119,11 +1118,23 @@ img {
   --topbar-safe-top: max(calc(env(safe-area-inset-top, 0px) - 14px), 0px);
 
   --page-pad-bottom: calc(var(--nav-height) + 24px + var(--nav-safe-bottom));
+
+  /* Cuánto se sube sobre la barra el + de en medio (círculo + aro), para que lo que va pegado arriba de
+     la barra (selección de Mi Bodega, guardar del escáner, compositor del Sommelier, avisos) lo despeje.
+     0 en escritorio: ahí la barra es un sidebar. Ver AddWineButton.css. */
+  --nav-fab-rise: 20px;
 }
 
 @media (min-width: 768px) {
   :root {
     --nav-height: 72px;
+    --nav-fab-rise: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --nav-fab-rise: 0px;
   }
 }
 

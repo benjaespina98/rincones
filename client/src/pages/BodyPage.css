@@ -1221,7 +1221,7 @@
   left: 50%;
   transform: translateX(-50%);
   /* Sobre la navegación, al alcance del pulgar. */
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + 8px);
+  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--nav-fab-rise) + 8px);
   z-index: calc(var(--z-nav) + 2);
   /* Una pastilla con sólo íconos, del ancho de lo que contiene: no tapa la lista como una hoja.
      Es el mismo patrón de la barra de herramientas de Fotos o Archivos en iOS. */

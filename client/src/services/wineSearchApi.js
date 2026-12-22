@@ -5,6 +5,7 @@
 // mostraba como "Sin resultados". El server además prioriza vino argentino.
 
 import api from "./api";
+import { precargarSiguientes } from "../utils/precargaFoto";
 
 /**
  * Busca vinos por texto. Devuelve un array normalizado.
@@ -123,7 +124,8 @@ export const getFeaturedWines = (userId = "") => {
 
 /** Se llama al abrir sesión: cuando la persona llega a Descubrí, la recomendación ya viene en camino (o ya llegó). */
 export const precargarDestacados = (userId = "") => {
-  if (userId) getFeaturedWines(userId).catch(() => {});
+  // De paso se baja la foto de las primeras: cuando se abre Descubrí la botella ya está en la caché del navegador.
+  if (userId) getFeaturedWines(userId).then((set) => precargarSiguientes(set, { cantidad: 3 })).catch(() => {});
 };
 
 const pedirDestacados = async (userId = "") => {

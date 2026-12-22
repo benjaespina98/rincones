@@ -36,7 +36,12 @@ import ErrorState from "../components/ErrorState";
    hooks/usePromoMetrics.js para no perderse con él. */
 import { getPromotions } from "../services/promotionsApi";
 import { trackEvent } from "../services/analyticsApi";
+import { esperarFoto, precargarSiguientes } from "../utils/precargaFoto";
 import "./DiscoverPage.css";
+
+/* Cuánto se espera la foto de la recomendación antes de mostrar la tarjeta sin ella. La tarjeta aparece ENTERA (texto
+   y botella juntos) y, si la foto no llega en este tiempo, sale igual con la silueta y la foto se funde encima. */
+const TOPE_FOTO_MS = 1500;
 
 // Los atajos de búsqueda ya no son una lista fija: ver utils/sugerenciasBusqueda.js.
 // Son seis y se deslizan en una sola fila (nueve en filas que se envolvían empujaban
@@ -134,10 +139,14 @@ export default function DiscoverPage() {
     setLoading(true);
     setLoadFailed(false);
     getFeaturedWines(userId)
-      .then((todos) => {
+      .then(async (todos) => {
         if (!active) return;
         // Sólo vinos con foto de botella (ver `soloConFoto`): una recomendación sin foto no se muestra.
         const w = soloConFoto(todos);
+        const elegido = w[elegirEntrada(w, ultimoAlEntrar, { top: topDeEntrada(w) })];
+        // El esqueleto (con la forma de la tarjeta) sigue hasta que la botella está bajada: el texto no se adelanta a la foto.
+        if (elegido?.fotoConfiable === true && elegido.image) await esperarFoto(elegido.image, TOPE_FOTO_MS);
+        if (!active) return;
         setFeatured(w);
         /**
          * Se entra por una de las primeras del ranking y nunca por la que se vio
@@ -146,7 +155,9 @@ export default function DiscoverPage() {
          * y su primer puesto lo decide la afinidad.
          */
         // Se entra por uno CON foto cuando hay (vienen primero): el sorteo no baja a los que no la tienen.
-        setSpotlightElegido(w[elegirEntrada(w, ultimoAlEntrar, { top: topDeEntrada(w) })]?.id ?? null);
+        setSpotlightElegido(elegido?.id ?? null);
+        // Las de "Recomendame otro" quedan en la caché del navegador antes de pedirlas.
+        precargarSiguientes(w.filter((x) => x.id !== elegido?.id));
       })
       .catch(() => active && setLoadFailed(true))
       .finally(() => active && setLoading(false));
@@ -602,6 +613,8 @@ export default function DiscoverPage() {
               </span>
             </div>
           </div>
+          {/* Misma forma que la tarjeta armada: una línea de motivo y las dos acciones. */}
+          <span className="skeleton sk-line sk-line--motivo" />
           <div className="spotlight__actions">
             <span className="skeleton sk-btn" />
             <span className="skeleton sk-btn" />

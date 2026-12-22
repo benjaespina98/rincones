@@ -7,7 +7,7 @@ import { useHeaderCollapse } from "../hooks/useHeaderCollapse";
 import BottomTabNavigation from "./BottomTabNavigation";
 import Icon from "./Icon";
 import Logo from "./Logo";
-import { TAB_PATHS, TABS, tabForPath } from "../data/navigation";
+import { TAB_PATHS, TABS, SUBTITULOS, tabForPath } from "../data/navigation";
 
 // A dónde vuelve una pantalla interna cuando no hay historial (se abrió por enlace o con recarga): a su pestaña.
 const rutaPadre = (pathname) => TABS.find((t) => t.id === tabForPath(pathname))?.path || "/";
@@ -137,6 +137,7 @@ const AppLayout = ({ children, pageTitle }) => {
         ) : (
           <h1 className={tituloGenerico ? "sr-only" : "app-hero-title"}>{pageTitle}</h1>
         )}
+        {SUBTITULOS[location.pathname] && <p className="app-hero-sub">{SUBTITULOS[location.pathname]}</p>}
         {children}
       </main>
       {/* Los favoritos que guardaste sin cuenta: se ofrece pasarlos una vez. */}

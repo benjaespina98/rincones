@@ -153,10 +153,19 @@
   border-radius: var(--radius-full);
 }
 
+.spotlight--skeleton .sk-line--motivo { width: 58%; height: 18px; }
+
+/* Los dos botones miden lo que los reales (Guardar ~127, Recomendame otro ~215) y se parten igual: apilados en
+   360-420 px, en un renglón desde 430. Si el esqueleto los apilara siempre, la tarjeta saltaría ~50px al llegar. */
 .spotlight--skeleton .sk-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 127px;
   height: 44px;
   border-radius: var(--radius-control);
+}
+
+.spotlight--skeleton .sk-btn + .sk-btn {
+  min-width: 215px;
 }
 
 /* La zona foto+texto es un botón que abre la ficha del vino. */
@@ -955,6 +964,10 @@
   .spotlight__motivos,
   .spotlight__actions {
     padding-left: calc(var(--spotlight-art-w) + var(--spotlight-gap));
+  }
+
+  .spotlight--skeleton .sk-line--motivo {
+    margin-left: calc(var(--spotlight-art-w) + var(--spotlight-gap));
   }
 
   /* Las dos acciones ya no se parten en dos renglones por falta de ancho. */

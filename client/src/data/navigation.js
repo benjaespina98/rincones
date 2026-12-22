@@ -54,6 +54,13 @@ export const TABS = [
   { id: "cuenta", label: "Cuenta", path: "/perfil", icon: "user" },
 ];
 
+/** Una línea que dice qué se hace en cada pestaña, debajo del título grande. Descubrí y Cuenta ya lo dicen con su
+    contenido (saludo, buscador, datos); acá van las que abren con un panel o un chat vacío. */
+export const SUBTITULOS = {
+  "/bodega": "Tus botellas, lo que ya tomaste y lo que querés probar.",
+  "/sommelier": "Preguntale qué abrir, qué comprar o con qué acompañar una comida.",
+};
+
 /** Adónde lleva la acción de escanear. Fuera de TABS: no es una sección. */
 export const ADD_PATH = "/agregar";
 

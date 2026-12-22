@@ -5,14 +5,12 @@ import { ADD_PATH } from "../data/navigation";
 import "./AddWineButton.css";
 
 /**
- * ── AGREGAR: UN LUGAR DE LA BARRA, CON NOMBRE ─────────────────────────────
+ * ── AGREGAR: LA ACCIÓN PRINCIPAL, EN EL CENTRO DE LA BARRA ────────────────
  *
- * Era un botón flotante con sólo una cámara. Una cámara sola no dice si saca una foto, si
- * escanea una etiqueta o si busca un vino; y al flotar sobre el contenido tapaba texto y botones
- * (la mitad de "Eliminar" en el modo selección, lo último de cada ficha). Ahora es un lugar más
- * de la barra, entre Sommelier y Mi Bodega, con su palabra debajo: "Agregar" (el "vino" se sobreentiende y a 375 px no entraba sin apretar a los
- * vecinos). El ícono lleva
- * el relleno de acento para que se lea como la acción principal sin salirse de la fila.
+ * Un círculo de acento con un "+", sin texto visible (el nombre lo da el aria-label; en el sidebar de
+ * escritorio sí se escribe "Agregar"). Es un lugar más de la fila, entre Sommelier y Mi Bodega, y no flota
+ * sobre el contenido: sobresale unos píxeles de la barra (ver --nav-fab-rise en index.css, que despeja lo que
+ * va pegado arriba).
  *
  * Toca y la cámara se abre: si tenés la botella en la mano querés la cámara, no un menú.
  * Importar una foto que ya tenías está adentro del escáner, al lado del disparador.
@@ -37,12 +35,14 @@ export default function AddWineButton() {
           replace: enEscaner,
         });
       }}
+      aria-label="Agregar un vino"
       title="Agregar un vino: escaneá la etiqueta, buscalo o cargalo a mano"
     >
       <span className="add-fab__icono" aria-hidden="true">
-        <Icon name="plus" size={20} />
+        <Icon name="plus" size={26} />
       </span>
-      <span className="add-fab__texto">Agregar</span>
+      {/* Sólo se ve en el sidebar de escritorio; en el teléfono el nombre lo da el aria-label. */}
+      <span className="add-fab__texto" aria-hidden="true">Agregar</span>
     </button>
   );
 }

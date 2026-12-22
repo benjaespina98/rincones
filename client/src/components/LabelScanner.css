@@ -32,6 +32,9 @@
 
 .label-scanner__frame-hint {
   margin: 0;
+  padding-inline: 24px;
+  text-align: center;
+  text-wrap: balance;
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--text-secondary);

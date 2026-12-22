@@ -318,7 +318,7 @@
   position: sticky;
   /* `sticky` se mide contra la caja de CONTENIDO del scroller, que ya reserva --page-pad-bottom
      (la barra de navegación más 24px). Hay que restarlo para que quede justo arriba de la barra. */
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) - var(--page-pad-bottom));
+  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--nav-fab-rise) - var(--page-pad-bottom));
   z-index: 5;
   display: flex;
   gap: 10px;

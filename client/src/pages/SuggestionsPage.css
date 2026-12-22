@@ -346,7 +346,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px var(--page-pad-x) 12px;
+  /* El + de la barra sobresale: el campo sube lo mismo para que no lo pise (--nav-fab-rise, 0 en escritorio). */
+  padding: 8px var(--page-pad-x) calc(12px + var(--nav-fab-rise));
   /* Fondo liso, con la línea fina de una barra de iOS arriba. */
   background: var(--app-bg-bottom);
   border-top: 0.5px solid var(--line);

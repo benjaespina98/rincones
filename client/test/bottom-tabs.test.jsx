@@ -64,7 +64,12 @@ describe("BottomTabNavigation", () => {
       expect(screen.getByLabelText(tab.label)).toBeInTheDocument();
     }
     expect(TABS).toHaveLength(4);
-    expect(screen.getByRole("button", { name: "Agregar" })).toBeInTheDocument();
+    const mas = screen.getByRole("button", { name: "Agregar un vino" });
+    expect(mas).toBeInTheDocument();
+    // El texto visible se fue de la barra del teléfono: el nombre accesible lo da el aria-label.
+    expect(mas).toHaveAttribute("aria-label", "Agregar un vino");
+    // Y la pestaña activa se marca sin tocar al +: sólo una cosa lleva aria-current.
+    expect(mas).not.toHaveAttribute("aria-current");
   });
 
   it("el orden es Descubrí, Sommelier, Agregar, Mi Bodega, Cuenta", () => {
@@ -90,5 +95,15 @@ describe("BottomTabNavigation", () => {
     expect(r.container.querySelector(".tab-avatar--photo")).not.toBeNull();
     expect(r.container.querySelector(".tab-avatar__admin")).not.toBeNull();
     auth.user = antes;
+  });
+});
+
+describe("Agregar (+) en el escáner", () => {
+  it("en /agregar el + lleva aria-current y ninguna pestaña", () => {
+    const { container } = enRuta("/agregar");
+    const actuales = container.querySelectorAll('[aria-current="page"]');
+    expect(actuales).toHaveLength(1);
+    expect(actuales[0]).toHaveAttribute("aria-label", "Agregar un vino");
+    expect(actuales[0]).toHaveClass("add-fab", "active");
   });
 });

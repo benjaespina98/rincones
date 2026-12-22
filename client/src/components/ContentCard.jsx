@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import ImgSuave from "./ImgSuave";
 import { typeInfo, itemMeta } from "../data/contentTypes";
 import "./ContentCard.css";
 
@@ -103,18 +104,12 @@ export default function ContentCard({
   const visual =
     variant === "hero" ? (
       item.image && (
-        <img className="ccard__bg" src={item.image} alt="" loading="lazy" decoding="async" />
+        <ImgSuave className="ccard__bg" src={item.image} />
       )
     ) : (
       <span className="ccard__figure" aria-hidden="true">
         {item.sponsorLogo || item.image ? (
-          <img
-            className="ccard__logo"
-            src={item.sponsorLogo || item.image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
+          <ImgSuave className="ccard__logo" src={item.sponsorLogo || item.image} />
         ) : (
           <Icon name={info.icon} size={variant === "compact" ? 18 : 17} />
         )}

@@ -1,0 +1,20 @@
+/* Entra con un fundido corto cuando terminó de bajar. `--img-suave-op` deja que quien la usa pida otra
+   opacidad final (el fondo de las tarjetas grandes va a 0,42 para que el texto se lea encima). */
+.img-suave {
+  opacity: 0;
+  transition: opacity 280ms var(--ease-out);
+}
+
+.img-suave.is-loaded {
+  opacity: var(--img-suave-op, 1);
+}
+
+.img-suave.is-cached {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-suave {
+    transition: none;
+  }
+}

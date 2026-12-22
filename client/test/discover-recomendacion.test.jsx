@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 /**
@@ -40,11 +40,13 @@ const FOTO = (n) => `https://res.cloudinary.com/x/image/upload/${n}.jpg`;
 const vino = (id, image = FOTO(id)) => ({ id, name: `Vino ${id}`, winery: "Bodega", varietal: "Malbec", type: "red", region: "Mendoza", image, fotoConfiable: Boolean(image) });
 
 /* La precarga de la foto (Image aparte) no existe en jsdom: se simula. Por defecto "carga" al asignar
-   el src; con `imagenes.modo = "nunca"` no responde, para ver el esqueleto. */
-const imagenes = { modo: "carga" };
+   el src; con `imagenes.modo = "nunca"` no responde, para ver el esqueleto y el tope de espera (1,5 s);
+   con "manual" la prueba decide cuándo carga (`imagenes.pendientes`). */
+const imagenes = { modo: "carga", pendientes: [] };
 class ImagenFalsa {
   set src(valor) {
     this._src = valor;
+    if (imagenes.modo === "manual") imagenes.pendientes.push(this);
     if (imagenes.modo === "carga") setTimeout(() => this.onload?.(), 0);
     else if (imagenes.modo === "error") setTimeout(() => this.onerror?.(), 0);
   }
@@ -55,6 +57,7 @@ class ImagenFalsa {
 
 beforeEach(() => {
   imagenes.modo = "carga";
+  imagenes.pendientes = [];
   vi.stubGlobal("Image", ImagenFalsa);
   navigate.mockReset();
   featured.llamadas = [];
@@ -62,6 +65,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -123,13 +127,41 @@ describe("Descubrí: recomienda sólo con foto", () => {
   });
 });
 
-describe("Descubrí: la tarjeta no espera ninguna foto", () => {
-  it("aparece apenas llegan los datos aunque la foto del vino nunca cargue", async () => {
+describe("Descubrí: la tarjeta aparece entera (espera la foto, con tope de 1,5 s)", () => {
+  const esqueleto = () => screen.queryByRole("status", { name: /cargando la recomendación/i });
+  const titulo = () => screen.queryByRole("heading", { level: 2, name: /^Vino [a-z]$/ });
+  const avanzar = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+  it("con una foto que nunca carga sigue el esqueleto hasta 1499 ms y a los 1500 aparece la tarjeta", async () => {
+    vi.useFakeTimers();
     imagenes.modo = "nunca";
     await montar([vino("b", FOTO("b")), vino("c", FOTO("c"))]);
-    const nombre = await nombreRecomendado();
-    expect(["Vino b", "Vino c"]).toContain(nombre);
-    expect(screen.queryByRole("status", { name: /cargando la recomendación/i })).toBeNull();
+    await avanzar(1499);
+    expect(esqueleto()).not.toBeNull();
+    expect(titulo()).toBeNull();
+    await avanzar(1);
+    expect(esqueleto()).toBeNull();
+    expect(["Vino b", "Vino c"]).toContain(titulo()?.textContent);
+  });
+
+  it("si la foto carga antes del tope, la tarjeta aparece recién en ese momento (no antes)", async () => {
+    vi.useFakeTimers();
+    imagenes.modo = "manual";
+    await montar([vino("b", FOTO("b"))]);
+    await avanzar(300);
+    expect(esqueleto()).not.toBeNull();
+    expect(titulo()).toBeNull();
+    expect(imagenes.pendientes.length).toBeGreaterThan(0);
+    await act(async () => { imagenes.pendientes[0].onload(); });
+    await avanzar(0);
+    expect(esqueleto()).toBeNull();
+    expect(titulo()?.textContent).toBe("Vino b");
+  });
+
+  it("si la foto falla, la tarjeta sale igual sin esperar el tope", async () => {
+    imagenes.modo = "error";
+    await montar([vino("b", FOTO("b"))]);
+    expect(await nombreRecomendado()).toBe("Vino b");
   });
 
   it("un vino cuya foto el servidor no marca como confiable no se recomienda", async () => {

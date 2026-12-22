@@ -15,15 +15,15 @@
 
 /* Las pantallas con pie propio (guardar, escribir, selección) suben el aviso para que no lo tape. */
 :root:has(.scan-review__bar) {
-  --toast-offset: 84px;
+  --toast-offset: calc(84px + var(--nav-fab-rise));
 }
 
 :root:has(.somm__pie) {
-  --toast-offset: 140px;
+  --toast-offset: calc(140px + var(--nav-fab-rise));
 }
 
 :root:has(.bodega-barra) {
-  --toast-offset: 76px;
+  --toast-offset: calc(76px + var(--nav-fab-rise));
 }
 
 .toast {
