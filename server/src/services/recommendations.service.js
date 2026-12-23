@@ -554,7 +554,8 @@ const explicarRecomendacion = (wine, perfil, { semilla = 0 } = {}) => {
     let puente = "";
     let puenteCorto = "";
     if (uva && !perfil.varietals.has(uva)) {
-      puenteCorto = `Uva que no tenés: ${U}`;
+      // Sólo sabemos que no está en su bodega, no que no la haya probado: la frase no afirma más que eso.
+      puenteCorto = `Sumá tu primer ${U}`;
       puente = di(
         [
           "Para que pruebes una uva nueva, te recomiendo este vino",

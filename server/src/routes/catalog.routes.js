@@ -2,7 +2,7 @@ const { Router } = require("express");
 const rateLimit = require("express-rate-limit");
 const { almacenCompartido } = require("../middleware/almacenRateLimit");
 const { authenticate, requireCuentaCompleta } = require("../middleware/auth.middleware");
-const { aiLimiter, aiDailyLimiter } = require("../middleware/aiLimiter");
+const { aiLimiter, aiDailyLimiter, reviewLimiter } = require("../middleware/aiLimiter");
 const catalogController = require("../controllers/catalog.controller");
 
 const router = Router();
@@ -54,7 +54,7 @@ router.get("/price", authenticate, requireCuentaCompleta, catalogController.pric
 // Express no las confunde, pero leerlas juntas evita duplicarlas por error.
 router.get("/reviews/mine", authenticate, requireCuentaCompleta, catalogController.myReviews);
 router.get("/reviews", authenticate, requireCuentaCompleta, catalogController.reviews);
-router.post("/reviews", authenticate, requireCuentaCompleta, catalogController.publishReview);
-router.delete("/reviews", authenticate, requireCuentaCompleta, catalogController.removeReview);
+router.post("/reviews", authenticate, requireCuentaCompleta, reviewLimiter, catalogController.publishReview);
+router.delete("/reviews", authenticate, requireCuentaCompleta, reviewLimiter, catalogController.removeReview);
 
 module.exports = router;

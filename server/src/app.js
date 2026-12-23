@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const { forgotEmailLimiter } = require("./middleware/aiLimiter");
 const { claveIpEmail } = require("./utils/rateKey");
 const { almacenCompartido } = require("./middleware/almacenRateLimit");
 const cookieParser = require("cookie-parser");
@@ -198,7 +199,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth/login", loginIpLimiter, loginLimiter);
 app.use("/api/auth/google", googleAuthLimiter);
-app.use("/api/auth/forgot-password", forgotIpLimiter, forgotLimiter);
+app.use("/api/auth/forgot-password", forgotIpLimiter, forgotLimiter, forgotEmailLimiter);
 app.use("/api/auth/register", registerLimiter);
 app.use("/api/auth/resend-verification", resendVerificationLimiter);
 /**

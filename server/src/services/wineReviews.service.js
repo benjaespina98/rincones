@@ -31,6 +31,9 @@ const wineKey = (name, winery, varietal = "") => poolKey(name, winery, varietal)
 /**
  * Publica (o edita) la reseña del usuario para un vino.
  * Una por persona por vino: volver a publicar reemplaza la anterior.
+ *
+ * Sin `text` en el pedido (undefined o null) se conserva el escrito: puntuar de
+ * nuevo no puede borrar la reseña. Un "" explícito sí lo borra.
  */
 const upsertReview = async ({ userId, name, winery, varietal, vintage, rating, text, author }) => {
   const key = wineKey(name, winery, varietal);
@@ -61,7 +64,8 @@ const upsertReview = async ({ userId, name, winery, varietal, vintage, rating, t
         key,
         userId,
         rating: Math.round(value),
-        text: String(text || "").trim().slice(0, 1000),
+        // En un alta sin texto lo completa el default del modelo.
+        ...(text == null ? {} : { text: String(text).trim().slice(0, 1000) }),
         authorName: String(author?.name || "").trim(),
         authorAvatar: String(author?.avatar || "").trim(),
         name: String(name || "").trim(),
@@ -166,10 +170,12 @@ const listReviews = async (name, winery, userId, limit = 20, varietal = "") => {
 
     const summary = total > 0 ? { avg: Math.round((suma / total) * 10) / 10, count: total, dist } : null;
 
-    await conNombresActuales(docs);
-
+    // La propia se busca aparte: puede ser más vieja que las `limit` de arriba.
     const uid = String(userId || "");
-    const mine = docs.find((d) => String(d.userId) === uid) || null;
+    const mine = uid ? await WineReview.findOne({ key, userId }).lean() : null;
+
+    await conNombresActuales(mine ? [...docs, mine] : docs);
+
     // A las reseñas ajenas no se les entrega el userId: no es de nadie más.
     const reviews = docs
       .filter((d) => String(d.userId) !== uid)

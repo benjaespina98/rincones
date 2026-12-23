@@ -569,7 +569,7 @@ test("explicarRecomendacion: los motivos son cortos, neutros y salen de la misma
 test("explicarRecomendacion: un descubrimiento trae su motivo corto, y una uva evitada ninguno", () => {
   const perfil = perfilDe(bodegaMalbec);
   const nuevo = recommendations.explicarRecomendacion(vino("n", { varietal: "Tannat", region: "Uruguay", type: "red" }), perfil);
-  assert.deepEqual(nuevo.motivos, ["Uva que no tenés: Tannat"]);
+  assert.deepEqual(nuevo.motivos, ["Sumá tu primer Tannat"]);
 
   const bodega = [
     ...bodegaMalbec,
