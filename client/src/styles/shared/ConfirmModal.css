@@ -1,5 +1,4 @@
-/* Confirm Modal: diálogo centrado (antes era un bottom-sheet que quedaba
-   flotando arriba de la nav, dejando un hueco raro abajo → se veía desfasado). */
+/* Una confirmación: diálogo centrado, liso. */
 .confirm-modal-overlay {
   position: fixed;
   inset: 0;
@@ -13,50 +12,44 @@
 }
 
 .confirm-modal {
-  background: linear-gradient(180deg, rgb(var(--surface-raised-rgb) / 0.98), rgb(var(--bg-rgb) / 0.99));
-  border-radius: var(--radius-xl);
+  background: var(--surface-overlay);
+  border-radius: var(--radius-sheet);
   width: 100%;
   max-width: 400px;
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   animation: rincon-enter-up 240ms var(--ease-out);
-  box-shadow: var(--shadow-modal);
-  border: 1px solid rgb(var(--accent-light-rgb) / 0.2);
 }
 
 .confirm-modal__header {
-  padding: 20px;
-  border-bottom: 1px solid rgb(var(--accent-light-rgb) / 0.15);
+  padding: 24px 20px 8px;
 }
 
 .confirm-modal__title {
   margin: 0;
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
   color: var(--text);
   text-align: left;
 }
 
 .confirm-modal__body {
-  padding: 20px;
-  min-height: 60px;
-  display: flex;
-  align-items: center;
+  padding: 0 20px 20px;
 }
 
 .confirm-modal__message {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   line-height: 1.5;
 }
 
 .confirm-modal__footer {
-  padding: 16px 20px 20px;
+  padding: 0 20px 20px;
   display: flex;
   gap: 12px;
   flex-direction: row-reverse;
-  border-top: 1px solid rgb(var(--accent-light-rgb) / 0.15);
 }
 
 .confirm-modal__cancel,
@@ -64,8 +57,8 @@
   flex: 1;
   padding: 12px 16px;
   border: none;
-  border-radius: var(--radius-sm);
-  font-size: 16px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-md);
   font-weight: var(--weight-medium);
   cursor: pointer;
   transition: all 0.2s ease-out;
@@ -76,9 +69,8 @@
 }
 
 .confirm-modal__cancel {
-  background-color: rgb(var(--paper-rgb) / 0.06);
+  background-color: var(--surface-raised);
   color: var(--text);
-  border: 1px solid rgb(var(--paper-rgb) / 0.06);
 }
 
 .confirm-modal__cancel:active {
@@ -88,7 +80,7 @@
 
 .confirm-modal__confirm {
   background: var(--accent-fill);
-  color: white;
+  color: var(--paper);
 }
 
 .confirm-modal__confirm:active {
@@ -102,54 +94,4 @@
 
 .confirm-modal__confirm--danger:active {
   filter: brightness(0.95);
-}
-
-/* Mobile: tipografía y paddings un poco más compactos */
-@media (max-width: 480px) {
-  .confirm-modal__header {
-    padding: 16px;
-  }
-
-  .confirm-modal__title {
-    font-size: 16px;
-  }
-
-  .confirm-modal__body {
-    padding: 16px;
-  }
-
-  .confirm-modal__message {
-    font-size: var(--text-sm);
-  }
-
-  .confirm-modal__footer {
-    padding: 12px 16px 16px;
-  }
-
-  .confirm-modal__cancel,
-  .confirm-modal__confirm {
-    padding: 10px 14px;
-    font-size: var(--text-sm);
-    min-height: 44px;
-  }
-}
-
-.confirm-modal__field {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 0.75rem;
-  min-height: 44px;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-chip);
-  font: inherit;
-  background: transparent;
-  color: inherit;
-}
-
-.confirm-modal__error {
-  margin: 0.5rem 0 0;
-  color: var(--danger-text);
-  font-size: var(--text-sm);
 }

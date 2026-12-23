@@ -51,7 +51,16 @@ export const resumenTomado = (wine, ahora = new Date()) => {
 };
 
 /**
- * ¿Sacar este vino de «Ya tomados» pide confirmación? Sí cuando lo abriste de
+ * Lo mismo sin la palabra «Tomado», para donde ya se sabe (la pestaña Tomados, al lado de tus estrellas):
+ * "hace 4 meses", "2 veces · hoy". Vacío si no hay fecha ni más de una toma.
+ */
+export const cuandoTomado = (wine, ahora = new Date()) =>
+  resumenTomado(wine, ahora)
+    .replace(/^Tomado ?/, "")
+    .replace(/^· /, "");
+
+/**
+ * ¿Sacar este vino de «Tomados» pide confirmación? Sí cuando lo abriste de
  * verdad (hay al menos una apertura registrada). Uno marcado a mano, sin
  * aperturas, se desmarca directo: no hay historial que perder.
  */
@@ -69,38 +78,22 @@ export const mensajeConfirmarSacar = (wine) => {
  * con uno eliminado.
  */
 export const dondeQueda = (wine) => {
-  if (wine?.tasted === true) return "Ya tomados";
+  if (wine?.tasted === true) return "Tomados";
   if (wine?.favorite === true) return "Favoritos";
   return "Sin stock";
 };
 
-export const mensajeSinBotellas = (wine, nombre) => `Sin botellas: ${nombre} sigue en «${dondeQueda(wine)}»`;
+/** Aviso al sumar botellas que compraste. */
+export const mensajeSumar = (cantidad) => (cantidad === 1 ? "Sumaste una botella" : `Sumaste ${cantidad} botellas`);
 
-/** Aviso al sumar stock. Si ya estaba tomado, aclara que SIGUE entre los tomados. */
-export const mensajeSumar = (wine, cantidad, nombre) => {
-  const sumadas = cantidad === 1 ? "1 botella sumada al stock" : `${cantidad} botellas sumadas al stock`;
-  return `${sumadas} · ${nombre}${wine?.tasted ? " · sigue entre los ya tomados" : ""}`;
+/** Aviso al CORREGIR el número: cómo quedó y que no cuenta como tomada. En 0 dice dónde sigue el vino. */
+export const mensajeCorregir = ({ wine, despues }) => {
+  if (despues <= 0) return `Sin botellas · sigue en «${dondeQueda({ ...wine, quantity: 0 })}»`;
+  return `Tenés ${despues === 1 ? "1 botella" : `${despues} botellas`} · no cuenta como tomada`;
 };
 
-/**
- * Aviso al CORREGIR el número (no cuenta como tomada). Dice las dos cosas que la persona necesita: cómo quedó el
- * stock y que no tocó sus tomados.
- */
-export const mensajeCorregir = ({ wine, despues, nombre }) => {
-  if (despues <= 0) {
-    return `Quedaste en 0 · ${nombre} sigue en «${dondeQueda({ ...wine, quantity: 0 })}» · no cuenta como tomada`;
-  }
-  return `Tenés ${despues === 1 ? "1 botella" : `${despues} botellas`} · número corregido, no cuenta como tomada`;
-};
-
-/** Confirmación al tomar la ÚLTIMA botella: el costo del error es alto (el vino se va de «En stock»). */
-export const mensajeConfirmarUltima = (nombre) =>
-  `Es tu última botella de ${nombre}. La contamos como tomada y el vino pasa a «Ya tomados». Si la regalaste o te equivocaste con el número, corregilo tocando la cantidad.`;
-
-/** Aviso al abrir botellas. Cada apertura cuenta una vez más: desde la segunda se dice. */
-export const mensajeAbrir = ({ cantidad, quedan, veces, nombre }) => {
-  const abiertas = cantidad === 1 ? "Botella abierta" : `${cantidad} botellas abiertas`;
-  const tomado = veces >= 2 ? ` · lo tomaste ${veces} veces` : "";
-  if (quedan === 0) return `Se terminó tu ${nombre}${tomado} · sigue en «Ya tomados»`;
-  return `${abiertas} · te ${quedan === 1 ? "queda 1" : `quedan ${quedan}`}${tomado}`;
+/** Aviso al tomar una. La última dice a dónde pasa el vino: si no, salir de «En stock» parece un borrado. */
+export const mensajeTomar = (quedan) => {
+  if (quedan <= 0) return "Tomaste la última. Está en Tomados.";
+  return `Tomaste una · te ${quedan === 1 ? "queda 1" : `quedan ${quedan}`}`;
 };

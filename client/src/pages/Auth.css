@@ -141,10 +141,6 @@
   opacity: 0.55;
 }
 
-.auth-input-wrap .auth-input--plain {
-  padding-left: 14px;
-}
-
 .auth-toggle-eye {
   position: absolute;
   right: 8px;

@@ -1,0 +1,77 @@
+/* El carrusel de vinos propios: fotos 3:4 que llegan al borde de la pantalla. */
+.carrusel-vinos {
+  display: flex;
+  gap: 12px;
+  margin: 14px calc(var(--page-pad-x) * -1) 0;
+  /* 4px arriba y abajo: el contenedor recorta y se comería el anillo de foco. */
+  padding: 4px var(--page-pad-x);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--page-pad-x);
+  scrollbar-width: none;
+}
+
+.carrusel-vinos::-webkit-scrollbar {
+  display: none;
+}
+
+.carrusel-vinos > li {
+  flex: 0 0 132px;
+  min-width: 0;
+}
+
+.tarjeta-vino {
+  display: block;
+  border-radius: var(--radius-photo);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tarjeta-vino:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.tarjeta-vino__foto {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-photo);
+  background: var(--surface-base);
+  overflow: hidden;
+}
+
+.tarjeta-vino__foto .wine-photo__img {
+  object-position: 50% 45%;
+}
+
+.tarjeta-vino__nombre {
+  display: block;
+  margin-top: 10px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tarjeta-vino__datos {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+@media (min-width: 1024px) {
+  .carrusel-vinos {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 24px 20px;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}

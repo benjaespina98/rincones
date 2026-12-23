@@ -1,108 +1,6 @@
-.wine-reviews {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
-}
-
-.wine-reviews__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.wine-reviews__head h3 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  color: var(--text);
-}
-
-/* ── El puntaje de la comunidad ────────────────────────────────────────────
-   Dos columnas: el número con sus estrellas a la izquierda, el reparto por
-   estrella a la derecha. En un teléfono angosto el reparto baja abajo, que es
-   el orden correcto de importancia. */
-.wine-score {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px 18px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.wine-score__main {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-width: 92px;
-}
-
-/* ── El puntaje, cuando además abre las opiniones ───────────────────────────
-   Reemplaza a las dos barras de texto que había ("Leer las N opiniones de
-   otras personas" y "Ocultar las reseñas"). El bloque no cambia de aspecto —es
-   el mismo puntaje— salvo por el chevron, que es lo que dice que esto se toca
-   y en qué estado está. */
-.wine-score__main--tap {
-  position: relative;
-  padding: 4px 30px 4px 4px;
-  margin: -4px -30px -4px -4px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-score__main--tap:hover {
-    background: rgb(var(--paper-rgb) / 0.04);
-  }
-}
-
-.wine-score__caret {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  transition: transform var(--transition-fast), color var(--transition-fast);
-}
-
-.wine-score.is-open .wine-score__caret {
-  transform: translateY(-50%) rotate(180deg);
-  color: var(--accent-soft);
-}
-
-.wine-score__avg {
-  font-family: var(--font-family-serif);
-  font-size: 2.1rem;
-  line-height: 1;
-  font-weight: var(--weight-bold);
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.wine-score__count {
-  font-size: var(--text-2xs);
-  color: var(--text-muted);
-  text-align: center;
-}
-
-/* El reparto. Barras finas y en el dorado de las estrellas: es el mismo dato
-   contado de otra manera, no una estadística aparte. */
 .wine-score__bars {
-  flex: 1;
-  min-width: 150px;
   list-style: none;
-  margin: 0;
+  margin: 0 0 14px;
   padding: 0;
   display: grid;
   gap: 4px;
@@ -144,42 +42,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-.wine-reviews__empty {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-/* `.wine-reviews__cta` (el botón "escribí la primera") se fue con el formulario:
-   invitar a opinar es trabajo de WineOpinion, que está justo arriba en la ficha. */
-
-/* Acá vivían las trece reglas de `.review-form*`. El formulario de reseña ya no
-   se dibuja dentro de esta sección: escribir una opinión pasó a `WineOpinion`,
-   que tiene su propio CSS. Ninguno de estos selectores alcanzaba a nada. */
-
-/* ── Lista de reseñas ── */
 .review-list {
-  list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  list-style: none;
 }
 
 .review-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 13px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  padding: 14px 0;
 }
 
-/* `.review-card--mine` marcaba la reseña propia dentro de la lista. Ya no hace
-   falta: la tuya no se mezcla más acá, tiene su lugar en WineOpinion. */
+.review-card + .review-card,
+.wine-score__bars + .review-list {
+  border-top: 1px solid var(--divider);
+}
 
 .review-card__head {
   display: flex;
@@ -197,22 +76,6 @@
   color: var(--text);
 }
 
-/* La cosecha, en pastilla y en voz baja: acompaña al autor, no compite con él.
-   Es contexto de la opinión ("probó la 2019"), no un titular. */
-.review-card__vintage {
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* La inicial de quien firma. El fondo lo pone `.avatar-color--*` (index.css)
-   con el color que esa persona eligió en su perfil, así que acá no se declara:
-   uno propio pisaría a los siete y volverían a ser todos iguales. */
 .review-card__avatar {
   display: grid;
   place-items: center;
@@ -238,44 +101,4 @@
   color: var(--text-secondary);
   line-height: 1.55;
   white-space: pre-wrap;
-}
-
-/* `.review-card__actions` y sus enlaces (editar / borrar) tampoco se usan: esta
-   lista muestra las reseñas de los DEMÁS, y sobre esas no hay nada que hacer.
-   Editar y borrar la propia vive en WineOpinion. */
-
-/* Acá vivía `.wine-reviews__toggle`, la barra de texto que abría y cerraba las
-   reseñas ("Leer las 3 opiniones de otras personas" / "Ocultar las reseñas").
-   Se fue con ella: ahora abre y cierra el puntaje, que es lo que uno está
-   mirando cuando decide leer las opiniones. Ver `.wine-score__main--tap`. */
-
-/* La lista se abre y se cierra animando el alto (0fr a 1fr). Cerrada no suma el `gap` de la sección. */
-.review-fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  margin-top: -12px;
-  opacity: 0;
-  transition:
-    grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.review-fold.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.review-fold > .review-list {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.review-fold.is-open > .review-list > :first-child {
-  margin-top: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .review-fold {
-    transition: none;
-  }
 }

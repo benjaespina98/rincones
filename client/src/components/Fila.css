@@ -1,0 +1,70 @@
+/* Una fila de lista con divisor, y el título de sección que la encabeza. */
+.titulo-seccion {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fila__texto {
+  min-width: 0;
+}
+
+.fila__titulo {
+  display: block;
+  font-weight: var(--weight-medium);
+}
+
+.fila__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.fila__final {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.fila__valor {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.fila:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fila:hover .fila__final {
+    color: var(--text);
+  }
+}

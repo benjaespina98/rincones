@@ -1,92 +1,50 @@
-/* Sección plegable de la ficha del vino.
-   Misma caja que el resto de los bloques de la ficha (fondo elevado, borde
-   tenue, mismo radio): plegarse es una propiedad de la sección, no un tipo de
-   sección distinto, así que no puede verse como otra cosa. */
 .collapsible {
-  background: var(--surface-card);
-  border-radius: var(--radius-card);
-  overflow: hidden;
+  border-bottom: 1px solid var(--divider);
 }
 
 .collapsible__head {
-  width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  /* 52px: el encabezado ES el control que abre, así que tiene que medir como un
-     control y no como un título. */
-  min-height: 52px;
-  padding: 0 14px;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text);
+  font-size: var(--text-md);
   text-align: left;
-  cursor: pointer;
-  transition: background var(--transition-fast), transform 120ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .collapsible__head:hover {
-    background: var(--surface-hover);
-  }
-}
-
-.collapsible__head:active {
-  transform: scale(0.995);
 }
 
 .collapsible__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  color: var(--text);
+  flex: 1;
+  min-width: 0;
 }
 
-.collapsible__title .icon {
-  color: var(--accent-soft);
-}
-
-/* Qué hay adentro, con la sección cerrada. Empuja al chevron contra el borde y
-   se recorta antes de romper el renglón en 360px. */
 .collapsible__hint {
-  margin-left: auto;
   min-width: 0;
   overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-2xs);
-  color: var(--text-muted);
 }
 
 .collapsible__caret {
   flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  color: var(--text-secondary);
+  transition: transform 260ms var(--ease-ios);
 }
 
 .collapsible.is-open .collapsible__caret {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .collapsible__caret {
-    transition: none;
-  }
-}
-
-/* El truco de la fila que crece: 0fr no tiene altura, 1fr toma la del
-   contenido. Es lo único que permite animar hasta "el alto que haga falta"
-   sin conocerlo de antemano (max-height fijo se queda corto o sobra, según el
-   contenido de cada sección). */
 .collapsible__panel-wrap {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition:
-    grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: grid-template-rows 260ms var(--ease-ios), opacity 260ms var(--ease-ios);
 }
 
 .collapsible.is-open .collapsible__panel-wrap {
@@ -94,42 +52,24 @@
   opacity: 1;
 }
 
-/* ── POR QUÉ EL PANEL NO PUEDE TENER PADDING ────────────────────────────────
-   Éste es el elemento que el grid encoge a cero, y para que llegue a cero de
-   verdad tiene que ser una caja VACÍA: sin padding, sin borde. Un border-box con
-   26px de padding y un borde de 1px mide 27px por más que la fila valga `0fr` y
-   por más `overflow: hidden` que tenga — la altura se colapsa, el relleno no.
-
-   Y eso no se veía como "sobra un espacio": se veía como texto recortado
-   asomando por debajo del encabezado de la sección cerrada, pisando el borde de
-   la tarjeta. Fue exactamente el síntoma reportado.
-
-   El relleno vive en `__panel-inner`, que es contenido y puede medir lo que
-   quiera: el grid lo encoge junto con el resto. */
-.collapsible__panel-wrap > .collapsible__panel {
-  overflow: hidden;
+.collapsible__panel {
   min-height: 0;
-  padding: 0;
-  border: 0;
+  overflow: hidden;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .collapsible__panel-wrap {
-    transition: none;
-  }
+/* Abierta y quieta deja de recortar: un desplegable de adentro tiene que poder salirse. */
+.collapsible.is-open .collapsible__panel {
+  overflow: visible;
+  transition: overflow 0s 260ms allow-discrete;
 }
 
 .collapsible__panel-inner {
-  padding: 12px 14px 14px;
-  border-top: 1px solid var(--line);
+  padding: 4px 0 20px;
 }
 
-/* Los bloques que van adentro ya traen su propia caja (WineReviews, el precio):
-   adentro de la sección sobra, porque la caja ya la puso la sección. */
-.collapsible__panel-inner > .wine-reviews,
-.collapsible__panel-inner > .wine-price {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
+@media (prefers-reduced-motion: reduce) {
+  .collapsible__caret,
+  .collapsible__panel-wrap {
+    transition: none;
+  }
 }

@@ -4,14 +4,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* 40px y no --control-sm (34): un chip es algo que se toca, y los dos lugares
-     que lo usan —la hoja de filtros y las fichas sobre la lista— ya habían
-     subido a 40 por su cuenta. Se toca de 44, ver abajo. */
-  min-height: 40px;
+  /* 44px: es algo que se toca. */
+  min-height: 44px;
   padding: 0 14px;
   position: relative;
   border: 1px solid transparent;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-chip);
   background: rgb(var(--paper-rgb) / 0.08);
   color: var(--text-secondary);
   font-size: var(--text-sm);
@@ -127,12 +125,4 @@ span.chip:not(.chip--quitable) {
   transform: translate(-50%, -50%);
 }
 
-/* ── POR QUÉ 40 Y NO 44 ───────────────────────────────────────────────────
-   La ✕ se agranda con un pseudo-elemento porque 18px es un blanco imposible.
-   El cuerpo del chip no: 40px ya pasa AA con holgura —el mínimo de la pauta
-   2.5.8 es 24px— y estirarlo a 44 con el mismo truco no sale gratis. El área
-   invisible se mete 2px en lo que venga debajo, que en una fila de fichas
-   arriba de la lista es la lista misma: o el chip le roba el toque al primer
-   vino, o hay que ponerle z-index y empezar a pelear capas por cuatro
-   píxeles. Se dibuja de 40, se toca de 40, y queda dicho acá para que no se
-   "arregle" de nuevo. */
+/* La ✕ mide 18px y se agranda con un pseudo-elemento. */

@@ -1,4 +1,5 @@
 import TrackedCard from "./TrackedCard";
+import "./Fila.css";
 import "../styles/shared/DiscoverSections.css";
 
 /**
@@ -30,9 +31,7 @@ export default function FeaturedEvent({ event }) {
 
   return (
     <section className="dsec" aria-label="Evento destacado">
-      <div className="dsec__head">
-        <h2 className="dsec__title">Eventos</h2>
-      </div>
+      <h2 className="titulo-seccion">Eventos</h2>
 
       <TrackedCard item={event} variant="hero" />
     </section>

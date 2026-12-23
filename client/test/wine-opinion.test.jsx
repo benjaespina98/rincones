@@ -33,7 +33,21 @@ vi.mock("../src/context/ToastContext", () => ({
   useToast: () => ({ showSuccess, showError, addToast: vi.fn(), removeToast: vi.fn() }),
 }));
 
-const WineOpinion = (await import("../src/components/WineOpinion")).default;
+const { OpinionEstrellas, OpinionResena } = await import("../src/components/WineOpinion");
+const { HojaDeEstrellas } = await import("../src/components/PuntuarSheet");
+const { useOpinion } = await import("../src/hooks/useOpinion");
+
+/** Como en la ficha: una sola opinión repartida entre las estrellas de arriba y la fila de la reseña. */
+function WineOpinion(props) {
+  const opinion = useOpinion(props);
+  return (
+    <>
+      <OpinionEstrellas opinion={opinion} />
+      <OpinionResena opinion={opinion} />
+    </>
+  );
+}
+const puestas = () => screen.getAllByRole("button", { name: /estrellas?$/, pressed: true }).length;
 
 const vino = { name: "Saint Felicien", winery: "Catena Zapata", varietal: "Cabernet Franc" };
 
@@ -77,21 +91,43 @@ describe("puntuar sin escribir nada", () => {
 
     // La duda "¿quedó publicado?" aparece un rato después, cuando el toast ya no
     // está: la respuesta tiene que seguir visible.
-    await waitFor(() => expect(screen.getByText("Publicada")).toBeTruthy());
+    await waitFor(() => expect(puestas()).toBe(3));
+    expect(screen.getByText("Pública")).toBeTruthy();
+  });
+
+  it("antes de puntuar dice que la puntuación es pública, y no ofrece escribir", async () => {
+    render(<WineOpinion {...vino} />);
+    expect(screen.getByText("Si puntuás, se publica con tu nombre.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /reseña/i })).toBeNull();
+  });
+
+  it("un puntaje privado, cargado al agregar el vino, no esconde el aviso ni se presenta como público", async () => {
+    render(<WineOpinion {...vino} inicial={4} />);
+    await waitFor(() => expect(getWineReviews).toHaveBeenCalled());
+    expect(puestas()).toBe(4);
+    expect(screen.getByText("Si puntuás, se publica con tu nombre.")).toBeTruthy();
+    expect(screen.queryByText("Pública")).toBeNull();
+  });
+
+  it("con la reseña ya publicada, el aviso no hace falta", async () => {
+    getWineReviews.mockResolvedValue({ mine: { rating: 4, text: "" } });
+    render(<WineOpinion {...vino} />);
+    await waitFor(() => expect(screen.getByText("Pública")).toBeTruthy());
+    expect(screen.queryByText(/se publica con tu nombre/i)).toBeNull();
+  });
+
+  it("la hoja «Puntuar» también lo dice antes del toque", () => {
+    render(<HojaDeEstrellas wine={vino} opinion={{ rating: 0, saving: false, rate: vi.fn() }} onClose={vi.fn()} />);
+    expect(screen.getByText("Se publica con tu nombre.")).toBeTruthy();
   });
 
   it("escribir la reseña se ofrece recién con la puntuación ya publicada", async () => {
-    // El botón decía "Contá a qué te supo (opcional)": la aclaración estaba ahí
-    // porque sin ella se leía como el paso que faltaba para que la puntuación
-    // contara. Quien lo resuelve ahora es la confirmación de al lado
-    // ("Publicada"), que dice que lo importante YA pasó — así el botón puede
-    // llamarse por lo que hace y no cargar la aclaración encima.
     publishWineReview.mockResolvedValue({ rating: 4, text: "" });
     render(<WineOpinion {...vino} />);
 
     fireEvent.click(screen.getByRole("button", { name: "4 estrellas" }));
 
-    await waitFor(() => expect(screen.getByText("Publicada")).toBeTruthy());
+    await waitFor(() => expect(puestas()).toBe(4));
     expect(screen.getByRole("button", { name: /Escribir una reseña/i })).toBeTruthy();
   });
 
@@ -114,7 +150,7 @@ describe("puntuar sin escribir nada", () => {
     resolverCarga({ mine: null });
 
     // La puntuación tiene que seguir en pie.
-    await waitFor(() => expect(screen.getByText("Muy bueno")).toBeTruthy());
+    await waitFor(() => expect(puestas()).toBe(4));
   });
 
   it("si el guardado falla, la estrella vuelve a lo que de verdad hay publicado", async () => {
@@ -122,13 +158,13 @@ describe("puntuar sin escribir nada", () => {
     publishWineReview.mockRejectedValue(new Error("sin red"));
     render(<WineOpinion {...vino} />);
 
-    await waitFor(() => expect(screen.getByText("Flojo")).toBeTruthy());
+    await waitFor(() => expect(puestas()).toBe(2));
 
     fireEvent.click(screen.getByRole("button", { name: "5 estrellas" }));
 
     await waitFor(() => expect(showError).toHaveBeenCalled());
     // No puede quedar mostrando 5 sobre una reseña que sigue siendo de 2.
-    await waitFor(() => expect(screen.getByText("Flojo")).toBeTruthy());
+    await waitFor(() => expect(puestas()).toBe(2));
   });
 });
 
@@ -146,7 +182,7 @@ describe("la misma etiqueta, otra cosecha", () => {
   it("avisa antes de tocar ninguna estrella", async () => {
     render(<WineOpinion {...conOtraCosecha} />);
     await waitFor(() => expect(screen.getByText(/cosecha 2023/i)).toBeTruthy());
-    expect(screen.getByText(/4★/)).toBeTruthy();
+    expect(puestas()).toBe(4);
   });
 
   it("tocar una estrella nueva no publica sola: primero pregunta", async () => {
@@ -188,6 +224,7 @@ describe("la misma etiqueta, otra cosecha", () => {
     render(<WineOpinion {...conOtraCosecha} />);
     await waitFor(() => expect(screen.getByText(/cosecha 2023/i)).toBeTruthy());
 
+    fireEvent.click(screen.getByRole("button", { name: /Escribir una reseña/ }));
     fireEvent.click(screen.getByRole("button", { name: "Quitar mi puntuación" }));
 
     await waitFor(() => expect(deleteWineReview).toHaveBeenCalledTimes(1));
@@ -197,7 +234,7 @@ describe("la misma etiqueta, otra cosecha", () => {
   it("sin cosecha cargada de ningún lado, no hay nada que avisar", async () => {
     getWineReviews.mockResolvedValue({ mine: { rating: 4, text: "" } });
     render(<WineOpinion {...vino} />);
-    await waitFor(() => expect(screen.getByText("Muy bueno")).toBeTruthy());
+    await waitFor(() => expect(puestas()).toBe(4));
 
     expect(screen.queryByText(/cosecha/i)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "5 estrellas" }));
@@ -213,7 +250,7 @@ describe("editar después de puntuar antes de que cargue", () => {
     render(<WineOpinion {...vino} />);
     fireEvent.click(screen.getByRole("button", { name: "5 estrellas" }));
     responder({ mine: { rating: 3, text: "Mi reseña" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Tu reseña/ }));
     expect(screen.getByRole("textbox")).toHaveValue("Mi reseña");
   });
 });

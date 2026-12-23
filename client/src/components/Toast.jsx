@@ -46,26 +46,18 @@ const Toast = ({ message, type = "info", duration = 3000, action, onClose }) => 
     >
       <div className="toast__icon" aria-hidden="true"><Icon name={TYPE_ICONS[type] || "info"} size={18} /></div>
       <div className="toast__message">{message}</div>
-      {/* Dos acciones como mucho, y la segunda visualmente por debajo.
-          Abrir una botella dejó dos salidas que valen la pena a la vez —contar
-          el momento y deshacer— y con una sola había que elegir cuál perder.
-          Más de dos convierte el aviso en un menú, así que el componente no
-          acepta más: `action` es la que se propone y `action.secondary` la que
-          repara. */}
+      {/* Dos acciones como mucho: `secondary` propone seguir (Puntuar) y `action`, a la derecha, repara (Deshacer).
+          Más de dos convierte el aviso en un menú. */}
       {action?.label && typeof action?.onClick === "function" && (
         <div className="toast__actions">
-          <button className="toast__action" onClick={action.onClick} type="button">
-            {action.label}
-          </button>
           {action.secondary?.label && typeof action.secondary?.onClick === "function" && (
-            <button
-              className="toast__action toast__action--secondary"
-              onClick={action.secondary.onClick}
-              type="button"
-            >
+            <button className="toast__action toast__action--secondary" onClick={action.secondary.onClick} type="button">
               {action.secondary.label}
             </button>
           )}
+          <button className="toast__action" onClick={action.onClick} type="button">
+            {action.label}
+          </button>
         </div>
       )}
       {/* Con una acción el aviso se va solo: una "×" al lado de "Deshacer" competía con él. */}

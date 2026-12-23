@@ -63,7 +63,7 @@ const sacarFoto = () => {
 describe("escanear un vino que estaba en Favoritos", () => {
   it("lo saca, hereda corazón y notas, y Deshacer lo devuelve", async () => {
     sacarFoto();
-    fireEvent.click(await screen.findByRole("button", { name: /agregar a mi bodega/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^guardar$/i }));
     await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
     expect(wishApi.deleteWish).toHaveBeenCalledWith("d1");
     expect(wineApi.updateWine).toHaveBeenCalledWith("w1", { favorite: true, notes: "para el cumple" });
@@ -90,6 +90,6 @@ describe("una foto que no es una etiqueta", () => {
     expect(await screen.findByText(/no parece una etiqueta/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sacar otra foto/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /cargar a mano/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /agregar a mi bodega/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^guardar$/i })).toBeNull();
   });
 });

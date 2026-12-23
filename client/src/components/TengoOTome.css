@@ -1,0 +1,62 @@
+.destino__opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.destino__opciones button {
+  height: 48px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.destino__opciones button[aria-pressed="true"] {
+  border-color: var(--accent-light);
+  color: var(--text);
+}
+
+.destino__cajas {
+  display: flex;
+  justify-content: flex-end;
+  gap: 20px;
+  margin-top: -8px;
+}
+
+.destino__cajas button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .destino__cajas button:hover:not(:disabled) {
+    color: var(--text);
+  }
+}
+
+/* El dibujo de la última estrella, no su caja de 44px, queda sobre el margen. */
+.destino__estrellas {
+  flex-shrink: 0;
+  margin-right: -9px;
+}
+
+.destino__nota {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.destino + .agregar-hoja__guardar {
+  margin-top: 12px;
+}

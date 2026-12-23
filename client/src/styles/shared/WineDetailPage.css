@@ -1,1135 +1,339 @@
+/* La ficha de un vino, la tuya y la del catálogo: foto, nombre, estrellas, una acción, y filas con divisor. */
 .wine-detail-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-bottom: 32px;
 }
 
-/* La portada. Es la primera impresión del vino y era la parte más tímida de la
-   pantalla: 340px fijos con la botella recortada adentro.
-
-   Alto responsivo en vez de fijo: en un teléfono chico 340px se comían media
-   pantalla antes del contenido, y en uno grande sobraba fondo vacío. Con `vh`
-   la portada ocupa siempre la misma PROPORCIÓN de la vista. */
-.wine-detail-hero {
-  position: relative;
-  width: 100%;
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgb(var(--accent-light-rgb) / 0.35), transparent 65%),
-    linear-gradient(160deg, rgb(var(--accent-rgb) / 0.32) 0%, rgb(var(--bg-rgb) / 0.95) 100%);
-  /* Foto arriba y título ABAJO, en su propia franja: antes el nombre se dibujaba encima de la foto
-     y se pisaba con la botella y con el botón de ampliar. */
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  overflow: hidden;
-  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
-}
-
-/* ── EL FONDO LO PONE EL VINO, NO LA APP ────────────────────────────────────
-   El degradado de arriba es el respaldo para cuando no se sabe el tipo. Con
-   `data-wine-type` (ver WineDetailPage.jsx y CatalogWinePage.jsx) el color sale
-   del vino.
-
-   Donde más se nota es en las fichas SIN foto, que son la mayoría de las recién
-   cargadas: ahí el encabezado ocupa media pantalla y era el mismo violeta para
-   un Malbec que para un espumante. Con foto la diferencia es mínima, porque el
-   fondo ambiental de la propia etiqueta lo tapa casi entero.
-
-   El violeta de la marca no se va: se corre a la esquina y baja de intensidad.
-   Con puro color del tipo, la ficha dejaba de parecer de Rincones. */
-.wine-detail-hero[data-wine-type] {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgb(var(--type-rgb) / 0.34), transparent 66%),
-    radial-gradient(90% 70% at 0% 10%, rgb(var(--accent-light-rgb) / 0.16), transparent 60%),
-    linear-gradient(160deg, rgb(var(--type-rgb) / 0.2) 0%, rgb(var(--bg-rgb) / 0.95) 100%);
-}
-
-/* Degradado de cinco paradas, no de dos. `transparent 40% → 0.75 100%` es una
-   rampa lineal, y el ojo detecta dónde arranca: se veía una banda gris cruzando
-   la foto. Escalonándola (imitando una curva) el oscurecimiento no tiene
-   principio visible, la botella queda limpia arriba y el título apoya sobre
-   negro casi pleno abajo — que es lo que lo hace legible sobre cualquier
-   etiqueta, clara u oscura. */
-.wine-detail-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  /* Viñeta: las fotos de estudio traen un gris de fondo; los bordes se hunden en el negro de la app y la
-     botella queda como lo único iluminado. */
-  background:
-    radial-gradient(ellipse 62% 70% at 50% 42%, transparent 35%, rgb(var(--bg-deep-rgb) / 0.82) 100%),
-    linear-gradient(
-      180deg,
-      transparent 0%,
-      transparent 55%,
-      rgb(var(--bg-rgb) / 0.55) 100%
-    );
-  pointer-events: none;
-}
-
-/* ── Fondo ambiental ────────────────────────────────────────────────────────
-   La misma foto, ampliada y desenfocada, ocupando todo el encabezado. Es lo que
-   hace que la botella deje de verse como un recorte pegado sobre un rectángulo
-   violeta: el aire que la rodea pasa a ser de su propia etiqueta —el blanco del
-   papel, el verde del vidrio— y el borde de la foto se disuelve en él.
-
-   El violeta plano de antes no venía del vino ni de nada: era el mismo para un
-   Malbec que para un espumante. */
-.wine-detail-hero__ambient {
-  position: absolute;
-  /* Se desborda a propósito: el blur come los bordes y sin este margen se ve
-     una franja apagada de 20px alrededor. */
-  inset: -12%;
-  background-position: center;
-  background-size: cover;
-  filter: blur(38px) saturate(1.25) brightness(0.62);
-  transform: scale(1.08);
-  /* Nace apagado y se enciende cuando llega la foto (WineDetailHero marca .is-ready): el fondo es la
-     propia foto desenfocada, y aparecer de golpe antes que ella era el salto que se veía. */
-  opacity: 0;
-  transition: opacity 700ms var(--ease-out);
-}
-
-.wine-detail-hero__ambient.is-ready {
-  opacity: 0.9;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wine-detail-hero__ambient {
-    transition: none;
-  }
-}
-
-/* Con foto, el violeta de la base se apaga: ya no tiene que llenar nada y sólo
-   ensuciaría los colores que trae la etiqueta. */
-.wine-detail-hero.has-photo {
-  background: var(--bg);
-}
-
-/* `relative` y nada más: así queda por encima del fondo ambiental (que va antes
-   en el DOM) y por debajo del degradado que oscurece la base del encabezado —el
-   que hace legible el nombre del vino—. */
-.wine-detail-hero__placeholder {
-  position: relative;
-  width: 100%;
-  height: clamp(260px, 40vh, 340px);
-  flex-shrink: 0;
-}
-
-/* La foto es tocable: abre el visor a pantalla completa. Sin apariencia de
-   botón —lo que se toca es la foto—, pero con área de toque de foto entera. */
-.wine-detail-hero__photo-btn {
+/* ── La foto, de borde a borde ── */
+.ficha-foto {
   display: block;
+  flex-shrink: 0;
+  width: 100%;
+  height: 330px;
   padding: 0;
+  overflow: hidden;
   border: 0;
-  background: none;
+  border-radius: 0;
+  background: var(--surface-overlay);
+}
+
+button.ficha-foto {
   cursor: zoom-in;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.wine-detail-hero__photo-btn:active {
-  transform: scale(0.985);
-  transition: transform var(--transition-fast);
+/* La etiqueta suele estar en la mitad de arriba de la foto. */
+.ficha-foto .wine-photo__img {
+  object-position: 50% 20%;
 }
 
-/* La pista de que se puede ampliar. Chica y en una esquina: si la foto no
-   invitara a tocarse igual, el problema sería otro. */
-.wine-detail-hero__zoom {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid rgb(var(--paper-rgb) / 0.16);
-  background: rgb(var(--bg-rgb) / 0.55);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: rgb(var(--paper-rgb) / 0.85);
+.ficha-foto--sin {
+  height: 220px;
 }
 
-/* Sobre el fondo ambiental el halo violeta de la foto sobra: son dos capas de
-   color compitiendo alrededor de la misma botella. */
-.wine-detail-hero.has-photo .wine-photo--contain::after {
-  display: none;
-}
-
-/* Poster overlay (name + origin over the image) */
-.wine-detail-hero__overlay {
-  position: relative;
-  z-index: 2;
-  padding: 16px var(--card-pad-hero) 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.wine-detail-hero__name {
-  margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: clamp(1.7rem, 6vw, 2.3rem);
-  /* 800 y no 700: es el nombre de la botella sobre su propia foto, y tiene que
-     ganarle a una etiqueta que puede ser de cualquier color. Con 700 competía
-     de igual a igual con la región de abajo. */
-  font-weight: var(--weight-bold);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  color: var(--paper);
-}
-
-.wine-detail-hero__origin {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-regular);
-  color: var(--text-secondary);
-}
-
-.wine-detail-hero__actions {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  display: flex;
-  gap: 8px;
-}
-
-.wine-detail-hero__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  /* Era rgba(12,15,25,.68): un chip oscuro sobre una foto que también es
-     oscura, así que sólo se notaba por el borde de un píxel. Más claro y con
-     más blur despega del fondo aunque la foto de abajo sea igual de oscura. */
-  border: 1px solid rgb(var(--paper-rgb) / 0.22);
-  background: rgb(var(--paper-rgb) / 0.15);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--paper);
-  cursor: pointer;
-  transition: background var(--transition-fast), transform var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-detail-hero__icon-btn:hover {
-    background: var(--accent);
-  }
-}
-
-.wine-detail-hero__icon-btn:active {
-  transform: scale(0.92);
-}
-
-.wine-detail-body {
-  position: relative;
-  margin-top: 16px;
-  padding: 0 var(--page-pad-x);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  z-index: 1;
-}
-
-/* Edit form styles (inputs, divider, action buttons) are global — see App.css */
-
-/* ── Precio: comunitario + MercadoLibre ── */
-.wine-price {
-  display: grid;
-  gap: 12px;
-  padding: var(--card-pad);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
-}
-
-.wine-price__heading {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 12px;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  color: var(--text);
-}
-
-.wine-price__heading .icon {
+.ficha-corazon.is-on {
   color: var(--accent-light);
 }
 
-.wine-price__value {
-  font-family: var(--font-family-serif);
+.wine-detail-body {
+  width: 100%;
+  min-width: 0;
+  padding: 20px var(--page-pad-x) 24px;
+}
+
+/* ── Nombre ── */
+.ficha-titulo h2 {
+  margin: 0;
   font-size: var(--text-3xl);
   font-weight: var(--weight-bold);
-  color: var(--text);
-}
-
-.wine-price__value em {
-  font-family: var(--font-family-sans);
-  font-style: normal;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  color: var(--text-muted);
-}
-
-/* Sigue en uso en la ficha del catálogo (CatalogWinePage), que comparte esta
-   hoja: ahí un vino sin promedio no tiene chip de "lo que pagaste" con el que
-   contradecirse, así que decirlo está bien. */
-.wine-price__empty {
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-
-/* Lo que pagaste vos, contra el promedio. En voz baja: el número grande es el
-   de mercado —es el dato que uno vino a buscar— y esto lo pone en contexto. */
-.wine-price__yours {
-  margin: -4px 0 0;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-
-/* El link a MercadoLibre cuando NO hay promedio y va suelto, sin el plegable ni
-   la caja del bloque de precio alrededor. Ocupa el ancho como cualquier otra
-   sección de la ficha para que no se lea como un botón perdido. */
-.wine-price__meli--solo {
-  display: flex;
-  width: 100%;
-}
-
-.wine-price__meli {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 46px;
-  border-radius: var(--radius-md);
-  /* EXCEPCION: amarillo de Mercado Libre. Marca de terceros; el color es
-     lo que hace reconocible el boton, asi que no se tokeniza. */
-  border: 1px solid rgba(255, 229, 0, 0.35);
-  background: rgba(255, 229, 0, 0.1);
-  color: #ffe600;
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-  transition: background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-price__meli:hover {
-    background: rgba(255, 229, 0, 0.18);
-  }
-}
-
-/* ── Bienvenida del vino recién guardado ────────────────────────────────────
-   Se ve una vez en la vida de cada botella. Lleva el acento porque es un
-   momento, no un bloque: a los pocos segundos el usuario la cierra o se va, y
-   la misma curiosidad queda guardada dentro de "Sobre este vino". */
-.wine-welcome {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 13px 15px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-card);
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(var(--accent-light-rgb) / 0.08), transparent 62%),
-    var(--elevated);
-  animation: rincon-enter-down 320ms var(--ease-out) both;
-}
-
-.wine-welcome__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.wine-welcome__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--accent-soft);
-}
-
-.wine-welcome__close {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  /* El botón mide 44 para el dedo, pero se lo saca del flujo visual para que no
-     agrande la tarjeta ni empuje el título. */
-  margin: -12px -10px -12px 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.wine-welcome__fact {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  color: var(--text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wine-welcome { animation: none; }
-}
-
-/* Sin caja propia, por el mismo motivo que `.wine-id__grid` (ver ese
-   comentario): era una tarjeta bordeada conteniendo un botón con SU propio
-   borde y una fila de pastillas con el suyo — un marco de más alrededor de
-   controles que ya se distinguen solos. Sueltos en la página, con el aire que
-   ya da el `gap`, se leen tan claro como adentro de la caja y sin sumarle una
-   línea más a una pantalla que ya tiene la de la guarda arriba. */
-.wine-detail-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* "Abrí una botella" encabeza la caja de acciones: es lo que uno viene a hacer
-   con un vino que tiene en casa. Ocupa su propia fila para no competir por
-   ancho con el stepper y los íconos.
-   Ya no necesita `order: -1`: ahora también va primero en el DOM, así el orden
-   de lectura con teclado y lector de pantalla coincide con el visual. */
-.wine-detail-open {
-  flex: 1 0 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  border-radius: var(--radius-control);
-  border: 0;
-  background: var(--accent-fill);
-  color: var(--paper);
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-detail-open:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
-}
-
-.wine-detail-open:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-/* ── Eliminar ────────────────────────────────────────────────────────────────
-   Al pie, sin fondo y en el color de lo destructivo. No es un botón más de la
-   barra: es lo único de esta pantalla que no se puede deshacer del todo. */
-.wine-detail-danger {
-  display: flex;
-  justify-content: center;
-  padding-top: 14px;
-}
-
-.wine-detail-danger__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: var(--radius-control);
-  border: 0;
-  background: transparent;
-  color: var(--danger-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-detail-danger__btn:hover {
-    background: var(--danger-soft);
-  }
-}
-
-/* Moments */
-.wine-moments {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.wine-moments__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.wine-moments__header h3 {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  color: var(--text);
-}
-
-/* El opuesto exacto del "Se publica" de tu opinión, y por eso se ve igual de
-   discreto: los dos son la misma información —quién ve esto— y tienen que
-   leerse como pares, no como una advertencia y un adorno. */
-.wine-moments__private {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-family-base);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
-}
-
-.moment-form {
-  display: grid;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: var(--card-pad-compact);
-}
-
-.moment-form select,
-.moment-form input,
-.moment-form textarea {
-  width: 100%;
-  min-height: 44px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--bg-deep);
-  color: var(--text);
-  padding: 10px 12px;
-  font-size: var(--text-md);
-}
-
-.moment-form textarea {
-  min-height: 70px;
-  resize: vertical;
-}
-
-.moment-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.moment-item {
-  background: var(--elevated);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: var(--card-pad-compact) var(--card-pad);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: border-color var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .moment-item:hover {
-    border-color: var(--line-accent);
-  }
-}
-
-.moment-item__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--text-md);
-  color: var(--text);
-}
-
-.moment-item__head span {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-/* La fecha y el botón de compartir, agrupados: `.moment-item__head` sigue
-   siendo dos mitades en `space-between` —la ocasión a la izquierda, esto a la
-   derecha— en vez de tres columnas repartidas por partes iguales. */
-.moment-item__head-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.moment-item__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.moment-item__notes {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-/* ── Fotos del momento: picker (form) ── */
-.moment-photos {
-  display: grid;
-  gap: 8px;
-}
-
-.moment-photos__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--text-secondary);
-}
-
-.moment-photos__label small {
-  font-weight: var(--weight-regular);
-  color: var(--text-muted);
-}
-
-.moment-photos__grid {
-  display: flex;
-  gap: 8px;
-}
-
-.moment-photos__item {
-  position: relative;
-  width: 72px;
-  height: 72px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--line);
-}
-
-.moment-photos__item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.moment-photos__remove {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(var(--bg-rgb) / 0.8);
-  color: var(--paper);
-  cursor: pointer;
-}
-
-.moment-photos__add {
-  width: 72px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  gap: 2px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-card);
-  background: var(--glass);
-  color: var(--accent-soft);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .moment-photos__add:hover {
-    background: var(--surface);
-  }
-}
-
-/* ── Fotos del momento: display (card) ── */
-.moment-item__photos {
-  display: flex;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-/* Cada miniatura es un botón que abre el visor: se resetea el aspecto de botón
-   y manda la foto. */
-.moment-item__photos button {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: zoom-in;
-  line-height: 0;
-}
-
-.moment-item__photos img {
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-}
-
-@media (min-width: 640px) {
-  .wine-detail-body {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 0 20px;
-    width: 100%;
-  }
-}
-
-/* ── Desktop: hero as a poster on the left, details on the right ── */
-@media (min-width: 1024px) {
-  .wine-detail-page {
-    display: grid;
-    grid-template-columns: minmax(320px, 400px) 1fr;
-    gap: 32px;
-    align-items: start;
-    padding: 28px var(--page-pad-x);
-  }
-
-  .wine-detail-hero {
-    border-radius: var(--radius-2xl);
-    position: sticky;
-    /* Igual al aire de arriba de la página: con un valor mayor el póster se corría hacia
-       abajo en reposo y arrancaba por debajo de la columna de datos (era 92px). */
-    top: 28px;
-  }
-
-  .wine-detail-body {
-    max-width: none;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    gap: 18px;
-  }
-}
-
-/* ── CTA "Agregar a mi bodega" en la ficha de catálogo ── */
-.catalog-add-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 8px;
-  min-height: var(--control-lg);
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--accent-fill);
-  color: var(--paper);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-  transition: background var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .catalog-add-cta:hover:not(:disabled) {
-    background: var(--accent-strong, var(--accent));
-  }
-}
-
-.catalog-add-cta:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.catalog-add-cta.is-added {
-  background: var(--glass);
-  color: var(--accent-soft);
-  border: 1px solid var(--border-card);
-}
-
-.catalog-add-cta:disabled {
-  cursor: default;
-}
-
-/* ══ LA FICHA, MÁS VISUAL Y MENOS TEXTO ═════════════════════════════════════
-   1. La botella manda: el escenario sube de 340 a 460px como máximo y la foto pierde el aire de 9% que la achicaba.
-   2. Detrás, un cono de luz y debajo una sombra de apoyo: se lee como un objeto sobre una mesa, no como un recorte.
-   3. Respira (4px en 7 s) y entra con un leve ascenso. Sólo transform y opacity.
-   4. El resumen se recorta a tres renglones con «Leer más». */
-.wine-detail-hero__placeholder {
-  height: clamp(320px, 54vh, 460px);
-}
-
-.wine-detail-hero__placeholder > * {
-  position: relative;
-  z-index: 1;
-}
-
-.wine-detail-hero__placeholder::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: radial-gradient(42% 58% at 50% 46%, rgb(var(--paper-rgb) / 0.2), transparent 72%);
-  pointer-events: none;
-}
-
-.wine-detail-hero__placeholder::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 6%;
-  width: 34%;
-  height: 16px;
-  z-index: 0;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(var(--ink-rgb) / 0.55), transparent);
-  filter: blur(3px);
-  pointer-events: none;
-}
-
-.wine-detail-hero .wine-photo--contain .wine-photo__img {
-  padding: 3% 0 6%;
-  filter: none;
-}
-
-@keyframes ficha-botella-entra {
-  from { opacity: 0; transform: translateY(14px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-
-.wine-detail-hero .wine-photo--contain.is-loaded .wine-photo__img {
-  /* Entra y se queda quieta: el flote lento dejaba la botella siempre en subpíxeles, o sea, borrosa. */
-  animation: ficha-botella-entra 520ms var(--ease-out) both;
-}
-
-/* Las secciones entran de a una al llegar a la ficha. */
-.wine-detail-body > * {
-  animation: rincon-enter-up 420ms var(--ease-out) both;
-}
-
-.wine-detail-body > :nth-child(2) { animation-delay: 70ms; }
-.wine-detail-body > :nth-child(3) { animation-delay: 140ms; }
-.wine-detail-body > :nth-child(4) { animation-delay: 210ms; }
-.wine-detail-body > :nth-child(n + 5) { animation-delay: 280ms; }
-
-@media (prefers-reduced-motion: reduce) {
-  .wine-detail-hero .wine-photo--contain.is-loaded .wine-photo__img,
-  .wine-detail-body > * {
-    animation: none;
-  }
-}
-
-/* Fondo casi negro: la botella es la protagonista. */
-.wine-detail-hero__ambient {
-  filter: blur(38px) saturate(1.2) brightness(0.34);
-}
-
-/* ══ LISTAS AGRUPADAS ═══════════════════════════════════════════════════════
-   Una superficie neutra por grupo, sin borde; adentro, separadores finos que no llegan al borde izquierdo. */
-.wine-detail-body .wine-group {
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-}
-
-.wine-detail-body .wine-price .wine-price__heading {
-  margin: 0;
-}
-
-/* ── El stock: cuántas hay, corregir y sumar, en un solo renglón ── */
-.wine-stock {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  min-height: 56px;
-  padding: 6px 8px 6px 16px;
-}
-
-.wine-stock__count {
-  margin-right: auto;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-}
-
-.wine-stock__count strong {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.wine-stock .qty-btn {
-  width: 44px;
-  height: 44px;
-}
-
-.wine-qty-correct {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--accent-soft);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.wine-qty-correct:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.wine-detail-tomado {
-  flex-basis: 100%;
-  padding-left: 16px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-/* ── Notas y datos tuyos ── */
-.wine-detail-notes {
-  padding: 12px 16px;
-}
-
-.wine-detail-notes h3 {
-  margin: 0 0 4px;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-}
-
-.wine-detail-notes p {
-  margin: 0;
-  color: var(--text);
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-.wine-datos {
-  padding: 0;
-}
-
-.wine-datos__row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 10px 16px;
-  font-size: var(--text-base);
-}
-
-.wine-datos__row + .wine-datos__row::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 16px;
-  height: 1px;
-  background: var(--line);
-}
-
-.wine-datos__row dt {
-  color: var(--text-secondary);
-}
-
-.wine-datos__row dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--text);
-  text-align: right;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
-/* ── Títulos de zona ── */
-.wine-zone {
-  margin: 8px 0 -4px;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  color: var(--text);
+.ficha-titulo p {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-secondary);
 }
 
-/* ── Sobre este vino ── */
-.wine-about {
-  display: grid;
+.ficha-titulo h2 + p {
+  margin-top: 6px;
+}
+
+/* ── Estrellas ── */
+.opinion {
+  margin-top: 10px;
+}
+
+.opinion__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
 }
 
-.wine-about__head {
+.opinion__cuando,
+.opinion__nota {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* ── La acción primaria y la cantidad ── */
+.ficha-accion {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.ficha-accion .btn {
+  flex: 1;
+}
+
+.ficha-cantidad {
+  min-width: 56px;
+  min-height: 50px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface-overlay);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Secciones, texto y filas ── */
+.ficha-seccion h3 {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.wine-about__head h3 {
-  margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-lg);
+  gap: 12px;
+  margin: 32px 0 14px;
+  font-size: var(--text-title, 1.125rem);
   font-weight: var(--weight-bold);
-  color: var(--text);
+  letter-spacing: -0.01em;
 }
 
 .wine-about__tag {
   font-size: var(--text-xs);
-  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  color: var(--text-secondary);
 }
 
+.ficha-texto,
 .wine-about__summary {
   margin: 0;
-  color: var(--text);
-  font-size: var(--text-base);
-  line-height: 1.65;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
 }
 
-.wine-about__disclosure {
-  display: grid;
+.ficha-filas {
+  margin: 0;
 }
 
-/* 0fr no ocupa alto y 1fr toma el del contenido: el mismo gesto que CollapsibleSection. */
+.ficha-filas > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.wine-about__summary + .ficha-filas {
+  margin-top: 8px;
+}
+
+.ficha-filas dt {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.ficha-filas dd {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.ficha-filas dd strong {
+  font-weight: inherit;
+}
+
+.wine-id__ventana {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* «Leer más» se abre en el lugar. */
 .wine-about__more {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition:
-    grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: grid-template-rows 260ms var(--ease-ios), opacity 260ms var(--ease-ios);
 }
 
-.wine-about__more[aria-hidden="false"] {
+.wine-about__more:not([inert]) {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
-/* La caja que el grid encoge no lleva relleno: va en la de adentro. */
 .wine-about__more-inner {
   min-height: 0;
   overflow: hidden;
 }
 
-.wine-about__more-content {
-  display: grid;
-  gap: 10px;
-  padding-bottom: 4px;
+.wine-about__more-inner .wine-about__summary {
+  margin-top: 14px;
 }
 
-.wine-about__body,
-.wine-about__fact-fun {
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.wine-about__toggle {
+/* Un enlace dentro de la ficha: texto violeta, 44px de alto. */
+.ficha-enlace {
   display: inline-flex;
   align-items: center;
-  justify-self: start;
-  gap: 4px;
   min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-soft);
+  color: var(--accent-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  cursor: pointer;
 }
 
-.wine-about__toggle .icon {
-  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+/* Dentro de una fila no la hace más alta: el área de toque sale para afuera. */
+.ficha-filas .ficha-enlace {
+  margin-block: -12px;
 }
 
-.wine-about__toggle[aria-expanded="true"] .icon {
-  transform: rotate(180deg);
-}
-
-.wine-about__block {
-  display: grid;
-  gap: 6px;
-}
-
-.wine-about__label,
-.wine-about .wine-structure__title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-muted);
-}
-
-.wine-about__chips,
-.wine-about__profile {
+.ficha-dato {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 20px;
 }
 
-.wine-about__chip,
-.wine-about__pill {
-  padding: 4px 10px;
-  border-radius: var(--radius-tag);
-  background: var(--surface);
+.ficha-dato .ficha-texto {
+  flex: 1;
+}
+
+.ficha-dato .app-topbar__nav-btn {
+  flex-shrink: 0;
+  margin: -10px -12px 0 0;
   color: var(--text-secondary);
-  font-size: var(--text-sm);
 }
 
-.wine-about__facts {
+/* ── Las filas que se abren o llevan a otro lado ── */
+.ficha-enlaces {
+  margin-top: 16px;
+  border-top: 1px solid var(--divider);
+}
+
+.ficha-fila-enlace {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.wine-about__fact {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.wine-about__fact strong {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--divider);
   color: var(--text);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-md);
+}
+
+.ficha-fila-enlace .icon {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+/* ── Campos y botones de lo que se escribe acá ── */
+.ficha-campo,
+.moment-form input,
+.moment-form textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--surface-overlay);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.ficha-campo::placeholder,
+.moment-form input::placeholder,
+.moment-form textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.ficha-campo:focus,
+.moment-form input:focus,
+.moment-form textarea:focus {
+  outline: none;
+  border-color: var(--accent-light);
+}
+
+.ficha-campo,
+.moment-form textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.ficha-botones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 /* ── Momentos ── */
-.wine-moments__add-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--accent-soft);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
+.moment-form {
+  display: grid;
+  gap: 10px;
 }
 
-.moment-form {
-  animation: rincon-enter-down 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+.moment-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.moment-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-md);
+}
+
+.moment-item__head strong {
+  font-weight: var(--weight-medium);
+}
+
+.moment-item__head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 
 .moment-item__more {
@@ -1140,160 +344,169 @@
   height: 44px;
   margin: -10px -12px -10px 0;
   border: 0;
-  border-radius: var(--radius-control);
   background: none;
-  color: var(--text-muted);
-  cursor: pointer;
+  color: var(--text-secondary);
 }
 
-.moment-actions {
-  display: grid;
-}
-
-.moment-actions button {
+.moment-item__meta {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  color: var(--text);
-  font-size: var(--text-md);
-  text-align: left;
-  cursor: pointer;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 
-.moment-actions button:last-child {
-  border-bottom: 0;
-}
-
-.moment-actions button.is-danger {
-  color: var(--danger-text);
-}
-
-/* ── Editor: los separadores sin mayúsculas ── */
-.wine-detail-body .scan-section-divider {
+.moment-item__notes {
+  margin: 0;
   font-size: var(--text-sm);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* ── Sin foto: encabezado compacto, botella chica al lado del nombre ── */
-.wine-detail-hero.is-compact {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  grid-template-areas:
-    ". actions"
-    "art text";
-  align-items: center;
-  gap: 8px 14px;
-  padding: 12px var(--page-pad-x) 4px;
-  background: none;
-}
-
-.wine-detail-hero.is-compact::after,
-.wine-detail-hero.is-compact .wine-detail-hero__placeholder::before,
-.wine-detail-hero.is-compact .wine-detail-hero__placeholder::after {
-  display: none;
-}
-
-.wine-detail-hero.is-compact .wine-detail-hero__placeholder {
-  grid-area: art;
-  width: 64px;
-  height: 92px;
-  overflow: hidden;
-  border-radius: var(--radius-photo);
-}
-
-.wine-detail-hero.is-compact .wine-detail-hero__overlay {
-  grid-area: text;
-  min-width: 0;
-  padding: 0;
-}
-
-.wine-detail-hero.is-compact .wine-detail-hero__name {
-  font-size: var(--text-2xl);
+  line-height: 1.5;
+  color: var(--text-body);
   overflow-wrap: anywhere;
 }
 
-.wine-detail-hero.is-compact .wine-detail-hero__actions {
-  position: static;
-  grid-area: actions;
-  justify-self: end;
-}
-
-/* ── Catálogo: un primario, un secundario y el escaneo como enlace ── */
-.catalog-actions {
+.moment-photos {
   display: grid;
   gap: 8px;
 }
 
-.catalog-actions .catalog-add-cta {
-  margin: 0;
+.moment-photos__label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 
-.catalog-have-btn,
-.catalog-scan-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.moment-photos__grid,
+.moment-item__photos {
+  display: flex;
   gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--surface-card);
-  color: var(--accent-soft);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
+}
+
+.moment-photos__item {
+  position: relative;
+}
+
+.moment-photos__item img,
+.moment-item__photos img,
+.moment-photos__add {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-photo);
+  object-fit: cover;
+}
+
+.moment-photos__add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  background: var(--surface-overlay);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
-.catalog-scan-link {
+/* 44px de toque alrededor de un círculo de 22. */
+.moment-photos__remove {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
   background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
+  color: var(--paper);
 }
 
-.catalog-have-btn:disabled {
-  cursor: default;
+.moment-photos__remove .icon {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgb(var(--bg-rgb) / 0.8);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wine-about__more,
-  .wine-about__toggle .icon {
-    transition: none;
-  }
-
-  .moment-form {
-    animation: none;
-  }
+.moment-item__photos button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
 }
 
+/* ── Ficha del catálogo ── */
+.catalog-actions {
+  display: grid;
+  justify-items: center;
+  margin-top: 20px;
+}
 
-/* Ficha del catálogo: este vino ya es tuyo. */
 .catalog-propio {
-  flex-basis: 100%;
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--success-text);
+  color: var(--text-secondary);
 }
 
 .catalog-propio button {
   min-height: 44px;
-  margin-left: auto;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--accent-text);
-  font: inherit;
   font-weight: var(--weight-medium);
-  cursor: pointer;
+}
+
+/* ── Escritorio: la foto a la izquierda, quieta; los datos a la derecha ── */
+@media (min-width: 1024px) {
+  .wine-detail-page {
+    display: grid;
+    grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+    gap: 64px;
+    align-items: start;
+    padding: 12px var(--page-pad-x) 40px;
+  }
+
+  .ficha-foto {
+    position: sticky;
+    top: 12px;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--radius-photo);
+  }
+
+  .ficha-foto .wine-photo__img {
+    object-position: center;
+  }
+
+  .wine-detail-body {
+    max-width: 640px;
+    padding: 0;
+  }
+
+  .ficha-titulo h2 {
+    font-size: 2rem;
+  }
+
+  .ficha-accion .btn {
+    flex: 0 0 220px;
+  }
+
+  .catalog-actions {
+    justify-items: start;
+  }
+
+  .catalog-actions .btn {
+    max-width: 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wine-about__more {
+    transition: none;
+  }
 }

@@ -18,6 +18,7 @@ import {
   contarEscritura,
   oyentes,
   aplicarACache,
+  conservarFoto,
 } from "../utils/bodegaCache";
 
 // Se reexportan para quien ya los importaba desde el hook.
@@ -165,7 +166,7 @@ export const useWineCollection = () => {
 
   const updateWine = useCallback(async (id, payload) => {
     const updated = await updateWineApi(id, payload);
-    aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
+    aplicar((prev) => prev.map((wine) => (wine._id === id ? conservarFoto(updated, wine) : wine)));
     return updated;
   }, [aplicar]);
 
@@ -186,7 +187,7 @@ export const useWineCollection = () => {
 
   const adjustStock = useCallback(async (id, delta, extra) => {
     const updated = await adjustWineStock(id, delta, extra);
-    aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
+    aplicar((prev) => prev.map((wine) => (wine._id === id ? conservarFoto(updated, wine) : wine)));
     return updated;
   }, [aplicar]);
 
@@ -200,27 +201,27 @@ export const useWineCollection = () => {
    */
   const openBottle = useCallback(async (id, cantidad = 1) => {
     const updated = await openBottleApi(id, cantidad);
-    aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
+    aplicar((prev) => prev.map((wine) => (wine._id === id ? conservarFoto(updated, wine) : wine)));
     return updated;
   }, [aplicar]);
 
   /** Deshacer botellas abiertas: vuelven a su lote y el historial queda como estaba. */
   const undoOpenBottle = useCallback(async (id, wasTasted, cantidad = 1, consumosAntes, ultimaAntes, ultimaDespues, desde) => {
     const updated = await undoOpenBottleApi(id, wasTasted, cantidad, consumosAntes, ultimaAntes, ultimaDespues, desde);
-    aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
+    aplicar((prev) => prev.map((wine) => (wine._id === id ? conservarFoto(updated, wine) : wine)));
     return updated;
   }, [aplicar]);
 
   /** Corregir el número (sin consumo) y su deshacer exacto. Devuelve `{ wine, stock }`: ver `corregirStock` en wineApi. */
   const corregirStock = useCallback(async (id, total) => {
     const resultado = await corregirStockApi(id, total);
-    aplicar((prev) => prev.map((wine) => (wine._id === id ? resultado.wine : wine)));
+    aplicar((prev) => prev.map((wine) => (wine._id === id ? conservarFoto(resultado.wine, wine) : wine)));
     return resultado;
   }, [aplicar]);
 
   const deshacerCorreccion = useCallback(async (id, aplicado, opciones) => {
     const updated = await deshacerCorreccionApi(id, aplicado, opciones);
-    if (updated) aplicar((prev) => prev.map((wine) => (wine._id === id ? updated : wine)));
+    if (updated) aplicar((prev) => prev.map((wine) => (wine._id === id ? conservarFoto(updated, wine) : wine)));
     return updated;
   }, [aplicar]);
 

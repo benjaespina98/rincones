@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
-import ConceptTerm from "./ConceptTerm";
-import Segmented from "./Segmented";
+import TengoOTome from "./TengoOTome";
 import { WINE_TYPE_LABELS, WINERIES, REGIONS, VARIETALS } from "../data/wineReference";
 import { composeDisplayName, guessWineType, confidenceLevel } from "../utils/wineIdentity";
 import {
@@ -27,7 +26,7 @@ import "./ScanReview.css";
 
 const FIELD_LABELS = {
   winery: "Bodega",
-  name: "Nombre del vino",
+  name: "Nombre",
   varietal: "Uva",
   vintage: "Cosecha",
   region: "Región",
@@ -53,21 +52,6 @@ const NAME_PARTS = ["line", "properName"];
 const EDITABLE_FIELDS = ["winery", NAME_FIELD, "varietal", "vintage", "region"];
 // El orden en pantalla: nombre, bodega, uva, cosecha, región. Después van el tipo y las botellas.
 const DISPLAY_FIELDS = [NAME_FIELD, "winery", "varietal", "vintage", "region"];
-
-/**
- * Qué concepto explica cada rótulo.
- *
- * Es el único momento del recorrido en que la persona tiene una etiqueta
- * adelante y está tratando de descifrarla: acá "Región" y qué significa
- * "Reserva" en el nombre son preguntas de verdad, y en cualquier otra pantalla
- * serían un glosario que nadie abre.
- */
-const FIELD_CONCEPTS = {
-  winery: "etiqueta",
-  [NAME_FIELD]: "reserva",
-  region: "terroir",
-  varietal: "uvas",
-};
 
 const DATALISTS = {
   winery: { id: "sr-wineries", options: WINERIES },
@@ -122,6 +106,8 @@ export default function ScanReview({
    */
   const [destino, setDestino] = useState("tengo");
   const [cantidad, setCantidad] = useState(1);
+  // "Tu puntaje", sólo con "Ya lo tomé". Tocar la misma estrella lo saca.
+  const [puntaje, setPuntaje] = useState(0);
   const botellas = destino === "tomado" ? 0 : cantidad;
   // Si la lectura salió tan floja que no hay campo puntual que señalar, se
   // esconde el formulario detrás de "Completar los datos a mano" (ver
@@ -385,6 +371,7 @@ export default function ScanReview({
       type: derivedType,
       name: nombreAGuardar,
       quantity: botellas,
+      rating: destino === "tomado" ? puntaje : 0,
       // La evidencia con la que el servidor decide si esto puede publicarse.
       identSource: isManual ? "manual" : reading?.source === "ocr" ? "ocr" : "scan",
       identConfidence: conf,
@@ -392,39 +379,40 @@ export default function ScanReview({
     });
   };
 
+  const resumen = [values.varietal, values.region].map((t) => t.trim()).filter(Boolean).join(" · ");
   const verificado = !isManual && verification?.status === "confirmado" && issues.length === 0;
 
   return (
     <form className="scan-review" onSubmit={submit}>
       <header className="scan-review__hero">
-        {/* Sin foto (carga a mano) no se reserva el marco: un recuadro vacío no dice nada. */}
-        {photo && <img className="scan-review__photo" src={photo} alt="Foto de la etiqueta que escaneaste" />}
-        <h2 className="scan-review__title">{title || (isManual ? "Nuevo vino" : "Vino sin nombre")}</h2>
-        {/* Con el nombre igual a la bodega, decirlo dos veces no suma. */}
-        {values.winery && values.winery.trim() !== title && <p className="scan-review__winery">{values.winery}</p>}
-        {verificado && (
-          <p
-            className="scan-review__badge"
-            title={VERIFICACION_COPY[verification.source] || "Encontramos este vino en el catálogo"}
-          >
-            <Icon name="check" size={13} /> Verificado
-          </p>
-        )}
+        {/* Sin foto (carga a mano) no se reserva el lugar: un recuadro vacío no dice nada. */}
+        {photo && <img className="scan-review__photo" src={photo} alt="Foto de la etiqueta" />}
+        <div className="scan-review__cabeza">
+          <h2 className="scan-review__title">{title || (isManual ? "Nuevo vino" : "Vino sin nombre")}</h2>
+          {resumen && <p className="scan-review__resumen">{resumen}</p>}
+          {verificado && (
+            <p
+              className="scan-review__badge"
+              title={VERIFICACION_COPY[verification.source] || "Encontramos este vino en el catálogo"}
+            >
+              <Icon name="check" size={14} /> Verificado
+            </p>
+          )}
+        </div>
       </header>
 
       {sinIdentificar && !revelarDatos ? (
         <div className="scan-review__unidentified" role="status">
-          <Icon name="alert-triangle" size={20} className="scan-review__unidentified-icon" />
           <p className="scan-review__unidentified-title">No se pudo identificar el vino</p>
           <div className="scan-review__unidentified-actions">
             {onRescan && (
               <button type="button" className="scan-review__btn-primary" onClick={onRescan}>
-                <Icon name="camera" size={16} /> Intentar nuevamente
+                Intentar nuevamente
               </button>
             )}
             {onManual && (
               <button type="button" className="scan-review__btn-secondary" onClick={onManual}>
-                <Icon name="pencil" size={16} /> Cargar a mano
+                Cargar a mano
               </button>
             )}
           </div>
@@ -452,15 +440,15 @@ export default function ScanReview({
               <div className="scan-review__suggestion-actions">
                 <button
                   type="button"
-                  className="scan-review__btn-primary"
+                  className="scan-review__btn-secondary"
                   onClick={() => aplicarCandidato(verification.candidate)}
                   disabled={saving}
                 >
-                  <Icon name="check" size={16} /> Sí, es ese
+                  Sí, es ese
                 </button>
                 <button
                   type="button"
-                  className="scan-review__btn-secondary"
+                  className="scan-review__link"
                   onClick={() => setSugerencia("descartada")}
                   disabled={saving}
                 >
@@ -490,7 +478,7 @@ export default function ScanReview({
             </div>
           )}
 
-          {/* ── LA LISTA: una fila por dato, label chico arriba y el valor abajo ──────────────── */}
+          {/* La lista: una fila por dato, el rótulo a la izquierda y el valor a la derecha. */}
           <div className="scan-review__list">
             {DISPLAY_FIELDS.map((field) => {
               const dl = DATALISTS[field];
@@ -498,19 +486,17 @@ export default function ScanReview({
               return (
                 <label key={field} className={`scan-review__row ${marca ? "is-marcada" : ""}`}>
                   <span className="scan-review__rowlabel">
-                    {FIELD_CONCEPTS[field] ? (
-                      <ConceptTerm id={FIELD_CONCEPTS[field]} ctx={{ wine: values }}>
-                        {FIELD_LABELS[field]}
-                      </ConceptTerm>
-                    ) : (
-                      FIELD_LABELS[field]
-                    )}
+                    {FIELD_LABELS[field]}
+                    {marca && <span className="scan-review__marca" id={`sr-marca-${field}`}>{marca}</span>}
                   </span>
                   <input
                     type={field === "vintage" ? "number" : "text"}
                     inputMode={field === "vintage" ? "numeric" : undefined}
                     min={field === "vintage" ? 1800 : undefined}
                     max={field === "vintage" ? new Date().getFullYear() + 1 : undefined}
+                    // El nombre es sólo el rótulo; la marca («Revisá») va aparte, como descripción.
+                    aria-label={FIELD_LABELS[field]}
+                    aria-describedby={marca ? `sr-marca-${field}` : undefined}
                     value={valueOf(field)}
                     onChange={(e) => setField(field, e.target.value)}
                     placeholder={field === NAME_FIELD ? "Lo que dice grande" : FIELD_LABELS[field]}
@@ -519,7 +505,6 @@ export default function ScanReview({
                     disabled={saving}
                     autoComplete="off"
                   />
-                  {marca && <span className="scan-review__marca">{marca}</span>}
                   {dl && (
                     <datalist id={dl.id}>
                       {dl.options.map((o) => (
@@ -548,76 +533,17 @@ export default function ScanReview({
             </label>
           </div>
 
-          {DISPLAY_FIELDS.some((f) => marcaDe(f)) && (
-            <p className="scan-review__nota">
-              <span className="scan-review__punto" aria-hidden="true" /> Conviene mirarlo en la botella
-            </p>
-          )}
-
-          {/* Dos respuestas a la vista; la cantidad sólo existe si la tenés. */}
-          <Segmented
-            className="scan-review__destino"
-            ariaLabel="¿La tenés o ya la tomaste?"
-            value={destino}
-            onChange={setDestino}
-            options={[
-              { id: "tengo", label: "Lo tengo" },
-              { id: "tomado", label: "Ya lo tomé" },
-            ]}
+          <TengoOTome
+            destino={destino}
+            onDestino={setDestino}
+            cantidad={cantidad}
+            onCantidad={setCantidad}
+            puntaje={puntaje}
+            onPuntaje={setPuntaje}
+            disabled={saving}
           />
 
-          {/* Siempre en el DOM para poder animar el alto; cerrada queda inerte y fuera del lector. */}
-          <div
-            className={`scan-review__plegable ${destino === "tengo" ? "is-abierto" : ""}`}
-            inert={destino !== "tengo"}
-            aria-hidden={destino !== "tengo"}
-          >
-            <div>
-              <div className="scan-review__list">
-                <div className="scan-review__row scan-review__row--cantidad">
-                  <span className="scan-review__rowlabel">Botellas</span>
-                  <div className="scan-qty__row">
-                    <div className="scan-qty__stepper">
-                      <button
-                        type="button"
-                        onClick={() => setCantidad((n) => Math.max(1, n - 1))}
-                        disabled={saving || cantidad <= 1}
-                        aria-label="Una botella menos"
-                      >
-                        <Icon name="minus" size={16} />
-                      </button>
-                      <span className="scan-qty__n" aria-live="polite">
-                        {cantidad}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setCantidad((n) => Math.min(99, n + 1))}
-                        disabled={saving || cantidad >= 99}
-                        aria-label="Una botella más"
-                      >
-                        <Icon name="plus" size={16} />
-                      </button>
-                    </div>
-                    <div className="scan-qty__presets">
-                      {[6, 12].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          className={`scan-qty__preset ${cantidad === n ? "is-active" : ""}`}
-                          onClick={() => setCantidad(n)}
-                          disabled={saving}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Las otras dos salidas, en voz baja: lo que casi todos vienen a hacer es sumarlo a la bodega. */}
+          {/* Las otras salidas, en voz baja. */}
           <div className="scan-review__otras">
             <button
               type="button"
@@ -626,7 +552,7 @@ export default function ScanReview({
               disabled={saving || !nombreAGuardar || !onConsult}
               title="Ver la información de este vino sin guardarlo"
             >
-              Solo consultar
+              Sólo consultar
             </button>
             <button
               type="button"
@@ -634,27 +560,16 @@ export default function ScanReview({
               onClick={() => onWish?.({ ...values, type: derivedType, name: nombreAGuardar })}
               disabled={saving || !nombreAGuardar}
             >
-              <Icon name="heart" size={15} /> Marcar como favorito
+              Marcar como favorito
+            </button>
+            <button type="button" className="scan-review__link" onClick={onRescan || onCancel} disabled={saving}>
+              {onRescan ? "Escanear otra" : "Cancelar"}
             </button>
           </div>
 
-          {/* La barra de abajo: un solo botón primario, fijo. El secundario es repetir la foto (o salir,
-              en la carga a mano). */}
           <div className="scan-review__bar">
-            <button
-              type="button"
-              className="scan-review__secondary"
-              onClick={onRescan || onCancel}
-              disabled={saving}
-            >
-              {onRescan ? "Escanear otra" : "Cancelar"}
-            </button>
-            <button
-              type="submit"
-              className="scan-review__save"
-              disabled={saving}
-            >
-              {saving ? "Guardando…" : destino === "tomado" ? "Anotar como tomado" : "Agregar a mi bodega"}
+            <button type="submit" className="scan-review__save" disabled={saving}>
+              {saving ? "Guardando…" : "Guardar"}
             </button>
           </div>
         </>

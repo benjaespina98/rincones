@@ -89,9 +89,16 @@ export const aplicarACache = (actualizar) => {
   return true;
 };
 
+/**
+ * La respuesta de una escritura no trae la foto del banco compartido (sólo la del vino): sin esto, tomar una botella
+ * dejaba la tarjeta sin foto hasta la próxima carga.
+ */
+export const conservarFoto = (nuevo, anterior) =>
+  nuevo?.image || !anterior?.image ? nuevo : { ...nuevo, image: anterior.image, imageSource: anterior.imageSource };
+
 /** Reemplaza un vino ya cargado por su versión nueva, en el caché y en las listas montadas. */
 export const reemplazarVinoEnBodega = (wine) =>
-  aplicarACache((prev) => prev.map((w) => (w._id === wine?._id ? wine : w)));
+  aplicarACache((prev) => prev.map((w) => (w._id === wine?._id ? conservarFoto(wine, w) : w)));
 
 /**
  * Devuelve a las listas montadas un vino que acaba de volver (el "Deshacer" de un borrado). Si todavía no hay caché
@@ -99,3 +106,13 @@ export const reemplazarVinoEnBodega = (wine) =>
  */
 export const insertarVinoEnBodega = (wine) =>
   Boolean(wine?._id) && aplicarACache((prev) => [wine, ...prev.filter((w) => w._id !== wine._id)]);
+
+/** La ficha abierta tiene su propia copia del vino: se entera acá de lo que otra pantalla (o un aviso) le cambió. */
+const fichas = new Set();
+export const alAnunciarVino = (avisar) => {
+  fichas.add(avisar);
+  return () => {
+    fichas.delete(avisar);
+  };
+};
+export const anunciarVino = (wine) => fichas.forEach((avisar) => avisar(wine));

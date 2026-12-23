@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../services/api";
 import Icon from "./Icon";
+import Portal from "./Portal";
 import { fileToDataUrl, resizeImage } from "../utils/image";
 import { tapHaptic } from "../utils/haptics";
 import "./LabelScanner.css";
@@ -29,23 +30,9 @@ const STORE_QUALITY = 0.85;
 const MAX_UPLOAD_BYTES = 7 * 1024 * 1024;
 
 /**
- * ── POR QUÉ AHORA HAY UNA CÁMARA DE VERDAD ADENTRO DE LA APP ────────────────
- *
- * Antes "Tomar foto" era un `<input type="file" capture>`: eso saca a la
- * persona de Rincones, abre la app de cámara del sistema —con SU interfaz,
- * SUS botones, sin el recuadro que le dice qué encuadrar— y recién cuando
- * confirma ahí vuelve. El marco de esquinas y el consejo "acercate hasta que
- * se lea la letra chica" se dibujaban en una pantalla que la persona nunca
- * llegaba a ver con la cámara enfocando: los consejos vivían en la pantalla
- * DE ANTES, no en el momento de encuadrar, que es cuando de verdad importan.
- *
- * Ahora, si el navegador lo permite (`getUserMedia`), la cámara vive adentro:
- * el recuadro se dibuja SOBRE el video en vivo, la persona ve exactamente lo
- * que va a capturar antes de tocar el botón, y nunca sale de la app. Cuando no
- * se puede —permiso denegado, navegador viejo, http sin TLS— se cae al
- * selector de archivos de siempre: la función nunca se pierde, sólo la
- * experiencia es peor en ese caso puntual, que es exactamente lo que pasaba
- * siempre hasta ahora.
+ * La captura, a pantalla completa. Si el navegador lo permite (`getUserMedia`) la cámara vive adentro de la app; con
+ * el permiso denegado, un navegador viejo o sin TLS se elige una foto de la galería (que en el teléfono también ofrece
+ * sacarla). "A mano" está siempre a un toque.
  */
 const puedeUsarCamaraEnVivo = () =>
   typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
@@ -63,6 +50,9 @@ const LabelScanner = ({ onCapture, onCancel, onManual }) => {
   // no se decidió (se está pidiendo el permiso). "archivo": se cayó al viejo
   // selector, por elección o porque el permiso no se pudo conseguir.
   const [modo, setModo] = useState(puedeUsarCamaraEnVivo() ? "eligiendo" : "archivo");
+
+  // Hasta que el video tiene un cuadro no hay nada que sacar: el obturador espera.
+  const [conImagen, setConImagen] = useState(false);
 
   const detenerCamara = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -243,174 +233,99 @@ const LabelScanner = ({ onCapture, onCancel, onManual }) => {
   const reintentar = () => {
     setPreview(null);
     setAnalyzeError("");
+    setConImagen(false);
     setModo(puedeUsarCamaraEnVivo() ? "eligiendo" : "archivo");
   };
 
-  /**
-   * Los dos selectores de archivo, ocultos.
-   *
-   * Se dibujan en TODOS los modos y no sólo en el de archivo. El de galería lo
-   * necesita también la cámara viva: su botón de abajo a la izquierda abría la
-   * pantalla del selector —o sea, apagaba la cámara para mostrar otra pantalla
-   * con dos botones más— cuando lo que la persona pidió fue elegir una foto.
-   * Ahora abre la galería del sistema de una, que es lo que dice el ícono.
-   */
-  const selectores = (
-    <>
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleInputChange}
-        className="label-scanner__input"
-      />
-    </>
+  // Escape cierra, como en cualquier pantalla que tapa todo.
+  useEffect(() => {
+    const alTeclear = (e) => e.key === "Escape" && onCancel?.();
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [onCancel]);
+
+  const abrirGaleria = () => galleryInputRef.current?.click();
+  const cargarAMano = () => {
+    detenerCamara();
+    onManual?.();
+  };
+
+  const aMano = onManual && (
+    <button type="button" className="label-scanner__texto" onClick={cargarAMano} aria-label="Cargar a mano">
+      A mano
+    </button>
   );
 
-  // ── Con foto ya tomada: la vista previa, analizando o el error. Es la misma
-  // para los dos modos —cámara viva o selector— porque desde acá en adelante
-  // ya no importa de dónde salió la imagen. ──────────────────────────────────
-  if (preview) {
-    return (
-      <div className="label-scanner">
-        <div className="label-scanner__preview">
-          <img src={preview} alt="Etiqueta seleccionada" />
-          {analyzing && (
-            <div className="label-scanner__scanning" role="status">
-              <span className="label-scanner__scan-line" />
-              <div className="label-scanner__scan-text">
-                <span className="label-scanner__spinner" aria-hidden="true" />
-                <span>Leyendo la etiqueta…</span>
-              </div>
-            </div>
-          )}
-          {analyzeError && (
-            <div className="label-scanner__failure" role="alert">
-              <p className="label-scanner__error">
-                <Icon name="alert-triangle" size={15} /> {analyzeError}
-              </p>
-              <div className="label-scanner__failure-actions">
-                <button type="button" className="label-scanner__btn label-scanner__btn--primary" onClick={reintentar}>
-                  <Icon name="camera" size={17} /> Sacar otra foto
-                </button>
-                {onManual && (
-                  <button type="button" className="label-scanner__btn" onClick={onManual}>
-                    <Icon name="pencil" size={16} /> Cargar a mano
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
+  return (
+    <Portal>
+      <section className="label-scanner" aria-label="Agregar vino">
+        <input ref={galleryInputRef} type="file" accept="image/*" onChange={handleInputChange} className="label-scanner__input" />
 
-  // ── Cámara viva: el video de la cámara con el recuadro ENCIMA, no antes.
-  // Es la diferencia central con la versión vieja: el consejo "acercate hasta
-  // que se lea la letra chica" ahora se lee mientras la botella está enfocada
-  // en pantalla, en el momento exacto en que se puede hacer algo con eso. ────
-  if (modo === "viva") {
-    return (
-      <div className="label-scanner label-scanner--viva">
-        {selectores}
-        <div className="label-scanner__viewport">
-          <video ref={videoRef} autoPlay playsInline muted className="label-scanner__video" />
-          <div className="label-scanner__frame label-scanner__frame--overlay" aria-hidden="true">
-            <span className="label-scanner__frame-corner label-scanner__frame-corner--tl" />
-            <span className="label-scanner__frame-corner label-scanner__frame-corner--tr" />
-            <span className="label-scanner__frame-corner label-scanner__frame-corner--bl" />
-            <span className="label-scanner__frame-corner label-scanner__frame-corner--br" />
-          </div>
-          <p className="label-scanner__viva-hint">Acercate hasta que se lea la letra chica</p>
-        </div>
-
-        <div className="label-scanner__viva-bar">
-          <button
-            type="button"
-            className="label-scanner__viva-secondary"
-            onClick={() => galleryInputRef.current?.click()}
-            aria-label="Elegir una foto de la galería"
-            title="Galería"
-          >
-            <Icon name="image" size={20} />
-          </button>
-
-          <button
-            type="button"
-            className="label-scanner__shutter"
-            onClick={disparar}
-            aria-label="Sacar foto de la etiqueta"
-          >
-            <span className="label-scanner__shutter-ring" />
-          </button>
-
-          {onCancel ? (
-            <button
-              type="button"
-              className="label-scanner__viva-secondary"
-              onClick={() => { detenerCamara(); onCancel(); }}
-              aria-label="Cancelar"
-              title="Cancelar"
-            >
-              <Icon name="x" size={20} />
-            </button>
+        <div className="label-scanner__visor">
+          {preview ? (
+            <img src={preview} alt="Etiqueta seleccionada" />
           ) : (
-            // Mantiene el disparador centrado aunque no haya cancelar.
-            <span className="label-scanner__viva-secondary" aria-hidden="true" />
+            modo === "viva" && <video ref={videoRef} autoPlay playsInline muted onLoadedData={() => setConImagen(true)} />
+          )}
+          {!preview && modo === "eligiendo" && (
+            <p className="label-scanner__aviso" role="status">Abriendo la cámara…</p>
+          )}
+          {!preview && modo === "archivo" && !analyzeError && (
+            <p className="label-scanner__aviso" role="status">No pudimos abrir la cámara.</p>
           )}
         </div>
 
-        {onManual && (
-          <button type="button" className="label-scanner__manual-link" onClick={() => { detenerCamara(); onManual(); }}>
-            <Icon name="pencil" size={14} /> Prefiero cargarlo a mano
+        {onCancel && (
+          <button
+            type="button"
+            className="label-scanner__cerrar"
+            onClick={() => {
+              detenerCamara();
+              onCancel();
+            }}
+            aria-label="Cerrar"
+          >
+            <Icon name="x" size={20} />
           </button>
         )}
-      </div>
-    );
-  }
 
-  // ── "Eligiendo": pidiendo permiso. Un instante corto, pero sin nada en
-  // pantalla se lee como que la app se colgó. ─────────────────────────────────
-  if (modo === "eligiendo") {
-    return (
-      <div className="label-scanner">
-        <div className="label-scanner__frame" aria-hidden="true">
-          <span className="label-scanner__spinner label-scanner__spinner--lg" />
-          <p className="label-scanner__frame-hint">Abriendo la cámara…</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Sin cámara (permiso negado o navegador sin soporte): un estado corto con una salida. ──────
-  // La galería del sistema ya ofrece "Sacar foto" en iOS y en Android, así que la función no se
-  // pierde. Sin consejos ni párrafos: la pantalla dice qué pasó y qué hacer.
-  return (
-    <div className="label-scanner label-scanner--sin-camara">
-      {selectores}
-
-      <div className="label-scanner__frame" role="status">
-        <Icon name="camera" size={38} className="label-scanner__frame-icon" />
-        <p className="label-scanner__frame-hint">No pudimos abrir la cámara. Elegí una foto o cargalo a mano.</p>
-      </div>
-
-      <div className="label-scanner__actions label-scanner__actions--una">
-        <button
-          type="button"
-          className="label-scanner__btn label-scanner__btn--primary"
-          onClick={() => galleryInputRef.current?.click()}
-        >
-          <Icon name="image" size={18} /> Elegir de la galería
-        </button>
-      </div>
-
-      {onManual && (
-        <button type="button" className="label-scanner__manual-link" onClick={onManual}>
-          <Icon name="pencil" size={14} /> Cargar a mano
-        </button>
-      )}
-    </div>
+        {analyzeError ? (
+          <div className="label-scanner__pie label-scanner__pie--columna" role="alert">
+            <p className="label-scanner__error">{analyzeError}</p>
+            <button type="button" className="label-scanner__primario" onClick={reintentar}>
+              Sacar otra foto
+            </button>
+            {aMano}
+          </div>
+        ) : analyzing ? (
+          <div className="label-scanner__pie label-scanner__pie--columna" role="status">
+            <span className="label-scanner__spinner" aria-hidden="true" />
+            <p className="label-scanner__leyendo">Leyendo la etiqueta…</p>
+          </div>
+        ) : modo === "archivo" ? (
+          <div className="label-scanner__pie label-scanner__pie--columna">
+            <button type="button" className="label-scanner__primario" onClick={abrirGaleria}>
+              Elegir de la galería
+            </button>
+            {aMano}
+          </div>
+        ) : (
+          <div className="label-scanner__pie">
+            <button type="button" className="label-scanner__texto" onClick={abrirGaleria} aria-label="Elegir de la galería">
+              Galería
+            </button>
+            <button
+              type="button"
+              className="label-scanner__shutter"
+              onClick={disparar}
+              disabled={modo !== "viva" || !conImagen}
+              aria-label="Sacar foto"
+            />
+            {aMano}
+          </div>
+        )}
+      </section>
+    </Portal>
   );
 };
 

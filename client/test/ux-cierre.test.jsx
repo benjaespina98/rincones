@@ -2,27 +2,9 @@ import React, { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { renglonDeBodega } from "../src/utils/momentCopy";
 import { useRestaurarScroll } from "../src/hooks/useRestaurarScroll";
 import RespuestaAcciones from "../src/components/RespuestaAcciones";
 import MetricDelta from "../src/components/MetricDelta";
-
-describe("renglonDeBodega", () => {
-  const de = (totals) => renglonDeBodega({ stats: { totals } });
-
-  it("con los datos siempre hay un renglón que lleva a algún lado", () => {
-    expect(de({ total: 2, stock: 2, bottles: 6 })).toEqual({ texto: "6 botellas en tu bodega", destino: "/bodega" });
-    expect(de({ total: 1, stock: 1, bottles: 1 }).texto).toBe("1 botella en tu bodega");
-    expect(de({ total: 4, stock: 0, bottles: 0 }).destino).toBe("/bodega");
-    expect(de({ total: 0, stock: 0, bottles: 0 }).destino).toBe("/agregar");
-    // Sin botellas y con vinos ya tomados: a la pestaña que tiene algo para mostrar.
-    expect(de({ total: 4, stock: 0, bottles: 0, consumed: 2 }).destino).toBe("/bodega?vista=probados");
-  });
-
-  it("sin stats no afirma nada", () => {
-    expect(renglonDeBodega({ stats: null })).toBe(null);
-  });
-});
 
 describe("useRestaurarScroll", () => {
   function Pantalla() {

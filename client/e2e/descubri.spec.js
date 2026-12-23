@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { API, con, crearUsuarioListo, entrar } from "./helpers";
 
-// La tarjeta de sugerencia de Descubrí: sus motivos, que no use fotos ajenas ni porcentaje, y que el segundo
+// La recomendación de Descubrí: que no se justifique, que no use fotos ajenas ni porcentaje, que se pueda guardar, y que el segundo
 // arranque no espere a la API (el set es estable todo el día y se guarda en el dispositivo).
 const LENTA_MS = 2500;
 
@@ -18,7 +18,7 @@ const prepararConHistorial = async (request) => {
   return u;
 };
 
-test("la tarjeta explica por qué con motivos cortos, sin porcentaje ni foto de otra persona", async ({ page, request }) => {
+test("la recomendación va sin motivos, porcentaje ni foto de otra persona, y se guarda y se saca de un toque", async ({ page, request }) => {
   const u = await prepararConHistorial(request);
   // Respuesta fija de la API: lo que se prueba es cómo se dibuja, no qué vino elige el servidor ese día.
   // Sólo se recomienda con foto confiable (la del catálogo, no la que subió una persona: eso lo marca el server).
@@ -66,14 +66,16 @@ test("la tarjeta explica por qué con motivos cortos, sin porcentaje ni foto de 
   const tarjeta = page.locator(".spotlight").first();
   await expect(tarjeta.locator(".spotlight__name")).toHaveText("Otro Loco Más");
 
-  await expect(tarjeta.locator(".spotlight__eyebrow")).toHaveText("Recomendado para vos");
-  expect(await tarjeta.locator(".spotlight__motivo").allInnerTexts()).toEqual(["Tomaste Malbec"]);
-  await tarjeta.getByRole("button", { name: "+1" }).click();
-  expect(await tarjeta.locator(".spotlight__motivo").allInnerTexts()).toEqual(["Tomaste Malbec", "Región que tomás seguido: Mendoza"]);
+  expect(await tarjeta.innerText(), "los motivos no se muestran").not.toMatch(/Tomaste|Como tomaste|Región que/);
   expect(await tarjeta.innerText(), "ningún porcentaje de coincidencia").not.toMatch(/[0-9]+ ?%/);
   await expect(tarjeta.locator(".spotlight__art img")).toHaveAttribute("src", /foto-del-catalogo/);
   await expect(page.locator('img[src*="foto-ajena"]'), "la foto ajena no se muestra").toHaveCount(0);
   await expect(page.getByText("Foto de Otra Persona"), "sin foto confiable no se recomienda").toHaveCount(0);
+
+  await tarjeta.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(tarjeta.getByRole("button", { name: "Guardado" })).toBeVisible();
+  await tarjeta.getByRole("button", { name: "Guardado" }).click();
+  await expect(tarjeta.getByRole("button", { name: "Guardar", exact: true })).toBeVisible();
 });
 
 test("un arranque en frío pinta la tarjeta sin volver a pedirla a la API", async ({ page, request, context }) => {

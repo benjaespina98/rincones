@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { useState } from "react";
 
 /**
@@ -41,17 +41,13 @@ const base = {
   wine: VINO,
   vista: "instock",
   esGrilla: false,
-  enFavoritos: false,
   modoSeleccion: false,
   elegido: false,
-  expanded: false,
   isPending: false,
   onAbrirFicha: () => {},
   onSeleccionar: () => {},
-  onToggleTasted: () => {},
   onToggleFavorite: () => {},
-  onExpandir: () => {},
-  onAbrirBotella: () => {},
+  onStock: () => {},
   onEliminar: () => {},
 };
 
@@ -65,7 +61,7 @@ function Padre({ estables }) {
   const [n, setN] = useState(0);
   const acciones = estables
     ? {}
-    : { onToggleTasted: () => {}, onToggleFavorite: () => {}, onAbrirFicha: () => {} };
+    : { onStock: () => {}, onToggleFavorite: () => {}, onAbrirFicha: () => {} };
   return (
     <>
       <button type="button" onClick={() => setN(n + 1)}>
@@ -117,32 +113,64 @@ describe("la fila no se repinta si no cambió", () => {
 
 describe("lo que la fila muestra según la vista", () => {
   beforeEach(() => displaySpy.mockClear());
+  const cantidad = () => screen.queryByRole("button", { name: /de Catena Alta$|^Volví a comprar/ });
 
-  it("la fila no lleva pastilla de tomado: se marca desde el panel", () => {
-    const { rerender } = render(<WineRow {...base} />);
-    expect(screen.queryByRole("button", { name: /ya lo tomé|como tomado/i })).toBeNull();
-
-    rerender(<WineRow {...base} expanded />);
-    expect(screen.getByRole("button", { name: "Ya lo tomé" })).toBeTruthy();
+  it("en «En stock» la cantidad es un botón que abre la hoja, sin abrir la ficha ni cambiar el stock", () => {
+    const onStock = vi.fn();
+    const onAbrirFicha = vi.fn();
+    render(<WineRow {...base} onStock={onStock} onAbrirFicha={onAbrirFicha} />);
+    const boton = screen.getByRole("button", { name: "3 botellas de Catena Alta" });
+    expect(boton).toHaveTextContent("3");
+    fireEvent.click(boton);
+    expect(onStock).toHaveBeenCalledTimes(1);
+    expect(onStock).toHaveBeenCalledWith(VINO);
+    expect(onAbrirFicha).not.toHaveBeenCalled();
   });
 
-  it("sin stock no se ofrece abrir una botella", () => {
-    render(<WineRow {...base} wine={{ ...VINO, quantity: 0 }} expanded />);
-    expect(screen.queryByText(/Abrí una botella/)).toBeNull();
+  it("una sola botella se dice en singular", () => {
+    render(<WineRow {...base} wine={{ ...VINO, quantity: 1 }} />);
+    expect(screen.getByRole("button", { name: "1 botella de Catena Alta" })).toBeTruthy();
   });
 
-  it("el panel sólo existe cuando la fila está abierta", () => {
-    const { rerender } = render(<WineRow {...base} />);
-    expect(screen.queryByRole("button", { name: "Favorito" })).toBeNull();
-
-    rerender(<WineRow {...base} expanded />);
-    expect(screen.getByRole("button", { name: "Favorito" })).toBeTruthy();
+  it("sin botellas no muestra un 0: ofrece volver a comprar", () => {
+    const onStock = vi.fn();
+    const sin = { ...VINO, quantity: 0 };
+    render(<WineRow {...base} vista="sin-stock" wine={sin} onStock={onStock} />);
+    const boton = screen.getByRole("button", { name: "Volví a comprar Catena Alta" });
+    expect(boton.textContent).toBe("");
+    fireEvent.click(boton);
+    expect(onStock).toHaveBeenCalledWith(sin);
   });
 
-  it("en grilla no se despliega: ahí el corazón es el que se puede tocar", () => {
-    render(<WineRow {...base} esGrilla expanded />);
-    expect(screen.queryByText(/Abrí una botella/)).toBeNull();
-    expect(screen.getByRole("button", { name: /como favorito/i })).toBeTruthy();
+  it.each(["probados", "favoritos"])("en %s va el puntaje y no la cantidad", (vista) => {
+    render(<WineRow {...base} vista={vista} />);
+    expect(cantidad()).toBeNull();
+    expect(screen.getByRole("img", { name: "4,0 de 5" })).toBeTruthy();
+  });
+
+  it("sin puntuar no inventa un puntaje", () => {
+    render(<WineRow {...base} vista="probados" wine={{ ...VINO, rating: 0 }} />);
+    expect(screen.queryByRole("img", { name: /de 5/ })).toBeNull();
+  });
+
+  it("mientras se selecciona no hay cantidad y el toque elige", () => {
+    const onSeleccionar = vi.fn();
+    const { container } = render(<WineRow {...base} modoSeleccion onSeleccionar={onSeleccionar} />);
+    expect(cantidad()).toBeNull();
+    fireEvent.click(container.querySelector(".wine-row__main"));
+    expect(onSeleccionar).toHaveBeenCalledWith("1");
+  });
+
+  it("con una acción en vuelo la cantidad se apaga", () => {
+    render(<WineRow {...base} isPending />);
+    expect(cantidad()).toBeDisabled();
+  });
+
+  it("bodega, uva y año en la lista; en fotos, uva y año", () => {
+    const { container, rerender } = render(<WineRow {...base} />);
+    expect(container.querySelector(".wine-row__datos").textContent).toBe("Catena Zapata · Malbec · 2019");
+    rerender(<WineRow {...base} esGrilla />);
+    expect(container.querySelector(".wine-row__datos").textContent).toBe("Malbec · 2019");
   });
 });
 
@@ -152,29 +180,6 @@ describe("lo que la fila muestra según la vista", () => {
  * que no le robe el gesto al scroll, que revelar no sea ejecutar, y que la
  * fila abierta no te mande a otra pantalla con el toque siguiente.
  */
-describe("el panel se cierra animado", () => {
-  it("al plegar queda montado e inerte hasta que termina la animación", () => {
-    const { container, rerender } = render(<WineRow {...base} expanded />);
-    rerender(<WineRow {...base} expanded={false} />);
-    const panel = container.querySelector(".wine-row__plegable");
-    expect(panel).toHaveClass("is-cerrando");
-    expect(panel.getAttribute("inert")).not.toBeNull();
-
-    // jsdom no tiene AnimationEvent: React escucha el nombre con prefijo.
-    fireEvent(panel, new Event("webkitAnimationEnd", { bubbles: true }));
-    expect(container.querySelector(".wine-row__plegable")).toBeNull();
-  });
-
-  it("sin evento de animación (movimiento reducido) se desmonta igual", () => {
-    vi.useFakeTimers();
-    const { container, rerender } = render(<WineRow {...base} expanded />);
-    rerender(<WineRow {...base} expanded={false} />);
-    act(() => vi.advanceTimersByTime(400));
-    expect(container.querySelector(".wine-row__plegable")).toBeNull();
-    vi.useRealTimers();
-  });
-});
-
 describe("deslizar para llegar a las acciones", () => {
   beforeEach(() => displaySpy.mockClear());
 

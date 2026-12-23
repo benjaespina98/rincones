@@ -36,16 +36,16 @@ describe("al cargar: ¿es tuya o la tomaste afuera?", () => {
     const onConfirm = vi.fn();
     render(<ScanReview reading={LECTURA} onConfirm={onConfirm} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
     expect(onConfirm.mock.calls[0][0].quantity).toBe(1);
   });
 
-  it("«Ya lo tomé» lo guarda sin botellas, y el botón lo dice", () => {
+  it("«Ya lo tomé» lo guarda sin botellas", () => {
     const onConfirm = vi.fn();
     render(<ScanReview reading={LECTURA} onConfirm={onConfirm} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
-    fireEvent.click(screen.getByRole("button", { name: /^anotar como tomado$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
     expect(onConfirm.mock.calls[0][0].quantity).toBe(0);
   });
 });

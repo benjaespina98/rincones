@@ -69,8 +69,9 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
     if (!Number.isFinite(n) || n < 0 || n > 5) return "El puntaje tiene que estar entre 0 y 5";
   }
 
-  if (!vacio(b.price)) {
-    const n = Number(b.price);
+  for (const precio of [b.price, b.precioUltimaCompra]) {
+    if (vacio(precio)) continue;
+    const n = typeof precio === "object" ? Number.NaN : Number(precio);
     if (!Number.isFinite(n) || n < 0 || n > 100000000) return "El precio tiene que ser un número positivo";
   }
 

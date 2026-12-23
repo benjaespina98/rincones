@@ -17,37 +17,10 @@ import {
 import "./SommelierChats.css";
 
 /**
- * Las conversaciones con la guía de vino, apiladas a la izquierda como en
- * cualquier chat de IA.
+ * El historial del Sommelier. En el teléfono es un cajón que entra desde la derecha (modal: atrapa el foco, cierra con
+ * Escape o tocando afuera, y va en un portal para quedar por encima de las barras). En escritorio es una columna fija.
  *
- * ── DOS FORMAS, UN COMPONENTE ───────────────────────────────────────────────
- * En un teléfono es un cajón que entra desde la izquierda: tapa la pantalla,
- * atrapa el foco y se cierra con Escape o tocando afuera (lo resuelve
- * `useSheet`, igual que las hojas). En escritorio es una columna fija al lado de
- * la conversación, donde atrapar el foco sería un error. Cuál de los dos es no
- * es un estilo sino comportamiento, por eso se decide con `useMediaQuery` y no
- * sólo con CSS.
- *
- * ── POR QUÉ EL CAJÓN VA EN UN PORTAL ────────────────────────────────────────
- * Dibujado adentro de la pantalla quedaba por DEBAJO de la barra superior y de
- * la navegación inferior (viven en otro contexto de apilamiento), y esas dos le
- * tapaban justo el botón de arriba y el borde de abajo. Un cajón modal tiene
- * que estar encima de todo, así que cuelga de `document.body`, igual que las
- * hojas y los diálogos. La columna de escritorio, en cambio, se queda en su
- * lugar: ahí tiene que ir por DEBAJO del título.
- *
- * ── LAS CONVERSACIONES SE BORRAN DE A UNA, CON "⋯" ──────────────────────────
- * Cada fila tiene su menú de tres puntos con "Borrar", y borrar pregunta antes:
- * no se deshace. Los dos controles de la fila —abrir y "⋯"— son botones
- * hermanos, no uno adentro del otro (un botón dentro de un botón no es HTML
- * válido). Si se borra la que está abierta, la pantalla vuelve a empezar de
- * cero: `onBorrada` avisa.
- *
- * ── SE LEE AL MOSTRARSE, Y SE REFRESCA SIN PARPADEAR ────────────────────────
- * La lista se pide cuando el panel se ve, no al montar la pantalla, y se vuelve
- * a pedir cuando cambia `version` (cada respuesta nueva). Ese segundo pedido es
- * silencioso: no vuelve a poner el esqueleto de carga ni rompe la lista que ya
- * hay si falla.
+ * Se pide al mostrarse y se refresca en silencio cuando cambia `version`. Borrar siempre pregunta antes.
  */
 const ESCRITORIO = "(min-width: 1024px)";
 
@@ -180,7 +153,6 @@ export default function SommelierChats({
               if (modal) onClose?.();
             }}
           >
-            <Icon name="plus" size={16} />
             Nueva conversación
           </button>
           {modal ? (
@@ -190,7 +162,7 @@ export default function SommelierChats({
           ) : (
             onOcultar && (
               <button type="button" className="schats__cerrar" aria-label="Ocultar conversaciones" title="Ocultar conversaciones" onClick={onOcultar}>
-                <Icon name="chevron-left" size={18} />
+                <Icon name="x" size={18} />
               </button>
             )
           )}
@@ -208,9 +180,7 @@ export default function SommelierChats({
             />
           ) : conversaciones.length === 0 ? (
             <EmptyState
-              illustration="diario"
               title="Todavía no hay conversaciones"
-              hint="Lo que le preguntes al Sommelier queda acá."
               compact
             />
           ) : (
@@ -277,7 +247,6 @@ export default function SommelierChats({
 
         {conversaciones.length > 0 && (
           <button type="button" className="schats__borrar-todo" onClick={() => setConfirmandoTodo(true)}>
-            <Icon name="trash" size={15} />
             Borrar todo el historial
           </button>
         )}

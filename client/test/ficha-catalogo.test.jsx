@@ -15,7 +15,7 @@ const { default: CatalogWinePage } = await import("../src/pages/CatalogWinePage"
 afterEach(cleanup);
 
 describe("la ficha del catálogo", () => {
-  it("tiene un primario «Agregar a mi bodega», un secundario «Favorito» y ningún segundo corazón", () => {
+  it("tiene un primario «Agregar a mi bodega», el corazón arriba y ningún segundo corazón", () => {
     const { container } = render(
       <MemoryRouter initialEntries={[{ pathname: "/c", state: { wine: { name: "Nicasia", type: "red" } } }]}>
         <Routes>
@@ -26,7 +26,8 @@ describe("la ficha del catálogo", () => {
     expect(screen.getByRole("button", { name: "Agregar a mi bodega" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Favorito" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /favorito|probar/i })).toHaveLength(1);
-    // Sin foto, la portada es la compacta.
-    expect(container.querySelector(".wine-detail-hero")).toHaveClass("is-compact");
+    // Sin foto, la portada es la baja y no se ofrece ampliar nada.
+    expect(container.querySelector(".ficha-foto")).toHaveClass("ficha-foto--sin");
+    expect(screen.queryByRole("button", { name: /ampliar/i })).toBeNull();
   });
 });

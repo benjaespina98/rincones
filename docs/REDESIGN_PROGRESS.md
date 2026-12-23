@@ -641,3 +641,19 @@ nombre sin leer se suman en una.
 - `axios` y `semver` actualizados por avisos de seguridad. Carga inicial 134,4 kB gzip (tope 143).
 - Verificado: lint, tokens 162, client 1216, server 1025, e2e 32/32, build. Sin probar: iPhone real, cámara, admin de métricas en el navegador.
 - Las métricas diferidas se vacían sólo en `pagehide`: reemplaza el «límite conocido» de la tanda anterior en lo que toca a cambiar de app.
+
+## Rediseño minimalista: base, Mi Bodega y ficha (2026-12-23)
+
+Aprobado por el dueño sobre mockups. Celular primero.
+
+- **Base** (`index.css`): fondo liso, sin halos ni degradés; pesos 400/500/600; divisor fino en vez de cajas; violeta sólo en acción primaria, activo y foco. Lateral de escritorio de 208px (`--sidebar-width`).
+- **Mi Bodega**: pestañas de texto; Tomados en fotos y En stock en lista, recordado **por pestaña** (`utils/modoDeVista.js`). Sin panel desplegable, resumen ni aviso de ayuda. Orden, «¿Qué abro esta noche?» y seleccionar viven en la hoja de filtros.
+- **Stock**: una sola hoja (`StockSheet`) en Mi Bodega y en la ficha, con la lógica en `hooks/useStock.js`. La última botella no pide confirmar: la salida es «Deshacer». Corregir muestra «Dejar en N» y recién ahí guarda, por eso bajar a 0 es seguro.
+- **Volver a comprar** (`ComprarSheet`): misma cosecha → PATCH de stock por id, con `price` si lo hay (queda en el lote); otra cosecha → POST /wines. Por el alta no, porque a un vino que se llama como su uva no lo reconoce y nacía repetido.
+- **Ficha**: corazón, compartir y ⋯ (editar, compré más, sacar o marcar como tomado, eliminar) en la barra, por portal (`EnLaBarra`). Una sola `useOpinion` para las estrellas, la reseña y la hoja «Puntuar».
+- **Favoritos**: un deseo que ya es un vino propio no se repite, salvo que las cosechas difieran (`deseosSinRepetir`). No borra datos.
+- Se perdió a propósito: tomar varias botellas de una vez (ahora es una por toque).
+- **Descubrí**: recomendación sin caja, «Para repetir» (tomados con 4 o más y sin stock) y «Aprender» en lista. **Agregar**: cámara completa y revisión en filas. **Sommelier**: pregunta según la hora y cuatro sugerencias. **Cuenta**: tres números, uvas y filas; el diario tiene ruta propia (`/diario`).
+- En Cuenta salieron «este mes», edad, bio, promedio por tipo y aviso de precios. Quedaron botellas en casa y mejor precio-calidad, a pedido del dueño.
+- **Puntuar es público** y se avisa antes, siempre que no haya reseña publicada. El puntaje que se pone al agregar es privado («Sólo lo ves vos»).
+- Pendiente: si el puntaje privado y la reseña pública difieren, la lista muestra uno y la ficha el otro.

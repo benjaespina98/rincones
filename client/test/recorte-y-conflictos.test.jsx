@@ -30,8 +30,11 @@ const { pasaFiltros } = await import("../src/utils/bodegaFiltros");
 
 const vino = (_id, name, extra = {}) => ({ _id, name, quantity: 2, tasted: false, favorite: false, type: "red", ...extra });
 const pestana = (nombre) => screen.getByRole("button", { name: new RegExp(`^${nombre}`) });
-const buscar = (texto) =>
+const buscar = (texto) => {
+  const abrir = screen.queryByRole("button", { name: "Buscar en tu bodega" });
+  if (abrir) fireEvent.click(abrir);
   fireEvent.change(screen.getByRole("textbox", { name: /^Buscar por nombre/ }), { target: { value: texto } });
+};
 const montar = (entrada, ruta, elemento) =>
   render(
     // Clave propia: el estado recordado de Mi Bodega se guarda por entrada del historial.
@@ -58,7 +61,8 @@ describe("Mi Bodega", () => {
   it("buscar saca de la selección lo que deja de verse", async () => {
     datos.wines = [vino("a", "Alfa"), vino("b", "Beta"), vino("c", "Gamma")];
     montar("/bodega", "/bodega", <BodyPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /seleccionar/i }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Filtros y orden/ }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Seleccionar vinos" }));
     fireEvent.click(screen.getByRole("button", { name: "Todos" }));
     expect(screen.getByText("3 elegidos")).toBeTruthy();
     buscar("alfa");
@@ -79,11 +83,11 @@ describe("Mi Bodega", () => {
     expect(screen.queryByText("Sin resultados")).toBeNull();
   });
 
-  it("sin botellas y con vinos ya tomados se entra por «Ya tomados», y se puede volver a «En stock»", async () => {
+  it("sin botellas y con vinos ya tomados se entra por «Tomados», y se puede volver a «En stock»", async () => {
     datos.wines = [vino("a", "Alfa", { quantity: 0, tasted: true })];
     montar("/bodega", "/bodega", <BodyPage />);
     await screen.findByText("Alfa", {}, { timeout: 5000 });
-    expect(pestana("Ya tomados")).toHaveAttribute("aria-pressed", "true");
+    expect(pestana("Tomados")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(pestana("En stock"));
     expect(pestana("En stock")).toHaveAttribute("aria-pressed", "true");
   });
@@ -104,6 +108,7 @@ describe("ficha del catálogo", () => {
       <CatalogWinePage />
     );
     expect(screen.getByText(/Ya está en tu bodega · 3 botellas/)).toBeInTheDocument();
+    // El favorito de un vino tuyo se maneja en su ficha: acá no se quita.
     expect(screen.getByRole("button", { name: "En favoritos" })).toBeDisabled();
   });
 });
@@ -114,7 +119,9 @@ describe("409 de stock en la ficha", () => {
     api.get.mockImplementation(async (url) => ({ data: { data: url === "/wines/w1" ? w : null } }));
     api.patch.mockRejectedValue({ response: { status: 409, data: { message: "Ese vino cambió en otro dispositivo" } } });
     montar("/vino/w1", "/vino/:id", <WineDetailPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "2 botellas: corregir cantidad" }, { timeout: 5000 }));
+    fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dejar en 1" }));
     await waitFor(() => expect(toast.showError).toHaveBeenCalledWith("Ese vino cambió en otro dispositivo"));
     await waitFor(() => expect(api.get.mock.calls.filter(([u]) => u === "/wines/w1").length).toBeGreaterThan(1));
   });

@@ -1,0 +1,39 @@
+.barras {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barras li {
+  display: grid;
+  grid-template-columns: 140px 1fr 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  font-size: var(--text-xs);
+}
+
+.barras__nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barras__riel {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--divider);
+}
+
+.barras__riel span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-light);
+}
+
+.barras__n {
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

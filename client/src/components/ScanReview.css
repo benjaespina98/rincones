@@ -1,299 +1,232 @@
-/* ═══ Confirmación de lo que leímos ═════════════════════════════════════════════
-   Foto 3:4 arriba, una lista agrupada (rótulo a la izquierda, valor de 16px) y un único botón primario
-   fijo abajo. */
+/* La revisión antes de guardar: foto y nombre, una fila por dato y un único botón primario fijo abajo. */
 .scan-review {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 4px var(--page-pad-x) 0;
-  animation: rincon-enter-up 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  gap: 0;
+  padding: 0 var(--page-pad-x);
 }
 
-/* ── La foto y el nombre ────────────────────────────────────────────────────── */
+/* La revisión es una tarea que se termina o se deja: en el teléfono el pie es de Guardar y no de las pestañas. */
+@media (max-width: 1023px) {
+  :root:has(.scan-review) {
+    --page-pad-bottom: calc(28px + var(--nav-safe-bottom));
+  }
+
+  :root:has(.scan-review) .bottom-tabs-container {
+    display: none;
+  }
+}
+
 .scan-review__hero {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  text-align: center;
+  gap: 16px;
+  margin-top: 8px;
 }
 
-/* 3:4, como una botella parada: el ancho sale de la proporción y se limita para que la lista
-   de datos quede a la vista sin scrollear de más. */
 .scan-review__photo {
-  width: min(42%, 150px);
-  aspect-ratio: 3 / 4;
+  flex-shrink: 0;
+  width: 84px;
+  height: 112px;
   object-fit: cover;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--border-card);
-  background: var(--surface-card);
+  border-radius: var(--radius-photo);
+  background: var(--surface-base);
+}
+
+.scan-review__cabeza {
+  min-width: 0;
 }
 
 .scan-review__title {
-  margin: 8px 0 0;
-  max-width: 100%;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-2xl);
+  margin: 0;
+  font-size: var(--text-3xl);
   font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
   line-height: 1.15;
-  color: var(--text);
   overflow-wrap: anywhere;
 }
 
-.scan-review__winery {
-  margin: 0;
-  max-width: 100%;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
+.scan-review__resumen {
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
 .scan-review__badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin: 2px 0 0;
-  font-size: var(--text-meta);
-  font-weight: var(--weight-regular);
-  color: var(--text-secondary);
+  gap: 4px;
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
-/* ── La lista agrupada: una sola superficie, separadores que no llegan al borde izquierdo ── */
+/* ── Las filas ── */
 .scan-review__list {
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-  overflow: hidden;
+  margin-top: 16px;
 }
 
 .scan-review__row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 6.25rem minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: 10px;
-  min-height: 48px;
-  padding: 6px 14px;
-  min-width: 0;
-  transition: background var(--transition-fast);
-}
-
-.scan-review__row + .scan-review__row::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 14px;
-  right: 0;
-  border-top: 1px solid var(--border-card);
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--border-base);
 }
 
 .scan-review__rowlabel {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  font-size: var(--text-meta);
-  line-height: 1.25;
-  color: var(--text-secondary);
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--text);
 }
 
-/* Lo que no se leyó o se leyó con poca seguridad: un punto. La palabra queda para el lector de pantalla. */
-.scan-review__marca,
-.scan-review__punto {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-full);
-  background: var(--accent-soft);
-}
-
+/* Lo que no se leyó o se leyó con poca seguridad. */
 .scan-review__marca {
-  overflow: hidden;
-  text-indent: 100%;
-  white-space: nowrap;
-}
-
-.scan-review__nota {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: -6px 14px 0;
-  font-size: var(--text-meta);
-  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  color: var(--gold);
 }
 
 .scan-review__row input,
 .scan-review__row select {
+  flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--text);
   /* 16px: con menos, iOS hace zoom al enfocar el campo. */
   font-size: 16px;
-  font-weight: var(--weight-regular);
   font-family: inherit;
+  text-align: right;
   text-overflow: ellipsis;
 }
 
 .scan-review__row input::placeholder {
-  color: var(--text-subtle);
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.scan-review__row input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.scan-review__row input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* La flecha del desplegable de sugerencias correría el valor del borde. */
+.scan-review__row input::-webkit-calendar-picker-indicator {
+  display: none !important;
 }
 
 .scan-review__row select {
   appearance: none;
   -webkit-appearance: none;
+  text-align-last: right;
   cursor: pointer;
+}
+
+.scan-review__row option {
+  background: var(--surface-overlay);
 }
 
 .scan-review__row input:focus,
 .scan-review__row select:focus {
   outline: none;
+  box-shadow: none;
 }
 
-/* Un campo sin contorno necesita otra señal de foco: la fila se enciende y el rótulo toma el acento. */
+/* Un campo sin contorno necesita otra señal de foco: el divisor de la fila toma el acento. */
 .scan-review__row:focus-within {
-  background: rgb(var(--paper-rgb) / 0.07);
-}
-
-.scan-review__row:focus-within .scan-review__rowlabel {
-  color: var(--accent-soft);
+  border-bottom-color: var(--focus-ring-color);
+  box-shadow: 0 1px 0 var(--focus-ring-color);
 }
 
 .scan-review__desplegar {
-  color: var(--text-secondary);
+  flex-shrink: 0;
+  margin-left: -8px;
+  color: var(--text-muted);
   pointer-events: none;
 }
 
-/* El contador y los atajos no entran al lado del rótulo en 320px: van abajo. */
-.scan-review__row--cantidad {
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 4px;
-  padding-block: 10px;
+.scan-review .destino {
+  margin-top: 24px;
 }
 
-.scan-review__row--cantidad .scan-qty__row {
-  justify-content: space-between;
-}
-
-/* Lo que aparece según la respuesta crece desde cero en vez de saltar. */
-.scan-review__plegable {
-  display: grid;
-  grid-template-rows: 0fr;
-  /* Cerrada no puede dejar el hueco del `gap` de la columna. */
-  margin-top: -14px;
-  opacity: 0;
-  transition: grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0, 1), opacity 280ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.scan-review__plegable > div {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.scan-review__plegable.is-abierto {
-  grid-template-rows: 1fr;
-  margin-top: 0;
-  opacity: 1;
-}
-
-/* ── "Lo tengo" / "Ya lo tomé": las dos del mismo ancho ────────────────────── */
-.scan-review__destino .segmented__btn {
-  flex: 1;
-  justify-content: center;
-  min-height: 44px;
-}
-
-/* ── "¿Es este vino?" ───────────────────────────────────────────────────────────
-   La pregunta cuando la app tiene un candidato pero no certeza. Contestarla resuelve la pantalla:
-   un toque completa bodega, uva, región y tipo. */
+/* ── "¿Es este vino?" y lo que no cierra ── */
 .scan-review__suggestion {
-  display: grid;
-  gap: 4px;
-  padding: 14px;
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
+  margin-top: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-base);
 }
 
 .scan-review__suggestion-q {
-  margin: 0;
-  font-size: var(--text-meta);
-  font-weight: var(--weight-medium);
-  color: var(--text-secondary);
+  margin: 0 0 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 .scan-review__suggestion-name {
   margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
-  line-height: 1.2;
-  color: var(--text);
   overflow-wrap: anywhere;
 }
 
 .scan-review__suggestion-meta {
-  margin: 0;
-  font-size: var(--text-meta);
-  color: var(--text-secondary);
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
 .scan-review__suggestion-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
+  align-items: center;
+  gap: 20px;
+  margin-top: 12px;
 }
 
-.scan-review__suggestion-actions button {
-  flex: 1;
-  min-width: 0;
-}
-
-/* ── Lo que no cierra ──────────────────────────────────────────────────────────
-   Acento y no rojo: no es un error de la persona, es la app diciendo que no está segura. */
 .scan-review__issues {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
+  margin-top: 16px;
 }
 
 .scan-review__issues ul {
   margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 3px;
+  padding: 0;
+  list-style: none;
 }
 
 .scan-review__issues li {
-  font-size: var(--text-meta);
-  line-height: 1.4;
-  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--gold);
 }
 
-/* ── Salidas en voz baja ───────────────────────────────────────────────────────── */
+/* ── Las otras salidas ── */
 .scan-review__otras {
   display: flex;
-  justify-content: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin: 12px 0 16px;
 }
 
 .scan-review__link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-soft);
+  color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -302,156 +235,103 @@
   cursor: default;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .scan-review__link:hover:not(:disabled) {
-    color: var(--text);
+/* ── Guardar, fijo abajo ──
+   `sticky` se mide contra la caja de contenido del scroller, que ya reserva --page-pad-bottom: se resta para que la
+   barra llegue al borde. Está en el flujo, así que nunca queda un campo debajo sin poder verse. */
+.scan-review__bar {
+  position: sticky;
+  bottom: calc(-1 * var(--page-pad-bottom));
+  z-index: 5;
+  margin: auto calc(var(--page-pad-x) * -1) calc(-1 * var(--page-pad-bottom));
+  padding: 12px var(--page-pad-x) var(--page-pad-bottom);
+  background: var(--bg);
+}
+
+/* Escribiendo, la barra vuelve al final de la lista: fija taparía el campo o quedaría detrás del teclado. */
+@media (max-width: 1023px) {
+  html[data-teclado="abierto"] .scan-review__bar {
+    position: static;
   }
 }
 
-/* ── La barra de abajo: un solo primario ────────────────────────────────────────
-   Pegada arriba de la barra de navegación (el contenido scrollea por debajo, con blur) y con la
-   misma altura de la barra: 44. */
-.scan-review__bar {
-  /* Al fondo de la pantalla cuando hay poco contenido; pegada arriba de la navegación cuando
-     hay mucho (sticky). */
-  margin-top: auto;
-  position: sticky;
-  /* `sticky` se mide contra la caja de CONTENIDO del scroller, que ya reserva --page-pad-bottom
-     (la barra de navegación más 24px). Hay que restarlo para que quede justo arriba de la barra. */
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--nav-fab-rise) - var(--page-pad-bottom));
-  z-index: 5;
-  display: flex;
-  gap: 10px;
-  margin-left: calc(var(--page-pad-x) * -1);
-  margin-right: calc(var(--page-pad-x) * -1);
-  padding: 10px var(--page-pad-x);
-  background: rgb(var(--bg-rgb) / 0.86);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-top: 1px solid var(--border-base);
-}
-
-.scan-review__save,
-.scan-review__secondary {
-  min-height: 48px;
+.scan-review__save {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
   border-radius: var(--radius-control);
+  background: var(--accent-fill);
+  color: var(--paper);
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
-.scan-review__save {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: var(--accent-fill);
-  color: var(--paper);
-}
-
-.scan-review__secondary {
-  flex: 0 0 auto;
-  padding: 0 12px;
-  border: 0;
-  background: var(--surface-card);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.scan-review__save:disabled,
-.scan-review__secondary:disabled {
+.scan-review__save:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-/* ── Baja confianza, sin un campo puntual que señalar ─────────────────────────── */
+/* ── No se pudo identificar ── */
 .scan-review__unidentified {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 22px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 40px;
   text-align: center;
-}
-
-.scan-review__unidentified-icon {
-  color: var(--text-secondary);
-  margin-bottom: 4px;
 }
 
 .scan-review__unidentified-title {
   margin: 0;
-  font-size: var(--text-md);
   font-weight: var(--weight-bold);
-  color: var(--text);
 }
 
 .scan-review__unidentified-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+  display: grid;
+  gap: 8px;
   width: 100%;
-  margin-top: 8px;
+  margin: 20px 0 4px;
 }
 
 .scan-review__btn-primary,
 .scan-review__btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 14px;
+  min-height: 50px;
+  padding: 0 20px;
+  border: 0;
   border-radius: var(--radius-control);
+  background: var(--accent-fill);
+  color: var(--paper);
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
-.scan-review__btn-primary {
-  border: 0;
-  background: var(--accent-fill);
-  color: var(--paper);
-}
-
 .scan-review__btn-secondary {
-  border: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--text-secondary);
-  font-weight: var(--weight-medium);
+  background: var(--surface-float);
+  color: var(--text);
 }
 
-.scan-review__btn-primary:disabled,
-.scan-review__btn-secondary:disabled {
-  opacity: 0.5;
-  cursor: default;
+.scan-review__suggestion-actions .scan-review__btn-secondary {
+  min-height: 44px;
+  font-size: var(--text-sm);
 }
 
-/* ── Al tocar ─────────────────────────────────────────────────────────────── */
-.scan-review__save,
-.scan-review__secondary,
-.scan-review__link,
-.scan-review__btn-primary,
-.scan-review__btn-secondary {
-  transition: transform 160ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.scan-review__save:active:not(:disabled),
-.scan-review__secondary:active:not(:disabled),
-.scan-review__link:active:not(:disabled),
-.scan-review__btn-primary:active:not(:disabled),
-.scan-review__btn-secondary:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scan-review,
-  .scan-review__plegable,
-  .scan-review__save,
-  .scan-review__secondary,
-  .scan-review__link,
-  .scan-review__btn-primary,
-  .scan-review__btn-secondary {
-    animation: none;
-    transition: none;
+@media (hover: hover) and (pointer: fine) {
+  .scan-review__link:hover:not(:disabled) {
+    color: var(--text);
   }
+
+  .scan-review__save:hover:not(:disabled),
+  .scan-review__btn-primary:hover {
+    background: var(--accent-fill-hover);
+  }
+}
+
+@media (min-width: 768px) {
+  .scan-review {
+    max-width: calc(480px + 2 * var(--page-pad-x));
+  }
+}
+
+.scan-review__otras .scan-review__link {
+  font-size: var(--text-xs);
 }

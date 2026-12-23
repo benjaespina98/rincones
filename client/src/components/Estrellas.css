@@ -1,0 +1,43 @@
+.estrellas {
+  display: flex;
+}
+
+/* Alinea el dibujo de la primera estrella, no su caja, con el texto. */
+.opinion .estrellas {
+  margin-left: -11px;
+}
+
+.estrellas__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--star-off);
+}
+
+.estrellas__btn.is-on {
+  color: var(--gold);
+}
+
+.estrellas__btn:disabled {
+  opacity: 1;
+  filter: none;
+}
+
+.estrellas--hoja {
+  justify-content: space-between;
+}
+
+.estrellas--hoja .estrellas__btn {
+  width: 56px;
+  height: 56px;
+}
+
+.estrellas__nota {
+  margin: 8px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

@@ -1,45 +1,5 @@
-/* ══ Tus valoraciones, pantalla completa ═══════════════════════════════════
-   Una lista y nada más. Todo lo que no sea una valoración tuya sobra acá: el
-   promedio, el nivel y las estadísticas se quedaron en el perfil, que es de
-   donde venís y adonde volvés con la flecha de la barra superior.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
+/* Valoraciones y Diario: una lista y nada más. */
 .ratings-page {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 12px var(--page-pad-x) 20px;
-}
-
-/* h2 y no h1: la barra superior (AppLayout) ya usa un <h1> con el nombre de
-   la pantalla ("Valoraciones"). */
-.ratings-page__head h2 {
-  margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  color: var(--text);
-}
-
-/* Que son públicas se dice una vez, acá, y no en cada ficha de la lista. */
-.ratings-page__head p {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 0;
-  font-size: var(--text-xs);
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
-.ratings-page__head .icon {
-  flex-shrink: 0;
-}
-
-@media (min-width: 768px) {
-  .ratings-page {
-    max-width: 600px;
-    margin: 0 auto;
-    width: 100%;
-  }
+  max-width: calc(680px + 2 * var(--page-pad-x));
+  padding: 0 var(--page-pad-x);
 }

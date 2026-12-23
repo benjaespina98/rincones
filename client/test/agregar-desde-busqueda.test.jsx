@@ -53,9 +53,9 @@ describe("AddToCellarSheet", () => {
   it("por defecto agrega una botella y deja elegir cuántas", () => {
     const onConfirm = vi.fn();
     render(<AddToCellarSheet wine={VINO} onConfirm={onConfirm} onCancel={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "6" }));
-    fireEvent.click(screen.getByRole("button", { name: "Agregar 6 botellas" }));
-    expect(onConfirm).toHaveBeenCalledWith(6);
+    fireEvent.click(screen.getByRole("button", { name: "Caja de 6" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onConfirm).toHaveBeenCalledWith(6, 0);
   });
 
   it("'lo tomé afuera' confirma con cero botellas", () => {
@@ -63,8 +63,25 @@ describe("AddToCellarSheet", () => {
     render(<AddToCellarSheet wine={VINO} onConfirm={onConfirm} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
     expect(screen.queryByRole("button", { name: "Una botella más" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Anotar como tomado" }));
-    expect(onConfirm).toHaveBeenCalledWith(0);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onConfirm).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("con «Ya lo tomé» viaja el puntaje; si vuelve a «Lo tengo», no", () => {
+    const onConfirm = vi.fn();
+    render(<AddToCellarSheet wine={VINO} onConfirm={onConfirm} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 estrellas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onConfirm).toHaveBeenLastCalledWith(0, 4);
+    fireEvent.click(screen.getByRole("button", { name: "Lo tengo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onConfirm).toHaveBeenLastCalledWith(1, 0);
+  });
+
+  it("guardando, no se puede confirmar otra vez", () => {
+    render(<AddToCellarSheet wine={VINO} saving onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Guardando…" })).toBeDisabled();
   });
 
   it("no renderiza sin vino", () => {
@@ -198,6 +215,47 @@ describe("useAddToCellar", () => {
       ultimaAntes: "2026-11-01T20:00:00.000Z",
     });
     expect(deleteWine).not.toHaveBeenCalled();
+  });
+
+  it("el puntaje de «Ya lo tomé» va en el alta", async () => {
+    createWine.mockResolvedValue({ wine: { _id: "w1", name: "Alamos", rating: 4 }, merged: false, added: 0 });
+    const { result } = renderHook(() => useAddToCellar({}));
+    act(() => result.current.abrir(VINO));
+    await act(async () => {
+      await result.current.confirmar(0, 4);
+    });
+    expect(createWine.mock.calls[0][0]).toMatchObject({ quantity: 0, tasted: true, rating: 4 });
+    expect(updateWine).not.toHaveBeenCalled();
+  });
+
+  it("si ya lo tenías, el puntaje se guarda aparte y Deshacer devuelve el que tenía", async () => {
+    createWine.mockResolvedValue({ wine: { _id: "w1", name: "Alamos", rating: 2 }, merged: true, added: 0, previo: { tasted: true, consumptionCount: 1 } });
+    const { result } = renderHook(() => useAddToCellar({}));
+    act(() => result.current.abrir(VINO));
+    await act(async () => {
+      await result.current.confirmar(0, 5);
+    });
+    expect(updateWine).toHaveBeenCalledWith("w1", { rating: 5 });
+    await act(async () => {
+      await toasts.addToast.mock.calls[0][3].onClick();
+    });
+    expect(updateWine).toHaveBeenLastCalledWith("w1", { rating: 2 });
+    expect(adjustWineStock).toHaveBeenCalledTimes(1);
+  });
+
+  it("si el puntaje no se pudo guardar lo dice, y Deshacer no lo toca", async () => {
+    createWine.mockResolvedValue({ wine: { _id: "w1", name: "Alamos", rating: 2 }, merged: true, added: 0, previo: { tasted: true, consumptionCount: 1 } });
+    updateWine.mockRejectedValueOnce(new Error("boom"));
+    const { result } = renderHook(() => useAddToCellar({}));
+    act(() => result.current.abrir(VINO));
+    await act(async () => {
+      await result.current.confirmar(0, 5);
+    });
+    expect(toasts.showError).toHaveBeenCalledWith(expect.stringMatching(/no el puntaje/));
+    await act(async () => {
+      await toasts.addToast.mock.calls[0][3].onClick();
+    });
+    expect(updateWine).toHaveBeenCalledTimes(1);
   });
 
   it("si ya lo tenías y no cambió nada, no hay nada que deshacer", async () => {

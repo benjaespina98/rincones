@@ -19,14 +19,11 @@
   --glass: var(--surface-overlay);
   --elevated: rgb(var(--paper-rgb) / 0.055);
 
-  /* ── EL FONDO DE LA APP, EN UN SOLO LUGAR ─────────────────────────────────
-     Casi negro con una luz violeta muy baja arriba a la derecha, para que no se lea como gris
-     plano. Lo pinta `body`; los overlays opacos (splash, editor de perfil) usan `--app-bg` para
-     tapar lo de atrás. Si cambia --bg, cambiar también `theme-color` (index.html y manifest). */
+  /* El fondo de la app, liso y en un solo lugar. Lo pinta `body`; los overlays opacos usan `--app-bg` para tapar
+     lo de atrás. Si cambia --bg, cambiar también `theme-color` (index.html y manifest). */
   --app-bg-bottom: var(--bg);
   --app-bg-bottom-rgb: 16 16 18;
-  --app-bg: radial-gradient(130% 48% at 88% -8%, rgb(var(--accent-rgb) / 0.2), transparent 64%),
-    linear-gradient(var(--bg), var(--bg));
+  --app-bg: linear-gradient(var(--bg), var(--bg));
 
   /* Accent Colors
      El violeta de la marca: el mismo matiz del halo y el trazo de los íconos (favicon.svg, icon-512.png).
@@ -71,7 +68,11 @@
   --success: #2fb67b;
   --success-soft: rgb(var(--success-rgb) / 0.16);
   --success-text: #7fe3b4;
-  --gold: #f2b737;
+  --gold: #e8b84a;
+  /* La estrella sin marcar: 3:1 o más sobre el fondo y sobre la hoja (WCAG 1.4.11, medido en test/tokens-contraste.test.js). */
+  --star-off: #6c6c76;
+  /* El contorno de una opción con texto (las cajas de «Lo tengo», las preferencias). */
+  --border-control: #44444b;
   --gold-soft: #ffd98a;
   --danger: #e2555f;
   --danger-soft: rgb(var(--danger-rgb) / 0.16);
@@ -79,7 +80,6 @@
   /* Relleno de botones destructivos con texto blanco: --danger daba 3,69:1; éste da 5,03:1. */
   --danger-fill: #c93a46;
   --favorite: #ff6ea0;
-  --favorite-soft: rgb(var(--favorite-rgb) / 0.14);
 
   /* ══ CANALES SUELTOS: LO QUE HACE QUE EL TOKEN MANDE ══════════════════════
      Un color guardado como `#7e59c9` sirve para pintar y para nada más. En
@@ -109,7 +109,7 @@
   --info: #76a8ff;
   --info-rgb: 118 168 255;
   --wine-rgb: 198 70 95;
-  --gold-rgb: 242 183 55;
+  --gold-rgb: 232 184 74;
   --success-rgb: 47 182 123;
   --danger-rgb: 226 85 95;
   --favorite-rgb: 255 110 160;
@@ -137,20 +137,24 @@
 
      La escala es de opacidad además de color: cuanto más arriba, más opaca,
      porque lo que tapa tiene que tapar de verdad. */
-  --surface-base: rgb(var(--paper-rgb) / 0.045);
-  --surface-raised: rgb(var(--paper-rgb) / 0.075);
-  --surface-overlay: rgb(28 28 31 / 0.97);
+  --surface-base: rgb(var(--paper-rgb) / 0.05);
+  --surface-raised: rgb(var(--paper-rgb) / 0.1);
+  --surface-overlay: #1c1c1f;
   /* Lo que FLOTA sobre contenido sin un velo propio (listas desplegables, avisos, paneles,
      encabezados pegajosos) tiene que ser opaco: las superficies de arriba son blanco con alfa
      y, sin nada opaco debajo, el texto de atrás se lee a través. Mismo valor que el overlay. */
-  --surface-float: rgb(28 28 31);
+  --surface-float: #2a2a2f;
 
   /* ══ BORDES: LUZ, NO LÍNEAS ═══════════════════════════════════════════════
      Un borde en una interfaz oscura no es una línea dibujada: es el canto de
      la superficie atrapando luz. Por eso son blancos con alfa y no un color
      propio — así funcionan sobre cualquier fondo sin tener que recalcularse. */
-  --border-subtle: rgb(var(--paper-rgb) / 0.08);
-  --border-base: rgb(var(--paper-rgb) / 0.1);
+  /* El divisor de listas y pestañas. Opaco: se ve igual sobre cualquier superficie. */
+  --divider: #26262b;
+  /* El mismo divisor adentro de una hoja, que es una superficie más clara. */
+  --divider-sheet: #303035;
+  --border-subtle: var(--divider);
+  --border-base: #303035;
   --border-strong: rgb(var(--paper-rgb) / 0.16);
 
   /* ══ EL COLOR DEL TIPO DE VINO, COMO HILO CONDUCTOR ═══════════════════════
@@ -204,7 +208,6 @@
   --type-unknown-rgb: 185 169 232;
   --type-unknown-deep: #5a4a86;
   /* Para gráficos: los *-deep dan 1,31:1 y 1,70:1 contra la barra (WCAG 1.4.11 pide 3:1). */
-  --type-red-chart: #d9506b;
   --type-unknown-chart: #9a82da;
 
   /* El tipo por defecto, para lo que todavía no declaró ninguno. */
@@ -226,39 +229,23 @@
 
      Se detectó comparando estilos computados, no mirando la pantalla: los dos
      colores son oscuros y translúcidos, y a simple vista pasaba por bien. */
-  --type-gradient: linear-gradient(
-    155deg,
-    rgb(var(--type-rgb) / 0.22),
-    rgb(var(--type-rgb) / 0.05) 58%,
-    transparent
-  );
-  --type-glow: 0 0 0 1px rgb(var(--type-rgb) / 0.18),
-    0 10px 28px rgb(var(--type-rgb) / 0.12);
+  --type-gradient: linear-gradient(var(--surface-base), var(--surface-base));
+  --type-glow: 0 0 transparent;
   /* La banda lateral de las tarjetas: el tipo se reconoce antes de leer. */
-  --type-rail: linear-gradient(
-    180deg,
-    rgb(var(--type-rgb) / 0.95),
-    rgb(var(--type-rgb) / 0.28)
-  );
+  --type-rail: rgb(var(--type-rgb));
   --type-soft: rgb(var(--type-rgb) / 0.14);
 
   /* Text Colors */
-  --text: #f1f2f7;
-  /* ── TRES NIVELES, MEDIDOS ─────────────────────────────────────────────────
-     El peor caso no es la card sino su estado pulsado (hover) sobre el pico del
-     halo de acento, arriba a la derecha de la página. Contraste medido ahí:
-       --text-secondary  #c7c7cc   (≥ 7 sobre la card)
-       --text-muted      #aeaeb4
-       --text-subtle     #9c9ca3   (≥ 4,5 AA)
-     Neutros, para que no tiñan la card: el acento queda para
-     lo que se toca. Se conservan los cuatro nombres porque están escritos en ~50
-     hojas; muted y subtle son el tercer nivel de la escala. */
-  --text-secondary: #c7c7cc;
-  --text-muted: #aeaeb4;
-  --text-subtle: #9c9ca3;
+  --text: #f4f3f6;
+  /* Dos niveles y el de lectura corrida. Medido sobre el fondo (#101012), la hoja (#1c1c1f) y el aviso (#2a2a2f):
+     secundario 7,8 / 7,0 / 5,9; lectura 12,9 sobre el fondo. muted y subtle son el mismo secundario. */
+  --text-body: #d6d4db;
+  --text-secondary: #a8a5af;
+  --text-muted: #a8a5af;
+  --text-subtle: #a8a5af;
   
   /* Borders & Lines */
-  --line: rgb(var(--paper-rgb) / 0.10);
+  --line: var(--divider);
   --line-strong: rgb(var(--paper-rgb) / 0.16);
   --line-accent: rgb(var(--accent-light-rgb) / 0.45);
   
@@ -284,78 +271,35 @@
   --card-pad: 16px;
   --card-pad-compact: 12px;
 
-  /* Border Radius
-     Bajado un escalón entero (era 8/12/16/20/26): las tarjetas y los popups
-     quedaban con curvas grandes que, sumadas a sombras largas, daban un aire
-     de "flotando" sobre el fondo. Sigue siendo redondeado —no es la variante
-     recta— pero contenido: se nota la curva sin que compita con el contenido
-     de adentro. `--radius-full` no se toca: es para lo circular (avatares,
-     chips), no para esta escala.
-     Cada valor que usa `var(--radius-*)` en el resto de la app hereda el
-     cambio solo: es la razón de que exista el token. */
+  /* Radios: 6 a 10, y 16 para las hojas. */
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
   --radius-2xl: 16px;
   --radius-full: 999px;
   /* Radios por ROL, no por tamaño: la card, el control (botones, inputs, botones de
      ícono), el chip de filtro, la etiqueta y la foto. Cambiar el criterio es cambiar
      una línea. `--radius-full` queda para lo circular (avatares, puntos). */
-  --radius-card: 14px;
-  --radius-control: 12px;
-  --radius-chip: 10px;
-  --radius-tag: 8px;
-  --radius-photo: 10px;
-  /* El botón flotante de la cámara: 16, no 12. Es el único control que flota. */
-  --radius-fab: 16px;
+  --radius-card: 10px;
+  --radius-control: 10px;
+  --radius-chip: 8px;
+  --radius-tag: 6px;
+  --radius-photo: 8px;
+  --radius-sheet: 16px;
 
-  /* Shadows
-     Mismo motivo que arriba: menos alcance (blur) y menos opacidad, para que
-     lo que flota lo haga apenas — una separación del fondo, no un salto. El
-     color de cada sombra no cambió, sólo cuánto se nota. */
-  /* ── EN CAPAS, PORQUE ASÍ CAE LA SOMBRA DE VERDAD ────────────────────────
-     Una sola sombra difusa es lo que delata a una interfaz dibujada: un objeto
-     real proyecta una sombra de contacto, corta y marcada justo abajo, y otra
-     ambiental, larga y suave. Las dos juntas dicen a qué altura está la cosa;
-     una sola dice nada más que "hay una sombra".
-
-     El alfa sale de --ink-rgb, así que dejaron de ser cuatro `rgba(0,0,0,…)`
-     con los ceros escritos a mano. */
-  /* La card: una línea de luz arriba (el canto atrapando luz) y una sombra suave
-     abajo que la separa. Sin glow: el violeta no ilumina las superficies. */
-  --surface-card: rgb(var(--paper-rgb) / 0.045);
-  /* La tarjeta que manda en su pantalla (recomendación, métricas): la misma superficie con una
-     luz violeta en la esquina. Una o dos por pantalla, no en las listas. */
-  --surface-accent: linear-gradient(155deg, rgb(var(--accent-rgb) / 0.16), rgb(var(--accent-rgb) / 0.03) 55%, transparent),
-    linear-gradient(var(--surface-card), var(--surface-card));
-  --border-accent-soft: rgb(var(--accent-light-rgb) / 0.16);
-  --border-card: rgb(var(--paper-rgb) / 0.08);
-  --shadow-card: inset 0 1px 0 rgb(var(--paper-rgb) / 0.06),
-    0 8px 24px -12px rgb(var(--ink-rgb) / 0.55);
-  --shadow-sm: 0 1px 2px rgb(var(--ink-rgb) / 0.24),
-    0 1px 3px rgb(var(--ink-rgb) / 0.14);
-  --shadow-md: 0 2px 4px rgb(var(--ink-rgb) / 0.22),
-    0 6px 16px rgb(var(--ink-rgb) / 0.26);
-  --shadow-lg: 0 4px 8px rgb(var(--ink-rgb) / 0.24),
-    0 12px 28px rgb(var(--ink-rgb) / 0.32);
-  --shadow-xl: 0 6px 12px rgb(var(--ink-rgb) / 0.26),
-    0 20px 44px rgb(var(--ink-rgb) / 0.4);
-  /* La sombra de lo primario. Era violeta —un halo del color del propio botón—
-     y eso es luz que no viene de ningún lado: sólo existe para que el botón
-     parezca importante. Una sombra dice a qué altura está algo, así que es
-     oscura, como todas las demás de esta lista. */
-  --shadow-accent: 0 2px 4px rgb(var(--ink-rgb) / 0.22), 0 8px 20px rgb(var(--ink-rgb) / 0.3);
-  --shadow-glow: 0 0 0 1px rgb(var(--accent-light-rgb) / 0.12), 0 8px 22px rgb(var(--ink-rgb) / 0.3);
-  /* Variante dorada de --shadow-glow, para los pocos lugares donde --gold ya
-     se usa (ver comentario junto a ese token) y hace falta el mismo efecto de
-     halo que --shadow-glow le da al violeta. No reemplaza al violeta como
-     acento general — sigue siendo la excepción, no la regla.
-     Baja intensidad a propósito: tiene que leerse como un reflejo ambiental
-     sobre la botella, no como un brillo. Un halo que se nota es decoración; uno
-     que no se nota pero que se extraña si se apaga es luz. */
-  --gold-glow: rgb(var(--gold-rgb) / 0.14);
-  --shadow-gold: 0 0 0 1px rgb(var(--gold-rgb) / 0.16), 0 8px 22px rgb(var(--ink-rgb) / 0.3);
+  /* Sin sombras ni resplandores: lo que se separa del fondo lo hace por superficie y divisor. Los nombres quedan
+     porque los usan muchas hojas. */
+  --surface-card: rgb(var(--paper-rgb) / 0.05);
+  --border-accent-soft: var(--divider);
+  --border-card: var(--divider);
+  --shadow-card: 0 0 transparent;
+  --shadow-sm: 0 0 transparent;
+  --shadow-md: 0 0 transparent;
+  --shadow-lg: 0 0 transparent;
+  --shadow-xl: 0 0 transparent;
+  --shadow-accent: 0 0 transparent;
+  --shadow-gold: 0 0 transparent;
   
   /* Safe Area (for notched phones) */
   --safe-area-inset-top: env(safe-area-inset-top, 0);
@@ -370,7 +314,6 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --transition-fast: 150ms var(--ease-out);
   --transition-smooth: 220ms var(--ease-out);
-  --transition-slow: 320ms var(--ease-out);
   
   /* Typography
      Una sola familia para toda la app. Pasó por Manrope + Fraunces (una serif
@@ -401,36 +344,32 @@
      funcional, no estético — dos ids desalineados no se comparan de un vistazo. */
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* Escala tipográfica. Antes había 68 tamaños distintos (0.72/0.74/0.78/0.8/
-     0.82/0.85/0.86rem…), lo que hacía que dos textos del mismo rango se vieran
-     apenas diferentes sin motivo. Seis tamaños (12, 13, 14, 16, 20 y 24, más el título de pantalla) cubren toda la app. */
-  --text-2xs: 0.75rem;    /* 12px — el piso: debajo de esto no se lee en mano */
-  --text-xs: 0.8125rem;   /* 13px */
+  /* Escala: 13, 15, 16, 18, 20 y 28. Los nombres viejos apuntan a ella. */
+  --text-2xs: 0.8125rem;  /* 13 */
+  --text-xs: 0.8125rem;   /* 13: apoyo */
+  /* 11, sólo la etiqueta de la barra de abajo. */
+  --text-nav: 0.6875rem;
   --text-meta: var(--text-xs);
-  --text-sm: 0.875rem;    /* 14px — texto secundario */
+  --text-sm: 0.9375rem;   /* 15: texto y controles */
   --text-base: var(--text-sm);
-  --text-md: 1rem;        /* 16px: cuerpo destacado y campos */
+  --text-md: 1rem;        /* 16: nombres y campos */
   --text-lg: var(--text-md);
-  --text-xl: 1.25rem;     /* 20px: títulos de tarjeta */
+  --text-title: 1.125rem; /* 18: título de sección */
+  --text-xl: 1.25rem;     /* 20: título de hoja */
   --text-2xl: var(--text-xl);
-  --text-3xl: 1.5rem;     /* 24px: cifras y nombre del vino en escritorio */
-  /* Tres pesos y nada más. */
+  --text-3xl: 1.75rem;    /* 28 */
+  /* Tres pesos: 400, 500 y 600. */
   --weight-regular: 400;
-  --weight-medium: 600;
-  --weight-bold: 700;
+  --weight-medium: 500;
+  --weight-bold: 600;
 
-  /* El título de pantalla. Pisa en 30px en un teléfono y crece hasta 36 en
-     pantallas grandes. Antes arrancaba en 25,6: con el título grande de la
-     fase 3 —que es el que se lleva la primera mirada al entrar a una sección—
-     ese tamaño quedaba a mitad de camino entre un encabezado y un subtítulo, y
-     no mandaba. El salto a 30 es lo que lo vuelve el primer elemento de la
-     jerarquía sin tener que agregarle color ni adorno. */
-  --text-display: clamp(1.875rem, 5.5vw, 2.25rem);
+  /* El título de pantalla. */
+  --text-display: 1.75rem;
 
   /* Alturas de control: los botones iban de 32 a 50px sin criterio. */
   --control-sm: 34px;
   --control-md: 44px;
-  --control-lg: 48px;
+  --control-lg: 50px;
 
   /* Escala de z-index. Antes eran 13 valores sueltos y había una colisión real
      (Onboarding y SettingsSheet ambos en 1400) y un bug: ProfileEditor en 200
@@ -444,10 +383,9 @@
   --z-toast: 1500;
 
   /* Anillo de foco: estaba copiado 11 veces con 5 alfas y 2 colores distintos. */
-  --focus-ring: 0 0 0 3px rgb(var(--accent-light-rgb) / 0.35);
-  /* El color del anillo de foco de teclado: acento al 60%. */
-  --focus-ring-color: rgb(var(--accent-light-rgb) / 0.6);
-  --shadow-modal: 0 6px 12px rgb(var(--ink-rgb) / 0.28), 0 22px 48px rgb(var(--ink-rgb) / 0.44);
+  --focus-ring: 0 0 0 2px var(--accent-light);
+  --focus-ring-color: var(--accent-light);
+  --shadow-modal: 0 0 transparent;
 }
 
 /* ── DÓNDE SE ENCHUFA EL HILO DEL TIPO DE VINO ──────────────────────────────
@@ -465,19 +403,9 @@
    elemento y no contra el de la raíz. El selector es el atributo pelado, así
    que alcanza con uno para los seis tipos. */
 [data-wine-type] {
-  --type-gradient: linear-gradient(
-    155deg,
-    rgb(var(--type-rgb) / 0.22),
-    rgb(var(--type-rgb) / 0.05) 58%,
-    transparent
-  );
-  --type-glow: 0 0 0 1px rgb(var(--type-rgb) / 0.18),
-    0 10px 28px rgb(var(--type-rgb) / 0.12);
-  --type-rail: linear-gradient(
-    180deg,
-    rgb(var(--type-rgb) / 0.95),
-    rgb(var(--type-rgb) / 0.28)
-  );
+  --type-gradient: linear-gradient(var(--surface-base), var(--surface-base));
+  --type-glow: 0 0 transparent;
+  --type-rail: rgb(var(--type-rgb));
   --type-soft: rgb(var(--type-rgb) / 0.14);
 }
 
@@ -575,21 +503,21 @@ h6 {
   margin-top: 0;
   font-family: var(--font-family-sans);
   font-weight: var(--weight-bold);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  font-size: var(--text-3xl);
   line-height: 1.1;
 }
 
 h2 {
-  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-size: var(--text-xl);
   line-height: 1.2;
 }
 
 h3 {
-  font-size: clamp(1.1rem, 3vw, 1.6rem);
+  font-size: var(--text-title);
   line-height: 1.3;
 }
 
@@ -662,13 +590,7 @@ button:not(:disabled):active,
 
 /* Los botones de ícono son chicos: .98 casi no se nota, .94 sí. */
 :is(
-    .bodega-modo,
-    .bodega-filtros,
-    .wine-row__disclosure,
-    .wine-row__gridfav,
-    .wine-row__icon-btn,
     .app-topbar__nav-btn,
-    .search-clear,
     .qty-btn
   ):not(:disabled):active {
   transform: scale(0.94);
@@ -676,14 +598,11 @@ button:not(:disabled):active,
 
 /* El velo de luz. Va en `::before` (el `::after` de varios controles ya lo ocupa el área de
    toque). `border-radius: inherit` lo ajusta a la forma del control. */
-:where(.chip, .toggle-chip, .btn, .button, .bodega-seleccionar) {
+:where(.chip, .toggle-chip, .btn, .button) {
   position: relative;
 }
 
 :is(
-    .bodega-modo,
-    .bodega-filtros,
-    .bodega-seleccionar,
     .toggle-chip,
     .chip,
     .segmented__btn,
@@ -701,9 +620,6 @@ button:not(:disabled):active,
 }
 
 :is(
-    .bodega-modo,
-    .bodega-filtros,
-    .bodega-seleccionar,
     .toggle-chip,
     .chip,
     .segmented__btn,
@@ -718,12 +634,6 @@ button:not(:disabled):active,
    mismas propiedades y 120ms. `:not(:disabled)` sube la especificidad por encima de la regla
    de clase de cada componente, sin depender del orden de carga de las hojas. */
 :is(
-    .bodega-modo,
-    .bodega-filtros,
-    .bodega-seleccionar,
-    .wine-row__disclosure,
-    .wine-row__gridfav,
-    .wine-row__tasted,
     .segmented__btn,
     .tab-button,
     .chip,
@@ -769,52 +679,6 @@ button svg {
   to { transform: rotate(360deg); }
 }
 
-/* Confirmación de que algo se encendió: favorito, probado. Un rebote corto y
-   contenido — la escala llega a 1.18 y vuelve. Es la única animación de la app
-   con `--ease-spring`, porque es la única que celebra algo. */
-@keyframes rincon-pop {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.18); }
-  100% { transform: scale(1); }
-}
-
-/* Un atajo que entra desde la derecha. Lo usan las filas de atajos de Descubrí y del
-   Sommelier, cada uno un poco después del anterior (`--i`). */
-@keyframes rincon-entra-lado {
-  from { opacity: 0; transform: translateX(14px) scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
-
-/* La salida de un atajo que se renueva (ver FilaDeAtajos.jsx): se corre un poco a la
-   izquierda y se apaga. Dura lo mismo que el temporizador del componente (240ms). */
-@keyframes rincon-sale-lado {
-  to { opacity: 0; transform: translateX(-10px) scale(0.96); }
-}
-
-.atajo--sale {
-  animation: rincon-sale-lado 240ms var(--ease-out) both !important;
-  pointer-events: none;
-}
-
-/* Una barra que se llena: crece desde la izquierda. Sólo `transform`, así que no
-   fuerza layout; el ancho final ya es el correcto, lo que anima es la escala. */
-@keyframes rincon-crece {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-/* Un resplandor que se desplaza despacio. Se usa de fondo, detrás del contenido:
-   la pantalla deja de ser una foto sin que nada compita por la atención. */
-@keyframes rincon-deriva {
-  from { transform: translate3d(-4%, -2%, 0) scale(1); }
-  to { transform: translate3d(5%, 4%, 0) scale(1.08); }
-}
-
-/* Una vuelta completa: para el ícono de un botón que cambia algo ("Ver otro"). */
-@keyframes rincon-vuelta {
-  to { transform: rotate(360deg); }
-}
-
 /* ENTRADA ESCALONADA. Cada elemento entra un poco después que el anterior, en el
    orden en que se lee. El retraso sale de `--i` (0, 1, 2…) y se topa en 6: un
    elemento que entra medio segundo tarde no se siente como "dinámico", se siente
@@ -837,7 +701,7 @@ button svg {
   /* Sin escala al presionar (es movimiento); el velo de luz es opacidad y se queda. */
   button:not(:disabled):active,
   [role="button"]:not([aria-disabled="true"]):active,
-  :is(.bodega-modo, .bodega-filtros, .wine-row__disclosure, .wine-row__gridfav, .wine-row__icon-btn, .app-topbar__nav-btn, .search-clear, .qty-btn):not(:disabled):active,
+  :is(.bodega-modo, .bodega-filtros, .app-topbar__nav-btn, .qty-btn):not(:disabled):active,
   .wine-row:has(.wine-row__main:active) {
     transform: none;
   }
@@ -878,13 +742,13 @@ img {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(var(--accent-light-rgb) / 0.3);
+  background: rgb(var(--paper-rgb) / 0.16);
   border-radius: 999px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(var(--accent-light-rgb) / 0.5);
+    background: rgb(var(--paper-rgb) / 0.28);
   }
 }
 
@@ -898,7 +762,7 @@ img {
 .spinner {
   width: 30px;
   height: 30px;
-  border: 3px solid rgb(var(--paper-rgb) / 0.12);
+  border: 2px solid rgb(var(--paper-rgb) / 0.12);
   border-top-color: var(--accent-light);
   border-radius: 50%;
   /* `rincon-spin` del vocabulario compartido: `appSpin` era una copia idéntica
@@ -915,26 +779,6 @@ img {
   min-height: 50vh;
   color: var(--text-secondary);
   font-size: var(--text-md);
-}
-
-/* Shared section heading utility (premium, consistent across pages) */
-.section-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-family-sans);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
-}
-
-.section-heading {
-  margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
-  color: var(--text);
 }
 
 /* (El bloque prefers-reduced-motion vive junto al vocabulario de motion, más
@@ -1045,26 +889,6 @@ img {
 .avatar-color--coral { background: #b8534a; }
 .avatar-color--piedra { background: #4d4a63; }
 
-/* Insignia sobre una foto (la esquina de una imagen). Es lo único que
-   sobrevive del vocabulario de pastillas, y con razón: sobre una foto de
-   cualquier color hace falta un fondo opaco para que el texto se lea. */
-.chip--overlay {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-strong);
-  background: rgb(12 15 25 / 0.72);
-  color: #fff;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  line-height: 1.5;
-  white-space: nowrap;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
 /* ── Tokens de página ──
    El padding horizontal iba de 12 a 16px según la pantalla, así que el
    contenido se corría al cambiar de tab; y el espacio inferior era de 32px en
@@ -1079,15 +903,9 @@ img {
    68. El final de la página no se veía intencional porque no lo decidió nadie:
    era la suma de dos reglas que hacían el mismo trabajo sin saber una de la otra.
 
-   El valor es la barra (`--nav-height`: 58px, 72px desde 768) + lo que el botón de escanear le saca por
-   encima (el + de 56px sobresale ~13px; ver --nav-fab-rise) + un
+   El valor es la barra (`--nav-height`) + un
    respiro (12px) + el safe-area del teléfono. Si mañana cambia la altura de la
    barra o del botón, se cambia acá y en ningún otro lado.
-
-   El botón entra en esta cuenta porque está CENTRADO y flotando: con tres
-   pestañas no hay forma de que un cuarto lugar en la fila caiga en el medio
-   —la fila se reparte en cuatro y el botón queda en el 63%— así que sale de la
-   fila, y salir de la fila significa que tapa contenido si no se lo despeja.
 
    Una pantalla que necesite MÁS aire abajo lo pide con margin en su último
    bloque, no volviendo a declarar el despeje de la navegación. */
@@ -1097,8 +915,9 @@ img {
      16: a 16 un título de 30px se leía pegado al borde. Cada pantalla lo toma de
      acá, así que título y contenido no se pueden volver a desalinear. */
   --page-pad-x: 20px;
-  --page-gap: 18px;
-  --nav-height: 58px;
+  /* El ancho del lateral de escritorio (0 donde la barra va abajo). */
+  --sidebar-width: 0px;
+  --nav-height: 62px;
   /* Cuánto más corto es el viewport de layout que la pantalla en una PWA de iOS.
      Lo escribe useViewportGap; 0 en cualquier otro caso. */
   --vp-gap: 0px;
@@ -1124,23 +943,8 @@ img {
 
   --page-pad-bottom: calc(var(--nav-height) + 24px + var(--nav-safe-bottom));
 
-  /* Cuánto se sube sobre la barra el + de en medio (círculo + aro), para que lo que va pegado arriba de
-     la barra (selección de Mi Bodega, guardar del escáner, compositor del Sommelier, avisos) lo despeje.
-     0 en escritorio: ahí la barra es un sidebar. Ver AddWineButton.css. */
-  --nav-fab-rise: 20px;
-}
-
-@media (min-width: 768px) {
-  :root {
-    --nav-height: 72px;
-    --nav-fab-rise: 12px;
-  }
-}
-
-@media (min-width: 1024px) {
-  :root {
-    --nav-fab-rise: 0px;
-  }
+  /* El + vive adentro de la barra: no hay nada que despejar. Queda porque lo suman varias pantallas. */
+  --nav-fab-rise: 0px;
 }
 
 /* En desktop la barra inferior se convierte en sidebar: no hay nada abajo que
@@ -1148,6 +952,8 @@ img {
 @media (min-width: 1024px) {
   :root {
     --page-pad-bottom: 56px;
+    --page-pad-x: 48px;
+    --sidebar-width: 208px;
   }
 }
 
@@ -1182,14 +988,11 @@ img {
   }
 }
 
-/* ── LAS TARJETAS, TODAS IGUALES ──────────────────────────────────────────
-   Mismo radio, borde y relleno en cada pantalla. `.spotlight` y las métricas llevan además la luz
-   violeta (--surface-accent): son las que mandan. */
-:is(.lesson-card, .ccard, .insight, .myrat-item, .review-card, .wishlist-card, .wine-row, .wine-result-card,
-  .suggestion-card, .discover-card, .moment-item, .admin-panel-surface, .admin-wide-card, .spotlight) {
+/* Las tarjetas que quedan comparten el radio. */
+:is(.ccard, .review-card, .wine-result-card, .moment-item, .admin-panel-surface, .admin-wide-card, .spotlight) {
   border-radius: var(--radius-card);
 }
 
-:is(.lesson-card, .myrat-item, .review-card, .wishlist-card, .wine-result-card, .admin-panel-surface) {
+:is(.review-card, .wine-result-card, .admin-panel-surface) {
   border: 1px solid var(--border-card);
 }

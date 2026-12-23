@@ -96,69 +96,52 @@ export default function ContentCard({
   // El acento del anunciante pisa al del tipo; sin ninguno, manda el tipo.
   const estilo = { "--ccard-accent": item.accent || info.accent };
 
+  const logo = item.sponsorLogo || item.image;
+
   /* ── El bloque visual ──
-     En hero es la foto de fondo; en compact y row, un cuadro con el logo del
-     comercio o, si no hay, el ícono del tipo. El ícono nunca se saltea: una
-     fila sin nada a la izquierda pierde el ancla vertical y la lista se lee
-     como un bloque de texto. */
+     En hero es la foto de fondo; en compact, un cuadro con el logo o el ícono del tipo; en row, sólo si hay
+     una imagen que mostrar. */
   const visual =
     variant === "hero" ? (
-      item.image && (
-        <ImgSuave className="ccard__bg" src={item.image} />
-      )
-    ) : (
+      item.image && <ImgSuave className="ccard__bg" src={item.image} />
+    ) : logo || variant === "compact" ? (
       <span className="ccard__figure" aria-hidden="true">
-        {item.sponsorLogo || item.image ? (
-          <ImgSuave className="ccard__logo" src={item.sponsorLogo || item.image} />
-        ) : (
-          <Icon name={info.icon} size={variant === "compact" ? 18 : 17} />
-        )}
+        {logo ? <ImgSuave className="ccard__logo" src={logo} /> : <Icon name={info.icon} size={18} />}
       </span>
-    );
+    ) : null;
+
+  /* El cartel va primero y sin eufemismos: al revés, el rótulo del tipo se lee como si la app recomendara algo
+     que en realidad se pagó. */
+  const rotulo = (item.sponsored || showType || item.sponsorName) && (
+    <span className="ccard__kicker">
+      {item.sponsored ? <span className="ccard__adtag">Publicidad</span> : showType && info.label}
+      {item.sponsorName && <span className="ccard__by">{item.sponsorName}</span>}
+    </span>
+  );
+
+  /* La procedencia de lo curado ("YouTube", "Web oficial") no va en la fila; el lugar y la fecha de una campaña, sí. */
+  const apoyo = [item.byline || item.summary, item.tracked ? meta : "", item.badge].filter(Boolean).join(" · ");
 
   const contenido = (
     <>
       {visual}
 
       <span className="ccard__body">
-        {(item.sponsored || showType || item.sponsorName) && (
-          <span className="ccard__kicker">
-            {/* El cartel va primero y sin eufemismos. Después, qué tipo de cosa
-                es. Al revés, el rótulo del tipo se lee como si la app estuviera
-                recomendando algo que en realidad se pagó. */}
-            {item.sponsored ? (
-              <span className="ccard__adtag">Publicidad</span>
-            ) : (
-              showType && (
-                <>
-                  <Icon name={info.icon} size={12} />
-                  {info.label}
-                </>
-              )
-            )}
-            {item.sponsorName && <span className="ccard__by">{item.sponsorName}</span>}
-          </span>
-        )}
+        {rotulo}
 
         <span className="ccard__title">{item.title || "Sin título"}</span>
 
-        {item.summary && <span className="ccard__summary">{item.summary}</span>}
-
-        {(meta || item.badge) && (
-          <span className="ccard__meta">
-            {meta && <span className="ccard__meta-text">{meta}</span>}
-            {/* Lo que conviene saber ANTES de tocar: gratis, en inglés. */}
-            {item.badge && <span className="ccard__badge">{item.badge}</span>}
-          </span>
-        )}
-
-        {(navegable || preview) && (
-          <span className="ccard__cta">
-            {item.ctaLabel || info.cta}
-            <Icon name="arrow-right" size={15} />
-          </span>
+        {variant === "row" ? (
+          apoyo && <span className="ccard__summary">{apoyo}</span>
+        ) : (
+          <>
+            {item.summary && <span className="ccard__summary">{item.summary}</span>}
+            {(meta || item.badge) && <span className="ccard__meta">{[meta, item.badge].filter(Boolean).join(" · ")}</span>}
+            {(navegable || preview) && <span className="ccard__cta">{item.ctaLabel || info.cta}</span>}
+          </>
         )}
       </span>
+      {variant === "row" && (navegable || preview) && <Icon name="chevron-right" size={18} className="ccard__ir" />}
     </>
   );
 

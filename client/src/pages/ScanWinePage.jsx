@@ -4,9 +4,8 @@ import { mensajeDelServidor } from "../utils/mensajeDelServidor";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import LabelScanner from "../components/LabelScanner";
-import Icon from "../components/Icon";
 import { useToast } from "../context/ToastContext";
-import { createWine, deleteWine } from "../services/wineApi";
+import { createWine, deleteWine, updateWine } from "../services/wineApi";
 import { diferirMetrica } from "../utils/stockCommit";
 import { createWish, deleteWish } from "../services/wishApi";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
@@ -44,6 +43,8 @@ const toWinePayload = (draft) => ({
   // que esto no fuerza nada raro — sólo dice lo que pasó. El servidor completa el
   // resto del hecho (cuándo, y que cuenta como un consumo).
   tasted: Math.max(0, Number.parseInt(draft.quantity, 10) || 0) === 0,
+  // El puntaje sólo se pregunta cuando ya lo tomaste. Queda en tu vino: publicar una valoración se hace en la ficha.
+  ...(draft.rating > 0 ? { rating: draft.rating } : {}),
 
   /**
    * De dónde salieron estos datos.
@@ -175,6 +176,14 @@ export default function ScanWinePage() {
   const saveWine = async (draft, origen = null) => {
     const payload = toWinePayload(draft);
     const { wine: created, merged, added, previo } = await createWine(payload);
+    // Si ya lo tenías, el alta sólo suma y no toca tu puntaje: el que acabás de poner se guarda aparte.
+    const puntajeAntes = Number(created.rating) || 0;
+    const cambioPuntaje = Boolean(merged) && payload.rating > 0 && payload.rating !== puntajeAntes;
+    if (cambioPuntaje) {
+      await updateWine(created._id, { rating: payload.rating }).catch(() =>
+        showError("El vino se guardó, pero no el puntaje. Ponelo desde la ficha.")
+      );
+    }
     successHaptic();
     // El evento que más dice del producto: cargar un vino es la acción por la que
     // existe la app. `source` distingue el escaneo de la carga a mano, que es lo
@@ -226,7 +235,9 @@ export default function ScanWinePage() {
                 removeToast(idFusion);
                 cancelarMetrica();
                 try {
+                  // Primero la toma: si ya no se puede deshacer, el puntaje queda como está y no a medias.
                   await deshacerFusion(created, { added: n, previo });
+                  if (cambioPuntaje) await updateWine(created._id, { rating: puntajeAntes });
                 } catch (err) {
                   showError(mensajeDelServidor(err, "No se pudo deshacer"));
                   return;
@@ -384,7 +395,7 @@ export default function ScanWinePage() {
   };
 
   /**
-   * "Solo consultar": la ficha del vino, sin guardar nada.
+   * "Sólo consultar": la ficha del vino, sin guardar nada.
    *
    * Reusa la ficha de catálogo (descripción, precio, reseñas) que ya sabe mostrar un vino
    * que NO está en tu bodega y ofrecer sumarlo después. El vino viaja por el estado de la
@@ -463,11 +474,5 @@ export default function ScanWinePage() {
   }
 
   // --- La captura: la cámara (o la galería si no hay permiso), con "Cargar a mano" adentro ---
-  return (
-    <div className="scan-wine-page">
-      <div className="scanner-shell">
-        <LabelScanner onCapture={handleCapture} onCancel={salir} onManual={() => startManual()} />
-      </div>
-    </div>
-  );
+  return <LabelScanner onCapture={handleCapture} onCancel={salir} onManual={() => startManual()} />;
 }

@@ -1,12 +1,4 @@
-/* ══ Hoja de filtros de Mi Bodega ═════════════════════════════════════════
-   Se apoya en BottomSheet —la hoja compartida, con arrastre y trampa de foco—
-   y sólo agrega lo propio: los grupos. Los chips son el componente Chip.
-
-   Todo es un chip y no un combo, a propósito: en una hoja hay lugar, y un chip
-   se toca de una mientras que un desplegable son dos toques y tapa el resto de
-   las opciones justo cuando querés compararlas. Los combos quedan sólo para uva
-   y región, donde la lista puede tener treinta valores.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* La hoja de filtros de Mi Bodega: grupos sobre BottomSheet. Los chips son el componente Chip. */
 
 /* El cuerpo de la hoja lo pone BottomSheet; acá sólo se separa los grupos. */
 .bfilters .sheet__cuerpo {
@@ -37,8 +29,20 @@
   gap: 8px;
 }
 
-/* Un combo por renglón, siempre.
-   Compartían renglón a partir de 420px de PANTALLA, pero el que manda es el
-   ancho de la HOJA, que está topeada en 440px: dos columnas daban ~196px cada
-   una y "Todas las regiones" no entra — se leía "Todas las region…". Un combo
-   cuya opción por defecto está cortada no dice ni qué filtra ni cómo está. */
+.bfilters__acciones {
+  border-top: 1px solid var(--divider-sheet);
+}
+
+/* «Limpiar» mide lo que dice; el primario ocupa el resto. */
+.bfilters .sheet__pie {
+  display: flex;
+  gap: 8px;
+}
+
+.bfilters .sheet__pie .btn--ghost {
+  padding: 0 16px;
+}
+
+.bfilters__ver {
+  flex: 1;
+}

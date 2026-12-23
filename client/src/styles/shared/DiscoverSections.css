@@ -1,105 +1,52 @@
-/* ══ Las secciones de Descubrí ═════════════════════════════════════════════
-   Encabezado común para "Dónde comprar" y "Para agendar". Comparten forma con
-   `.explore__head` a propósito: la pantalla venía siendo una pila de secciones
-   que no se conocían entre sí, cada una con su propio tamaño de título y su
-   propio aire, y eso es la mitad de por qué se leía como cinco pantallas
-   apiladas en vez de una.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.dsec {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* Las secciones de Descubrí: "Aprender", "Dónde conseguirlo" y "Eventos". */
+.explore__lista {
+  margin-top: 2px;
 }
 
-.dsec__head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+.explore__grupo {
+  margin-top: 24px;
 }
 
-.dsec__title {
+.explore__rotulo {
   margin: 0;
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-
-.dsec__hint {
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  letter-spacing: 0;
   color: var(--text-muted);
 }
 
-/* ── La grilla de vinotecas ──
-   Una columna en celular. En pantalla ancha, dos: es la única sección con
-   grilla porque es la única cuyas tarjetas son chicas por diseño, y una tarjeta
-   compacta estirada a 900px queda hueca — que es exactamente el problema que
-   tenía la pantalla. */
-.dsec__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-  /* Cada tarjeta con su altura natural.
-     Por defecto la grilla estira las celdas para igualar la fila, y con
-     vinotecas cargadas de forma despareja —una con bajada y ciudad, otra sólo
-     con el nombre— la corta se infla al alto de la larga y queda un cuadro
-     enorme con dos palabras en el medio. En el panel sólo el título es
-     obligatorio, así que ese caso es lo normal, no la excepción. */
-  align-items: start;
-}
-
-@media (min-width: 640px) {
-  .dsec__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ── Explorar: un grupo a la vez ─────────────────────────────────────────────
-   Una fila de chips chicos (36 de alto, deslizable) elige el grupo y debajo va UNA lista. */
-.explore__tabs {
-  display: flex;
-  gap: 8px;
-  /* Padding vertical para el ::after de 44 (el contenedor recorta lo que sale); el margen lo compensa. */
-  margin: -4px calc(var(--page-pad-x) * -1) 8px;
-  padding: 4px var(--page-pad-x);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.explore__tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.explore__tab {
-  position: relative;
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0 14px;
+.explore__todo {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-full);
-  background: rgb(var(--paper-rgb) / 0.08);
-  color: var(--text-secondary);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
-.explore__tab::after {
-  content: "";
-  position: absolute;
-  inset: -4px -2px;
+@media (hover: hover) and (pointer: fine) {
+  .explore__todo:hover {
+    color: var(--text);
+  }
 }
 
-.explore__tab.is-active {
-  background: var(--accent-muted);
-  color: var(--accent-soft);
+.dsec__grid {
+  margin-top: 2px;
 }
 
-.explore__group-hint {
-  margin: 0 0 8px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+.dsec .ccard--hero {
+  margin-top: 14px;
+}
+
+@media (min-width: 1024px) {
+  .dsec__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 64px;
+    align-items: start;
+  }
 }

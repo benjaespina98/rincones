@@ -12,7 +12,7 @@ import ScanReview from "../src/components/ScanReview";
  *
  * Las otras tres salidas siguen estando, pero son chicas y no son el camino por defecto:
  *   · "Ya lo tomé"              → "lo probé y no es mío" (un restaurante, lo de alguien);
- *   · "Solo consultar"          → ver la información sin guardar nada;
+ *   · "Sólo consultar"          → ver la información sin guardar nada;
  *   · "Marcar como favorito"         → a la lista de deseos.
  */
 const LECTURA = {
@@ -39,9 +39,10 @@ const montar = (props = {}) => {
 const principal = () => document.querySelector(".scan-review__save");
 
 describe("el destino por defecto es TU BODEGA", () => {
-  it("el botón principal dice 'Agregar a mi bodega' y nunca 'ya tomado'", () => {
+  it("«Lo tengo» viene elegido y nada habla de tomado", () => {
     montar();
-    expect(principal()).toHaveTextContent("Agregar a mi bodega");
+    expect(principal()).toHaveTextContent("Guardar");
+    expect(screen.getByRole("button", { name: "Ya lo tomé" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByText(/anotarlo como ya tomado/i)).toBeNull();
   });
 
@@ -59,9 +60,9 @@ describe("el destino por defecto es TU BODEGA", () => {
 
   it("los atajos de media docena y de una caja suman botellas", () => {
     const { onConfirm } = montar();
-    fireEvent.click(screen.getByRole("button", { name: "6" }));
-    expect(screen.getByText("6", { selector: ".scan-qty__n" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "12" }));
+    fireEvent.click(screen.getByRole("button", { name: "Caja de 6" }));
+    expect(screen.getByText("6", { selector: ".sheet-pasos__n" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Caja de 12" }));
     fireEvent.click(principal());
     expect(onConfirm.mock.calls[0][0].quantity).toBe(12);
   });
@@ -91,7 +92,7 @@ describe("«Ya lo tomé»: lo probé y no es mío", () => {
 
   it("volver a «Lo tengo» recupera la cantidad elegida", () => {
     const { onConfirm } = montar();
-    fireEvent.click(screen.getByRole("button", { name: "6" }));
+    fireEvent.click(screen.getByRole("button", { name: "Caja de 6" }));
     tomado();
     fireEvent.click(screen.getByRole("button", { name: "Lo tengo" }));
     fireEvent.click(principal());
@@ -99,10 +100,10 @@ describe("«Ya lo tomé»: lo probé y no es mío", () => {
   });
 });
 
-describe("'Solo consultar': ver el vino sin guardar nada", () => {
+describe("'Sólo consultar': ver el vino sin guardar nada", () => {
   it("abre la consulta con los datos del vino y NO guarda", () => {
     const { onConsult, onConfirm, onWish } = montar();
-    fireEvent.click(screen.getByRole("button", { name: /solo consultar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /sólo consultar/i }));
 
     expect(onConsult).toHaveBeenCalledTimes(1);
     expect(onConsult.mock.calls[0][0]).toMatchObject({
@@ -118,7 +119,7 @@ describe("'Solo consultar': ver el vino sin guardar nada", () => {
 
   it("no se ofrece si la pantalla no sabe consultar", () => {
     montar({ onConsult: undefined });
-    expect(screen.getByRole("button", { name: /solo consultar/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /sólo consultar/i })).toBeDisabled();
   });
 });
 
@@ -134,11 +135,65 @@ describe("'Marcar como favorito': a la lista de deseos", () => {
 });
 
 describe("las salidas secundarias son chicas y están juntas", () => {
-  it("'Solo consultar' y 'Marcar como favorito' comparten una fila, aparte de la barra de agregar", () => {
+  it("'Sólo consultar' y 'Marcar como favorito' comparten una fila, aparte de la barra de agregar", () => {
     montar();
     const fila = document.querySelector(".scan-review__otras");
     expect(fila).toBeTruthy();
-    expect(fila.querySelectorAll("button")).toHaveLength(2);
+    expect([...fila.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Sólo consultar", "Marcar como favorito", "Cancelar"]);
     expect(fila.contains(principal())).toBe(false);
+  });
+});
+
+describe("«Tu puntaje» se pregunta sólo si ya lo tomaste", () => {
+  it("con «Lo tengo» no hay estrellas y el puntaje viaja en cero", () => {
+    const { onConfirm } = montar();
+    expect(screen.queryByRole("group", { name: "Tu puntaje" })).toBeNull();
+    fireEvent.click(principal());
+    expect(onConfirm.mock.calls[0][0].rating).toBe(0);
+  });
+
+  it("con «Ya lo tomé» viaja el elegido", () => {
+    const { onConfirm } = montar();
+    fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 estrellas" }));
+    fireEvent.click(principal());
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({ rating: 4, quantity: 0 });
+  });
+
+  it("tocar la misma estrella saca el puntaje", () => {
+    const { onConfirm } = montar();
+    fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 estrellas" }));
+    expect(screen.getByRole("button", { name: "4 estrellas" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "4 estrellas" }));
+    fireEvent.click(principal());
+    expect(onConfirm.mock.calls[0][0].rating).toBe(0);
+  });
+
+  it("si vuelve a «Lo tengo», el puntaje elegido no se guarda", () => {
+    const { onConfirm } = montar();
+    fireEvent.click(screen.getByRole("button", { name: "Ya lo tomé" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 estrellas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lo tengo" }));
+    fireEvent.click(principal());
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({ rating: 0, quantity: 1 });
+  });
+});
+
+describe("cada campo se llama como su rótulo", () => {
+  it("Nombre, Bodega, Uva, Cosecha y Región nombran al campo, no a un botón de ayuda", () => {
+    montar();
+    expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Saint Felicien");
+    // Los que sugieren mientras se escribe (`list`) son combobox para el lector de pantalla.
+    expect(screen.getByRole("combobox", { name: "Bodega" })).toHaveValue("Catena Zapata");
+    expect(screen.getByRole("combobox", { name: "Uva" })).toHaveValue("Malbec");
+    expect(screen.getByRole("combobox", { name: "Región" })).toHaveValue("Luján de Cuyo, Mendoza");
+    expect(screen.getByRole("spinbutton", { name: "Cosecha" })).toHaveValue(2019);
+    for (const n of ["Nombre", "Bodega", "Uva", "Región"]) expect(screen.queryByRole("button", { name: n })).toBeNull();
+  });
+
+  it("una marca no cambia el nombre del campo: es su descripción", () => {
+    montar({ reading: { ...LECTURA, confidence: { ...LECTURA.confidence, varietal: 55 } } });
+    expect(screen.getByRole("combobox", { name: "Uva" })).toHaveAccessibleDescription("Revisá");
   });
 });

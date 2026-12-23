@@ -1,1418 +1,432 @@
-/* Body Page - Mi Bodega */
-/* El espacio de abajo lo pone `.app-content`, no esta hoja: declararlo en los
-   dos lados sumaba dos despejes de la barra de navegación uno arriba del otro.
-   Ver la nota de --page-pad-bottom en index.css. */
+/* Mi Bodega: controles, pestañas, lista y fotos. La fila (.wine-row) la usan también los deseos (WishlistPanel).
+   El espacio de abajo lo pone `.app-content`. */
 .body-page {
+  --fila-alto: 96px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 18px var(--page-pad-x) 0;
-  background: transparent;
+  padding: 8px var(--page-pad-x) 0;
 }
 
-/* Page header */
-.bodega-header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.bodega-header__title {
-  margin: 0;
-  font-size: clamp(1.7rem, 6vw, 2.1rem);
-  line-height: 1.05;
-  color: var(--text);
-}
-
-/* Search */
-.search-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
+/* ── Buscar, lista o fotos, y filtros: en la fila del título ─────────────── */
+.bodega-buscar {
   position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-/* Prefijado con .search-container para ganarle en especificidad a la regla
-   global input[type="text"] de App.css (si no, le pisa el padding-left y el
-   ícono de lupa se monta sobre el placeholder). */
-.search-container .search-input {
-  width: 100%;
-  height: 48px;
-  padding: 0 44px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-control);
-  font-size: var(--text-lg);
-  background: var(--surface);
-  color: var(--text);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
-}
-
-.search-container .search-input:focus {
-  outline: none;
-  border-color: var(--accent-light);
-  background: var(--surface-2);
-  box-shadow: var(--focus-ring);
-}
-
-.search-container .search-input::placeholder {
-  color: var(--text-subtle);
-}
-
-.search-clear {
-  position: absolute;
-  right: 8px;
-  background: none;
-  border: none;
-  padding: 8px;
-  cursor: pointer;
-  color: var(--text-muted);
-  font-size: 16px;
-  /* Piso táctil: 32px era la mitad de lo que un pulgar acierta con confianza. */
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: var(--radius-full);
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-
-.search-clear:active {
-  background: var(--accent-muted);
-  color: var(--text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .search-clear:hover {
-    background: var(--accent-muted);
-    color: var(--text);
-  }
-}
-
-/* Acá vivían `.filter-select` y `.sort-select`: los dos combos que había arriba
-   de la lista antes de que el orden y el tipo se fueran a la hoja de filtros
-   (ver BodegaFilters). Ningún JSX los usaba desde entonces, y encima uno era de
-   los pocos campos de la app con letra de 14px — abajo de 16, iOS hace zoom
-   solo al tocarlos. Se van los dos, con su chevron en base64 incluido. */
-
-/* Quick filter chips */
-.active-filter-note {
-  margin: 0;
-  font-size: var(--text-2xs);
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.active-filter-note strong {
-  color: var(--text);
-}
-
-.active-filter-note__clear {
-  border: none;
-  background: none;
-  color: var(--accent-light);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-  padding: 4px 0;
-  text-decoration: underline;
-}
-
-/* ── Lista agrupada, como en iOS ─────────────────────────────────────────────
-   En lista las filas no tienen caja propia: comparten una superficie y las separa una línea fina que
-   arranca donde arranca el texto. La grilla sí son tarjetas, y en pantallas anchas (varias columnas)
-   también. */
-.wines-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.wine-row {
-  background: var(--surface-card);
-  overflow: hidden;
-  /* El ancla de la capa de acciones que se descubre al deslizar (.wine-row__swipe es absoluta). */
-  position: relative;
-}
-
-.wine-row + .wine-row::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 91px; /* 12 + foto de 68 + 11 */
-  right: 0;
-  height: 1px;
   z-index: 1;
-  background: var(--line);
+  left: var(--page-pad-x);
+  /* Deja libre el botón de filtros. */
+  right: calc(var(--topbar-pad-x) + 44px + 4px);
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-left: 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-overlay);
+  color: var(--text-secondary);
 }
 
-.wines-list--archivo .wine-row + .wine-row::before {
-  left: 74px;
-}
-
-.wine-row:first-child,
-.wines-group + .wine-row {
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-}
-
-.wine-row:last-child,
-.wine-row:has(+ .wines-group) {
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
-}
-
-.wine-row:first-child:last-child,
-.wines-group + .wine-row:last-child,
-.wines-group + .wine-row:has(+ .wines-group),
-.wine-row:first-child:has(+ .wines-group) {
-  border-radius: var(--radius-card);
-}
-
-.wines-list--grid .wine-row {
-  border: 1px solid var(--border-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.wines-list--grid .wine-row::before {
+.bodega-buscar:not(.is-open) {
   display: none;
 }
 
-@media (min-width: 640px) {
-  .wines-list:not(.wines-list--grid) {
-    gap: 8px;
+.bodega-buscar.is-open ~ :is(.bodega-lupa, .bodega-modo) {
+  visibility: hidden;
+}
+
+.bodega-buscar .icon {
+  flex-shrink: 0;
+}
+
+/* `input[type]` por encima de la regla global de campos de App.css. */
+.bodega-buscar input[type="text"],
+.bodega-buscar input[type="text"]:focus {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.bodega-buscar input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.bodega-buscar:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.bodega-buscar__cerrar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+}
+
+.bodega-filtros {
+  position: relative;
+}
+
+/* Hay filtros puestos: un punto, y cuántos en la etiqueta del botón. */
+.bodega-filtros.has-active::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--bg);
+  border-radius: var(--radius-full);
+  background: var(--accent-light);
+  box-sizing: content-box;
+}
+
+@media (min-width: 1024px) {
+  .bodega-buscar,
+  .bodega-buscar:not(.is-open) {
+    position: static;
+    display: flex;
+    width: 300px;
+    margin-right: 12px;
   }
 
-  .wines-list:not(.wines-list--grid) .wine-row {
-    border-radius: var(--radius-card);
+  .bodega-buscar.is-open ~ .bodega-modo {
+    visibility: visible;
   }
 
-  .wines-list:not(.wines-list--grid) .wine-row::before {
+  .bodega-lupa {
+    display: none;
+  }
+
+  /* La ✕ sólo tiene algo que borrar si hay texto. */
+  .bodega-buscar:not(.is-open) .bodega-buscar__cerrar {
     display: none;
   }
 }
 
-/* En la lista, lo que está fuera de pantalla no se calcula ni se pinta. La contención no recorta nada nuevo:
-   la fila ya tiene `overflow: hidden`. La grilla queda afuera (sus tarjetas miden otra cosa). */
-.wines-list:not(.wines-list--grid) .wine-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 122px;
-}
-
-/* La lista de archivo no lleva la foto grande: sus filas miden entre 96 px (Sin stock) y 135 px; la de Ya
-   tomados, casi siempre 117 px (medido a 390 px de ancho). */
-.wines-list--archivo:not(.wines-list--grid) .wine-row {
-  contain-intrinsic-size: auto 117px;
-}
-
-.wine-row.is-pending {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-/* Aviso de primera vez sobre los controles de la fila. */
-.bodega-ayuda {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line-accent);
-  border-radius: var(--radius-card);
-  background: var(--surface-card);
-  color: var(--text-secondary);
-  font-size: var(--text-meta);
-  line-height: 1.4;
-}
-
-.bodega-ayuda p {
-  margin: 0;
-}
-
-.bodega-ayuda strong {
-  color: var(--text);
-}
-
-.bodega-ayuda svg {
-  display: inline-block;
-  vertical-align: -3px;
-}
-
-.bodega-ayuda__n {
-  display: inline-block;
-  min-width: 16px;
-  text-align: center;
-  color: var(--text);
-  font-weight: var(--weight-bold);
-}
-
-.bodega-ayuda__ok {
-  justify-self: end;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.bodega-ayuda__ok:active {
-  transform: scale(0.98);
-}
-
-/* La fila recorta (`overflow: hidden`): el anillo de foco va por dentro o sólo se ven los costados. */
-.wine-row button:focus-visible {
-  outline-offset: -2px;
-}
-
-.wine-row__main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: var(--card-pad-compact);
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.wine-row__thumb {
-  position: relative;
+/* ── Las pestañas, fijas debajo del título ───────────────────────────────── */
+.bodega-vista {
+  position: sticky;
+  top: calc(var(--topbar-aire) + var(--topbar-safe-top) + 44px);
+  z-index: 2;
   flex-shrink: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-photo);
-  overflow: hidden;
-  border: 1px solid var(--border-accent-soft);
-  /* Fondo con luz: sobre el negro, una botella oscura desaparecía. */
-  background: linear-gradient(165deg, rgb(var(--accent-light-rgb) / 0.2), rgb(var(--paper-rgb) / 0.07));
+  background: var(--bg);
 }
 
-.wine-row__thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.wine-row__head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-right: 10px;
-}
-
-/* El chevron de la fila con foto grande va abajo a la derecha, debajo del stepper: no le roba un
-   renglón a la fila ni ancho al nombre. */
-.wine-row--vitrina .wine-row__disclosure {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 40px;
-  height: 40px;
-  z-index: 1;
-}
-
-.wine-row__info {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.wine-row__title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.wine-row__fav,
-.wine-row__tomado--icono {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.wine-row__fav {
-  color: var(--favorite);
-}
-
-/* ── Nada se corta ───────────────────────────────────────────────────────────
-   El nombre y la ficha se recortaban con puntos suspensivos, y en un celular eso
-   dejaba media lista mostrando "Rutini Single Vin…" y "Torrontés · 2016 · Bo…".
-   Un nombre cortado obliga a abrir la fila para saber qué vino es: la lista deja
-   de servir para lo único que tiene que servir, que es reconocer de un vistazo.
-
-   Ahora bajan de renglón. Con techo de dos líneas para que una nota larga no
-   estire una fila el triple que sus vecinas, pero al ancho de un teléfono el
-   techo casi nunca se alcanza: son dos o tres palabras. */
-.wine-row__name {
-  font-family: var(--font-family-serif);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  /* Un nombre sin espacios más largo que la fila (una URL pegada, por ejemplo)
-     rompería el ancho de la tarjeta: que corte donde haga falta. */
-  overflow-wrap: anywhere;
-}
-
-/* Un escalón más chica que antes: el nombre es lo que se busca con la vista y
-   tiene que ganar por diferencia. De paso, "Sauvignon Blanc · 2022" entra en un
-   solo renglón en un teléfono, así que las filas quedan todas de la misma altura
-   en vez de saltar según el largo de la uva. */
-.wine-row__sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: var(--text-meta);
-  font-weight: var(--weight-regular);
-  line-height: 1.35;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-  /* La uva y la cosecha son UN dato ("Chardonnay · 2022") y se cortaban entre
-     la palabra y el año cuando el chip de tipo era largo —"Espumante"—,
-     dejando el año colgado en un renglón propio. Que se corte el renglón entero
-     antes que partir el par: se ve en la fila de un espumante en un teléfono. */
-  text-wrap: balance;
-}
-
-/* El tipo no se separa de lo que le sigue por un pixel de más: si no entra,
-   entra completo en la línea de abajo. */
-.wine-row__type {
-  white-space: nowrap;
-}
-
-/* La bodega, en su propio renglón y un punto más apagada: es contexto, no
-   identidad. El nombre del vino es lo que se busca con la vista. */
-/* La uva, como texto simple al lado de la etiqueta del tipo. */
-.wine-row__varietal {
-  font-size: var(--text-meta);
-  font-weight: var(--weight-regular);
-  color: var(--text-secondary);
-}
-
-.wine-row__winery {
-  font-size: var(--text-meta);
-  font-weight: var(--weight-regular);
-  line-height: 1.3;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.wine-row__chips {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
-  flex-wrap: nowrap;
-  overflow: hidden;
-  /* La última pastilla se desvanece en vez de cortarse en seco, para que se
-     entienda que hay más y no parezca un error de maquetado. */
-  mask-image: linear-gradient(90deg, var(--ink) 88%, transparent);
-}
-
-.wine-row__chips > * {
-  flex-shrink: 0;
-}
-
-.wine-row__right {
-  display: grid;
-  grid-template-columns: auto;
-  align-items: center;
-  gap: 2px 6px;
-  flex-shrink: 0;
-}
-
-.wine-row__rating,
-.wine-row__qty,
-.wine-row__aged {
-  grid-column: 1;
-  justify-self: end;
-}
-
-/* El stock es lo que más pesa después del nombre: es el dato con el que decidís
-   si este vino puede ser el de hoy. */
-.wine-row__aged {
-  flex-shrink: 0;
-  font-size: var(--text-2xs);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-/* El stock ya no vive en una pastilla: es un número, y un número bien
-   contrastado se lee igual de rápido en texto llano — el fondo redondeado no
-   agregaba lectura, agregaba una forma más a la fila. El color sigue haciendo
-   el trabajo de la urgencia (última botella en dorado, sin stock en rojo). */
-.wine-row__qty {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--radius-tag);
-  background: rgb(var(--paper-rgb) / 0.08);
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
-  color: var(--text);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.wine-row__qty.is-empty {
-  color: var(--danger-text);
-  background: rgb(var(--danger-rgb) / 0.12);
-}
-
-/* El chevron de "más acciones": botón propio, hermano de la fila, a
-   continuación del chip de probado. Mismo alto táctil que el resto de los
-   controles sueltos de la fila (qty-btn, toggle-chip). */
-.wine-row__disclosure {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-control);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast), opacity var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-row__disclosure:hover:not(:disabled) {
-    background: var(--surface-2);
-    border-color: var(--line);
-    color: var(--text);
-  }
-}
-
-.wine-row__disclosure-icon {
-  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.wine-row.is-expanded .wine-row__disclosure-icon {
-  transform: rotate(180deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wine-row__disclosure-icon {
-    transition: none;
-  }
-}
-
-.wine-row__disclosure:disabled {
-  cursor: default;
-}
-
-/* El rótulo que separa "En tu bodega" de "Para conseguir" en Favoritos. */
-.bodega-rotulo {
-  margin: 4px 12px -8px;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-}
-
-/* ── La búsqueda que se salió de la pestaña ────────────────────────────────
-   Explica por qué la lista muestra vinos que esta vista no debería mostrar. Va
-   arriba de todo y en tono de aviso, no de error: no pasó nada malo. */
-.wines-widened {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line-accent);
-  background: rgb(var(--accent-rgb) / 0.1);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
-.wines-widened > span {
-  flex: 1;
-  min-width: 160px;
-}
-
-.wines-widened .icon {
-  flex-shrink: 0;
-  color: var(--accent-soft);
-}
-
-.wines-widened strong {
-  color: var(--text);
-  font-weight: var(--weight-bold);
-}
-
-.wines-widened button {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--line-accent);
-  background: var(--surface-2);
-  color: var(--accent-soft);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-}
-
-/* ── Pie de la lista: "Ver más" ───────────────────────────────────────────────
-   Reemplaza al scroll infinito. Dice cuántos faltan (con scroll infinito nunca
-   se sabe) y deja el pie de la lista alcanzable. */
-.wines-more {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  margin-top: 14px;
-}
-
-.wines-more__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-  transition: border-color var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wines-more__btn:hover {
-    border-color: var(--line-accent);
-  }
-}
-
-.wines-more__n {
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  background: var(--elevated);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.wines-more__hint {
-  margin: 0;
-  font-size: var(--text-2xs);
-  color: var(--text-secondary);
-  opacity: 0.8;
-}
-
-/* Empty state styles are global (see App.css) */
-
-/* Tablet and up */
-@media (min-width: 640px) {
-  .body-page {
-    padding: 16px 20px 32px;
-  }
-
-  /* En pantallas anchas la lista se acomoda en columnas de filas.
-     `auto-fill` con un piso de 340px y no un número fijo: con dos columnas
-     fijas, un monitor ancho dejaba cada fila estirada a más de 500px —el
-     nombre y dos chips perdidos en el medio de una tarjeta que no necesita
-     ese ancho— en vez de sumar una tercera columna. Acá el número de
-     columnas lo decide el espacio disponible, no un breakpoint adivinado. */
-  .wines-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    align-items: start;
-  }
-
-  /* El encabezado del grupo ocupa las dos columnas.
-     Sin esto entraba en la grilla como una celda más: el título "BLANCO" quedaba
-     a la izquierda y el primer vino del grupo a su derecha, en la misma línea, y
-     el orden de lectura se rompía —parecía que ese vino no pertenecía al grupo—.
-     Ocupando el ancho completo, el corte se lee como lo que es: una división
-     entre secciones. */
-  .wines-group {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 1024px) {
-  .body-page {
-    max-width: 1280px;
-    margin: 0 auto;
-  }
-
-  /* Tres pestañas no necesitan 1160px: a ese ancho cada una quedaba en 380px con un texto
-     de 60 en el medio. Acotado y a la izquierda, junto al buscador que las acompaña. */
-  .segmented.bodega-vista {
-    max-width: 520px;
-  }
-
-  /* Las tarjetas de una misma hilera miden lo mismo: con `start` cada una era tan alta
-     como su contenido y la grilla quedaba con el borde de abajo dentado. No se aplica mientras
-     hay una fila desplegada: estiraría a su vecina hasta la altura de la abierta y la dejaría
-     con un hueco vacío. */
-  .wines-list:not(:has(.wine-row.is-expanded)) {
-    align-items: stretch;
-  }
-}
-
-/* ── "Quiero probar" ──
-   La lista de deseos volvió a esta pantalla, pero como una VISTA más del
-   segmentado y no plegada acá adentro como estaba la primera vez. Sus estilos
-   viven en styles/components/WishlistPanel.css, junto al componente: es una
-   fila con su propia anatomía (un vino que no tenés no ofrece abrir una
-   botella) y no una variante de `.wine-row`. */
-
-/* ══ Barra de herramientas de la bodega ═════════════════════════════════════
-   Antes había CUATRO combos y CUATRO chips que hacían lo mismo, en tres filas,
-   antes de ver un solo vino. Ahora: los filtros que se usan siempre a la vista,
-   el resto detrás de "Filtros". */
-/* Los filtros rápidos ocupan la fila entera. Compartiéndola con el selector de
-   vista y el botón de filtros sólo se veían uno y medio: nadie iba a descubrir
-   que existían "Probados" o "Favoritos" sin arrastrar a ciegas. */
-/* ── La barra: la vista y el botón de filtros ────────────────────────────────
-   Antes había cinco filas de controles antes del primer vino: chips, resumen +
-   vista + engranaje, dos combos y un panel. Ahora una fila, y lo que se aplica
-   se ve como ficha abajo. */
-
-/* Buscador y filtros, una sola fila. */
-.bodega-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bodega-bar .search-container {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Lista/grilla y filtros son hermanos en la barra: mismo tamaño, mismo círculo,
-   misma altura que el buscador. Lo que los distingue es el ícono y que sólo uno
-   de los dos lleva número. */
-.bodega-modo,
-.bodega-filtros {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-base);
-  background: var(--surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: border-color var(--transition-fast), color var(--transition-fast);
-}
-
-/* La burbuja del número, sobre el engranaje: dice que hay filtros puestos sin
-   ocupar una fila entera para decirlo. */
-.bodega-filtros__n {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  display: grid;
-  place-items: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
-  border-radius: var(--radius-full);
-  border: 2px solid var(--bg);
-  background: var(--accent);
-  color: var(--paper);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-}
-
-
-.bodega-filtros.is-open,
-.bodega-filtros.has-active {
-  border-color: var(--line-accent);
-  color: var(--text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .bodega-modo:hover,
-  .bodega-filtros:hover {
-    border-color: var(--line-accent);
-    color: var(--text);
-  }
-}
-
-.bodega-modo:active {
-  transform: scale(0.94);
-}
-
-/* ── Fichas de los filtros aplicados ─────────────────────────────────────────
-   Cada ficha es el botón para sacarla. Un filtro activo que no se ve es la
-   forma más común de que alguien crea que la app perdió sus vinos. */
-
+/* ── Filtros puestos ─────────────────────────────────────────────────────── */
 .bodega-fichas {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  padding-top: 16px;
 }
 
-/* La ficha es un Chip: la forma, el color del activo y el foco los pone
-   Chip.css. Acá queda sólo lo propio de esta fila —va arriba de la lista y no
-   adentro de una hoja, así que se lee más chica— y el caso que no es un
-   filtro. */
-.bodega-ficha {
-  padding-right: 10px;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-}
-
-/* "Limpiar todo" no es un filtro puesto: es la salida. Sin relleno ni color de
-   acento, para que no se lea como una ficha más de las que está sacando. */
 .bodega-ficha--clear {
   background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-2xs);
+  color: var(--accent-text);
 }
 
-
-/* ── Vista en grilla: con muchos vinos se reconoce por la etiqueta, no leyendo
-      fila por fila. ── */
-.wines-list--grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-
-/* La tarjeta se arma en columna: foto grande arriba, datos abajo. La grilla
-   existe para reconocer una etiqueta de un vistazo, así que la foto manda. */
-.wines-list--grid .wine-row__head {
-  display: block;
-  padding: 0;
-  position: relative;
-}
-
-/* ── LA FOTO ES LA TARJETA ───────────────────────────────────────────────────
-   La foto iba con 10px de aire alrededor, como una ilustración pegada adentro
-   de una ficha. Pero la grilla existe para reconocer una etiqueta de un
-   vistazo: si la foto está enmarcada, lo primero que se ve es el marco.
-
-   Ahora llega a los tres bordes y el texto vive abajo, con su propio padding.
-   El degradado del final de la foto la funde con el bloque de datos en vez de
-   cortarla con una línea: sin eso, la tarjeta se lee como dos piezas apiladas
-   —una imagen y un pie— y no como una sola cosa. */
-.wines-list--grid .wine-row__main {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
-}
-
-.wines-list--grid .wine-row__thumb {
-  position: relative;
-  width: 100%;
-  height: 130px;
-  border-radius: 0;
-}
-
-.wines-list--grid .wine-row__thumb::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 46px;
-  pointer-events: none;
-  /* Del color de la superficie de la tarjeta hacia arriba, con un rastro del
-     color del tipo: el mismo hilo que recorre el resto de la app.
-
-     El opaco dura poco —los últimos píxeles— y el resto se va rápido. Con una
-     rampa larga, el degradado le comía el tercio de abajo a la botella
-     dibujada, que está centrada en el marco: la etiqueta quedaba nítida y el
-     culo de la botella lavado, como si la foto estuviera mal recortada. */
-  background: linear-gradient(
-    to top,
-    var(--surface-raised) 8%,
-    rgb(var(--surface-raised-rgb) / 0.45) 34%,
-    rgb(var(--type-rgb) / 0.08) 70%,
-    transparent
-  );
-}
-
-.wines-list--grid .wine-row__info {
-  padding: 0 11px 11px;
-}
-
-.wines-list--grid .wine-row__right {
-  padding: 0 11px 11px;
-}
-
-/* ── LA GRILLA GANA, SIEMPRE ─────────────────────────────────────────────────
-   El contenedor de la miniatura vuelve a declararse acá, ahora combinado con
-   protagonista/archivo (3 clases contra 2: gana por especificidad, no por
-   orden). Sin esto, la regla de la vitrina (72×90, más abajo en esta misma
-   hoja) y la del archivo (38×38) le ganaban a ÉSTA por venir después en el
-   archivo — la miniatura se achicaba a una fracción de los 130px que la
-   grilla pide, y encima el dibujo de respaldo, dimensionado para 130px
-   (ver `artSize` en BodyPage.jsx), quedaba más alto que su propio marco y se
-   recortaba contra el borde: la botella entraba cortada por arriba y por
-   abajo. En grilla la foto manda sobre cualquier otra decisión de tamaño. */
-.wines-list--grid.wines-list--protagonista .wine-row__thumb,
-.wines-list--grid.wines-list--archivo .wine-row__thumb {
-  width: 100%;
-  height: 130px;
-  border-radius: 0;
-}
-
-.wines-list--grid .wine-row__right {
-  flex-direction: row;
-  justify-content: space-between;
+/* ── Selección de varios ─────────────────────────────────────────────────── */
+.bodega-seleccion {
+  display: flex;
   align-items: center;
+  gap: 20px;
+  min-height: 44px;
+  padding-top: 8px;
 }
 
-/* "Tomado" en grilla: un círculo sobre la foto, en la esquina opuesta al corazón. */
-.wines-list--grid .wine-row__tasted {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
+.bodega-seleccion__n {
+  flex: 1;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.bodega-seleccion__texto {
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgb(var(--bg-rgb) / 0.82);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.wines-list--grid .wine-row__tasted.is-on {
-  color: var(--success-text);
-}
-
-/* El corazón, tocable, en la esquina opuesta al chip de probado — ver el
-   comentario grande en BodyPage.jsx sobre por qué existe (sin esto, el
-   favorito no se podía tocar en NINGUNA vista de la grilla). Mismo trato que
-   el chip: insignia flotando sobre la foto, fondo opaco propio. */
-.wine-row__gridfav {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 0;
-  background: rgb(var(--bg-rgb) / 0.82);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: none;
   color: var(--text-secondary);
-  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
 
-.wine-row__gridfav.is-on {
-  color: var(--favorite);
+.bodega-seleccion__texto--fuerte {
+  color: var(--accent-text);
 }
 
-/* El corazón chiquito al lado del nombre —de sólo lectura— pasa a ser el
-   mismo dato dicho dos veces en cuanto existe la insignia de arriba, que
-   además se puede tocar. */
-.wines-list--grid .wine-row__fav {
-  display: none;
+.bodega-barra {
+  position: fixed;
+  left: var(--page-pad-x);
+  right: var(--page-pad-x);
+  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + 12px);
+  z-index: calc(var(--z-nav) + 2);
+  max-width: 420px;
+  margin-inline: auto;
 }
 
-/* En la grilla la tarjeta es angosta: la bodega puede necesitar dos renglones y
-   los usa, en vez de cortarse. */
-.wines-list--grid .wine-row__winery {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* En pantallas anchas las filas respiran: a 340px de piso entraban tres tarjetas de
-   ~380px y el texto («Tomado 2 veces · hoy», la pista del stepper) se partía en tres
-   renglones. Con 400px de piso son dos de ~570 a 1440px y tres a 1920px. */
-@media (min-width: 1280px) {
-  .wines-list:not(.wines-list--grid) {
-    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-  }
-}
-
-@media (min-width: 700px) {
-  .wines-list--grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* En desktop, tantas columnas como entren, no tres fijas: a 1280px de ancho
-   tres celdas dejaban cada botella nadando en casi 400px de aire, mucho más
-   de lo que una etiqueta necesita para reconocerse. Mismo criterio que la
-   lista de arriba (auto-fill): el espacio decide, no una cifra pensada para
-   tablet. */
-@media (min-width: 1024px) {
-  .wines-list--grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  }
-}
-
-/* Rating compacto: el número dice lo mismo que cinco estrellas en un cuarto
-   del ancho, y en una fila de teléfono el ancho es lo que escasea.
-   Antes era texto suelto (ícono + número, sin fondo); ahora es una
-   insignia — mismo salto que separa "un dato que está ahí" de "un dato que
-   se lee de un vistazo entre filas vecinas", que es justo lo que hace un
-   número de puntaje. El tinte es dorado y no violeta: el acento de marca
-   queda para lo que se toca (acciones), el puntaje usa el mismo color que ya
-   usan las estrellas en todos lados. */
-.wine-row__rating {
-  display: inline-flex;
+.bodega-barra__accion {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px 3px 7px;
-  border-radius: var(--radius-full);
-  background: rgb(var(--type-white-rgb) / 0.12);
-  font-size: var(--text-xs);
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--control-lg);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface-float);
+  color: var(--danger-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.bodega-barra__accion:disabled {
+  opacity: 1;
+  color: var(--text-secondary);
+}
+
+/* ── Rótulos y avisos de la lista: texto, sin caja ───────────────────────── */
+.bodega-rotulo {
+  margin: 24px 0 4px;
+  font-size: var(--text-title);
   font-weight: var(--weight-bold);
-  color: var(--gold-soft);
-  white-space: nowrap;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
-/* Corte de grupo, plegable: con 300 vinos, poder cerrar "Tinto" y quedarte con
-   los blancos es la diferencia entre navegar y scrollear.
+.wines-widened {
+  margin: 16px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
 
-   NO es sticky a propósito: .app-content declara overflow-y:auto (App.css), y
-   un ancestro con overflow distinto de visible cancela el position:sticky de
-   todos sus descendientes. Dejarlo puesto sería CSS que no hace nada. */
 .wines-group {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
   min-height: 44px;
-  margin: 12px 0 2px;
-  padding: 4px 2px;
+  margin-top: 12px;
+  padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   text-align: left;
-  color: var(--text-muted);
-}
-
-.wines-group:first-child {
-  margin-top: 0;
 }
 
 .wines-group__caret {
-  flex-shrink: 0;
-  transition: transform var(--transition-fast);
+  color: var(--text-secondary);
+  transition: transform var(--transition-smooth);
 }
 
 .wines-group.is-collapsed .wines-group__caret {
   transform: rotate(-90deg);
 }
 
-.wines-group__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
 .wines-group__count {
-  flex-shrink: 0;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
-}
-
-/* Sin botellas: sigue siendo tuyo y cuenta tu historia, pero no responde "¿qué abro hoy?". Se atenúa
-   la foto; el texto queda con su contraste. */
-.wine-row.is-history .wine-row__thumb {
-  opacity: 0.85;
-}
-
-/* El corte de grupo ocupa la fila entera de la retícula.
-   Sin esto entraba como una celda más: el título quedaba en una columna y el
-   primer vino del grupo en la otra, en la misma línea, y ese vino parecía no
-   pertenecer al grupo. (La regla existía pero apuntaba a una clase que el
-   marcado no usa —.wines-list__group en vez de .wines-group—, así que nunca se
-   aplicó.) */
-.wines-list--grid .wines-group {
-  grid-column: 1 / -1;
-}
-
-
-/* ══ DOS DENSIDADES, PORQUE SON DOS PANTALLAS DISTINTAS ══════════════════════
-   "En stock" es la vitrina: son pocos, son los que podés abrir hoy, y la
-   pregunta es cuál elijo. Ahí cada vino se muestra grande y su stock es el dato
-   protagonista.
-
-   "Probados" y "Todos" son el archivo, y el archivo crece: con doscientos vinos
-   la pregunta ya no es cuál elijo sino cómo encuentro uno, y para eso la
-   respuesta es que entren más en pantalla —no que cada uno se vea mejor—.
-   Es la misma decisión que toman Vivino o Delectable entre su vitrina y su
-   historial, y no cuesta un control nuevo: lo decide la vista en la que estás. */
-
-/* ── La vitrina ──────────────────────────────────────────────────────────── */
-
-/* Las medidas de la tarjeta de lista, declaradas UNA vez. Antes el chip de
-   "Ya lo tomé" se ubicaba con `left: 97px`, que era la suma a mano de 12 + 72 +
-   13: cambiar el ancho de la foto lo descolocaba sin que nada avisara. Ahora la
-   foto, el hueco y el pie de la tarjeta leen de acá. */
-.wines-list--protagonista {
-  /* Compacta: con 20 botellas cada fila tiene que ocupar poco. Foto 56×72, pie de 32 (se toca en 44). */
-  --wine-thumb-w: 56px;
-  --wine-thumb-h: 82px;
-  --wine-row-gap: 11px;
-}
-
-.wines-list--protagonista .wine-row__head {
-  flex-wrap: wrap;
-  gap: 0;
-  padding: 0 12px;
-}
-
-.wines-list--protagonista .wine-row__main {
-  width: 100%;
-  padding: 10px 0;
-  align-items: flex-start;
-  gap: var(--wine-row-gap);
-}
-
-/* Los datos arrancan arriba, a la altura del nombre, y no centrados contra la
-   foto: centrado, el nombre quedaba flotando en el medio del bloque. */
-.wines-list--protagonista .wine-row__info {
-  gap: 3px;
-  padding-top: 2px;
-}
-
-.wines-list--protagonista .wine-row__right {
-  align-self: flex-start;
-  padding-top: 2px;
-}
-
-/* La foto, en formato botella y del tamaño de una foto.
-   A 46px cuadrados no se distingue una etiqueta de otra, que es exactamente para
-   lo que uno la mira: reconocer el vino sin leer. Vertical porque una botella lo
-   es, y así entra entera en vez de recortada por el medio. */
-.wines-list--protagonista .wine-row__thumb {
-  width: var(--wine-thumb-w);
-  height: var(--wine-thumb-h);
-  border-radius: var(--radius-photo);
-}
-
-/* Dónde está la botella en tu casa. Mismo tratamiento que "En su punto" —línea
-   propia, sin cápsula— pero en gris: no es un logro ni una alerta, es un dato
-   de ubicación en voz baja. */
-.wine-row__location {
-  justify-self: start;
-  margin-top: 3px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-2xs);
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.wine-row__location .icon { flex-shrink: 0; }
-
-/* Cuántas veces lo tomaste y hasta cuándo conviene: dos datos en voz baja, sin caja ni color. */
-.wine-row__tomado,
-.wine-row__peak {
-  justify-self: start;
-  margin-top: 3px;
-  font-size: var(--text-2xs);
-  line-height: 1.3;
-  color: var(--text-muted);
-}
-
-.wine-row__tomado--icono {
-  margin-top: 0;
-  color: var(--success-text);
-}
-
-/* El tipo es texto del subtítulo; el color queda sólo en el punto. */
-.wine-row__type {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-meta);
   color: var(--text-secondary);
-}
-
-.wine-row__type::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--type-dot, currentColor);
-}
-
-.wine-row__type--red { --type-dot: var(--type-red); }
-.wine-row__type--white { --type-dot: var(--gold-soft); }
-.wine-row__type--rosé { --type-dot: var(--type-rose); }
-.wine-row__type--sparkling { --type-dot: var(--type-sparkling); }
-.wine-row__type--fortified { --type-dot: var(--type-fortified); }
-
-/* Las estrellas quedan sueltas bajo la bodega: en la vitrina hay lugar y se
-   comparan de un vistazo entre vinos vecinos. */
-.wines-list--protagonista .stars {
-  margin-top: 3px;
-}
-
-.wines-list--protagonista .wine-row__name {
-  font-size: var(--text-lg);
-}
-
-/* ── El archivo ──────────────────────────────────────────────────────────── */
-
-.wines-list--archivo .wine-row {
-  animation: none; /* Con cien filas, la entrada escalonada es un temblor. */
-}
-
-.wines-list--archivo .wine-row__head {
-  padding: 8px 12px;
-}
-
-.wines-list--archivo .wine-row__thumb {
-  width: 52px;
-  height: 68px;
-}
-
-.wines-list--archivo .wine-row__name {
-  font-size: var(--text-base);
-}
-
-/* ── Selección múltiple ──────────────────────────────────────────────────── */
-
-.bodega-seleccion-entrada {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: -4px 0 -2px;
-}
-
-/* Sin resumen (nada que contar), el botón sigue a la derecha. */
-.bodega-seleccion-entrada .bodega-seleccionar {
-  margin-left: auto;
-}
-
-.bodega-seleccionar {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 4px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--accent-soft);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-/* La tilde ocupa el lugar de la foto: la fila no se reacomoda al entrar al modo
-   y el elegido se distingue sin comparar dos casillas de doce píxeles. */
-.wine-row__thumb.is-picking {
-  border-color: transparent;
-  background: transparent;
-  display: grid;
-  place-items: center;
-}
-
-.wine-row__tick {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid var(--line-accent);
-  color: var(--paper);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.wine-row__tick.is-on {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.wine-row.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-muted);
-}
-
-/* Mientras seleccionás, la flecha de "ir a la ficha" y el chevron de
-   "más acciones" mienten sobre lo que va a pasar: tocar la fila elige, no
-   navega ni despliega. */
-.wines-list.is-selecting .wine-row__disclosure {
-  opacity: 0;
-}
-
-/* Lugar para la barra: sin esto tapa las últimas filas, que son justo las que
-   alguien está por elegir cuando llega al final de la lista. */
-.wines-list.is-selecting {
-  padding-bottom: 84px;
-}
-
-.bodega-barra {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  /* Sobre la navegación, al alcance del pulgar. */
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--nav-fab-rise) + 8px);
-  z-index: calc(var(--z-nav) + 2);
-  /* Una pastilla con sólo íconos, del ancho de lo que contiene: no tapa la lista como una hoja.
-     Es el mismo patrón de la barra de herramientas de Fotos o Archivos en iOS. */
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-base);
-  background: rgb(var(--bg-rgb) / 0.82);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: var(--shadow-card);
-  animation: barraIn 200ms var(--ease-out) both;
-}
-
-.bodega-barra__accion {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 48px;
-  height: 44px;
-  padding: 0 18px;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.bodega-barra__accion:active:not(:disabled) {
-  background: rgb(var(--paper-rgb) / 0.1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .bodega-barra__accion:hover:not(:disabled) {
-    background: rgb(var(--paper-rgb) / 0.08);
-  }
-}
-
-.bodega-barra__accion:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-/* La destructiva se distingue sólo por el color del ícono, sin recuadro. */
-.bodega-barra__accion--peligro {
-  color: var(--danger-text);
-}
-
-/* La línea que cuenta lo elegido, donde antes iba el resumen de la bodega. */
-.bodega-seleccion__n {
-  font-size: var(--text-meta);
-  font-weight: var(--weight-bold);
-  color: var(--text);
+  font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
 }
 
-.bodega-seleccion__acciones {
+.wines-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+}
+
+.wines-more__btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.bodega-seleccion__texto {
+  gap: 8px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-meta);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  cursor: pointer;
 }
 
-.bodega-seleccion__texto--fuerte {
-  color: var(--accent-soft);
+.wines-more__n {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+
+/* ══ La fila ═════════════════════════════════════════════════════════════════ */
+.wines-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.wine-row {
+  position: relative;
+  min-width: 0;
+  border-bottom: 1px solid var(--divider);
+  /* `clip` y no `hidden`: recorta lo que se desliza sin crear un contenedor de scroll. */
+  overflow: clip;
+}
+
+.wine-row__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--fila-alto);
+  transition: transform 260ms var(--ease-ios);
+  /* El navegador se queda con el scroll vertical; el horizontal es del gesto de la fila. */
+  touch-action: pan-y;
+}
+
+.wine-row__head[data-arrastrando] {
+  transition: none;
+}
+
+.wine-row__main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+  min-height: var(--fila-alto);
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Al apretar se atenúa, no se achica: encoger una fila del ancho de la pantalla marea. */
+.wine-row__main:not(:disabled):active {
+  transform: none;
+  opacity: 0.7;
+}
+
+.wine-row__main:focus-visible {
+  outline-offset: -2px;
+}
+
+.wine-row__thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 74px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+}
+
+.wine-row__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wine-row__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
+  line-height: 1.3;
+  color: var(--text);
 }
 
-/* ══ DESLIZAR UNA FILA ══════════════════════════════════════════════════════
-   La capa de acciones vive detrás de la cabecera, pegada al borde derecho, y
-   se descubre cuando la cabecera se corre. Ver hooks/useSwipeAcciones.js: el
-   gesto REVELA, no ejecuta.
-   ═══════════════════════════════════════════════════════════════════════════ */
+.wine-row__sub,
+.wine-row__dato {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
+.wine-row__puntaje {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.wine-row__puntaje .icon {
+  color: var(--gold);
+}
+
+.wine-row__qty {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 44px;
+  margin-left: 14px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface-overlay);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.wine-row.is-pending {
+  opacity: 0.6;
+}
+
+.wine-row__tick {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--paper);
+  border-radius: var(--radius-full);
+  background: rgb(var(--ink-rgb) / 0.45);
+  color: var(--paper);
+}
+
+.wine-row__tick.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* ── Lo que aparece al deslizar ──────────────────────────────────────────── */
 .wine-row__swipe {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   display: flex;
-  align-items: stretch;
-  /* 2 × 56: es lo que el hook usa como tope del arrastre (ANCHO_ACCIONES). */
+  /* 2 × 56: el tope del arrastre (ANCHO_ACCIONES). Se ve sólo la franja que la fila dejó libre. */
   width: 112px;
-  /* Se ve sólo la franja que la cabecera dejó libre: `--revelado` lo pone el
-     componente con lo que el dedo corrió, y cerrada la capa queda recortada
-     del todo. */
   clip-path: inset(0 0 0 calc(100% - var(--revelado, 0px)));
-}
-
-/* La cabecera se corre y deja la capa a la vista. No lleva fondo propio: las
-   superficies de esta app son translúcidas a propósito, y pintarla opaca para
-   que tape los botones habría sido romper eso para esconder un problema de
-   capas — que el recorte de arriba no tiene. */
-.wine-row__head {
-  position: relative;
-  transition: transform var(--transition-smooth);
-}
-
-/* Mientras el dedo manda no hay transición: la fila tiene que ir donde está el
-   dedo, no donde estaba hace 180ms. */
-.wine-row__head[data-arrastrando] {
-  transition: none;
 }
 
 .wine-row__swipe-btn {
@@ -1421,642 +435,138 @@
   width: 56px;
   border: 0;
   background: var(--surface-overlay);
-  color: var(--text-secondary);
-  cursor: pointer;
+  color: var(--text);
 }
 
 .wine-row__swipe-btn.is-fav {
-  color: var(--favorite);
+  color: var(--accent-light);
 }
 
 .wine-row__swipe-btn--danger {
-  background: rgb(var(--danger-rgb) / 0.16);
-  color: var(--danger);
+  background: var(--danger-fill);
+  color: var(--paper);
 }
 
-/* Quien activó reduced-motion pierde el deslizamiento animado, no el gesto: la
-   fila salta a su lugar y los botones quedan igual de disponibles. */
-@media (prefers-reduced-motion: reduce) {
-  .wine-row__head {
-    transition: none;
-  }
-}
-
-/* El botón de tomado y el corazón de la grilla se ven de 40 y 34, y se tocan en 44: el área sale
-   de un pseudo-elemento y no engorda la insignia sobre la foto. Quedan a 8px, así
-   que la extensión es de 2px y 5px para que no se pisen. */
-.wines-list--grid .wine-row__tasted::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-}
-
-.wines-list--grid .wine-row__gridfav::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-}
-
-/* ── EL SELECTOR DE VISTA ─────────────────────────────────────────────────────
-   El radio de card (contenedor) y de control (botones e indicador) los pone `Segmented`
-   para toda la app (App.css). Acá sólo el borde neutro y el borde de acento del indicador:
-   es lo seleccionado. */
-.segmented.bodega-vista {
-  border-color: var(--border-base);
-}
-
-.bodega-vista .segmented__indicador {
-  border: 1px solid var(--line-accent);
-}
-
-/* ── ÁREAS DE TOQUE DE 44 ────────────────────────────────────────────────────
-   El "⌄" y "Seleccionar" se ven chicos y se tocan de 44 por un pseudo-elemento. */
-:where(.wine-row__disclosure, .bodega-seleccionar) {
-  position: relative;
-}
-
-.bodega-seleccionar::after {
-  content: "";
-  position: absolute;
-  inset: -5px; /* borde de 1px: el padding-box mide 2px menos que el botón */
-}
-
-.wine-row__disclosure::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-}
-
-/* ── Filtro rápido por tipo ───────────────────────────────────────────────────
-   Chips chicos (32 de alto, se tocan en 44) en una fila que desliza. Con 20 botellas, un toque
-   para ver sólo los tintos en vez de abrir el panel de filtros. */
-.bodega-tipos {
-  display: flex;
-  gap: 8px;
-  /* El padding vertical da lugar al ::after de 44 de los chips: con overflow-x el contenedor recorta
-     lo que sale, y sin esto el área de toque real era de 36. El margen negativo lo compensa. */
-  margin: -5px calc(var(--page-pad-x) * -1) -3px;
-  padding: 7px var(--page-pad-x);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.bodega-tipos::-webkit-scrollbar {
-  display: none;
-}
-
-.bodega-tipos__chip {
-  position: relative;
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-chip);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.bodega-tipos__chip::after {
-  content: "";
-  position: absolute;
-  inset: -7px -2px;
-}
-
-.bodega-tipos__chip.is-active {
-  border-color: var(--line-accent);
-  background: var(--accent-muted);
-  color: var(--accent-soft);
-}
-
-.bodega-tipos__n {
-  margin-left: 2px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
-.bodega-tipos__chip.is-active .bodega-tipos__n {
-  color: inherit;
-}
-
-/* El puntaje en la línea de la bodega ("Catena Zapata · ★ 4,0"): mismo tamaño que el texto que lo
-   rodea, con la estrella en dorado, que es el único uso del dorado en la fila. */
-.wine-row__rating-inline {
-  color: var(--text-secondary);
-  white-space: nowrap;
-  /* La estrella y el número en la misma línea aunque el renglón se parta: en una tarjeta
-     angosta la estrella quedaba sola arriba y el «4,0» abajo. */
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.wine-row__rating-inline .icon {
-  color: var(--gold-soft);
-  vertical-align: -1px;
-}
-
-/* Con qué se filtran las fichas de abajo: Tipo · Uva · Región · Bodega. Texto chico con subrayado
-   en la activa: se lee como un selector de pestañas y no como otra fila de fichas. */
-.bodega-dim {
-  display: flex;
-  gap: 18px;
-  /* El padding vertical da lugar al ::after de 44 de los tabs: con overflow-x el contenedor recorta
-     lo que sale, y sin esto el área de toque real era de 32. El margen negativo lo compensa. */
-  margin: -6px 0 -4px;
-  padding: 6px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.bodega-dim::-webkit-scrollbar {
-  display: none;
-}
-
-.bodega-dim__tab {
-  position: relative;
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font-size: var(--text-meta);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.bodega-dim__tab::after {
-  content: "";
-  position: absolute;
-  inset: -6px 0;
-}
-
-.bodega-dim__tab.is-active {
-  color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--accent-soft);
-}
-
-/* Mantener apretado una fila entra en la selección: sin esto, iOS muestra el menú de "copiar" y
-   selecciona el texto del nombre al mismo tiempo. */
-.wine-row__main {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-@keyframes barraIn {
-  from { opacity: 0; transform: translate(-50%, 8px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
-/* ══ El panel desplegado ════════════════════════════════════════════════════
-   Abre y cierra animando el alto (grid-template-rows 0fr → 1fr) y la opacidad. Ver WineRow.jsx y
-   WineRowPanel.jsx. */
-.wine-row__plegable {
+/* ══ Fotos ═══════════════════════════════════════════════════════════════════ */
+.wines-list--grid {
   display: grid;
-  grid-template-rows: 1fr;
-  animation: panel-abre 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+  padding-top: 20px;
 }
 
-.wine-row__plegable.is-cerrando {
-  animation: panel-cierra 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-.wine-row__plegable-in {
-  min-height: 0;
-  overflow: hidden;
-}
-
-@keyframes panel-abre {
-  from { grid-template-rows: 0fr; opacity: 0; }
-  to { grid-template-rows: 1fr; opacity: 1; }
-}
-
-@keyframes panel-cierra {
-  from { grid-template-rows: 1fr; opacity: 1; }
-  to { grid-template-rows: 0fr; opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wine-row__plegable {
-    animation: none;
-  }
-
-  .wine-row__plegable.is-cerrando {
-    display: none;
-  }
-}
-
-.wine-row__expand {
-  display: grid;
-  gap: 6px;
-  padding: 4px 12px 12px;
-}
-
-.wine-row__descripcion {
+.wines-list--grid .wines-group {
+  grid-column: 1 / -1;
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: var(--text-sm);
-  line-height: 1.45;
-  color: var(--text);
-  overflow-wrap: anywhere;
 }
 
-.wine-row__resumen {
-  margin: 0;
-  font-size: var(--text-meta);
-  line-height: 1.4;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.wine-row__acciones {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.wine-row__accion {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 56px;
-  padding: 6px 4px;
+.wines-list--grid .wine-row {
   border: 0;
-  border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.07);
-  color: var(--accent-soft);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-}
-
-.wine-row__accion.is-fav {
-  color: var(--favorite);
-}
-
-.wine-row__accion--peligro {
-  color: var(--danger-text);
-}
-
-.wine-row__accion:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* ══ El stock de la fila: número + copa ═════════════════════════════════════
-   Dos controles de 44px, separados por 12px, cada uno con UNA intención (antes: "− 3 +" pegados en una
-   cápsula de 32px, con áreas de toque que se solapaban):
-     · el número abre la hoja donde se suma o se corrige (siempre con botón de confirmar);
-     · la copa es "Tomé una botella" (cuenta como consumo, con Deshacer).
-   Sin stock queda sólo el "+" (también de 44px) que abre la misma hoja. */
-.wine-row__head {
-  position: relative;
-}
-
-.wine-row__qty.tiene-stepper {
-  /* Reserva el ancho del stock (queda debajo, invisible) para que el nombre no lo pise: 44 + 12 + 44. */
-  visibility: hidden;
-  min-width: 100px;
-}
-
-/* Sin stock es sólo el "+": reserva menos. */
-.wine-row__qty.tiene-stepper.is-empty {
-  min-width: 44px;
-}
-
-.wine-row__stepper {
-  position: absolute;
-  top: 6px;
-  right: 12px;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  height: 44px;
-}
-
-.wines-list--archivo .wine-row__stepper {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-/* En el archivo el chevron de "más acciones" va en la misma línea, a la derecha: el stock se corre a su izquierda
-   en vez de dibujarse encima. 12 de margen + 36 del chevron + 10 de aire (para que no se pisen las áreas de toque). */
-.wines-list--archivo .wine-row__head:has(.wine-row__disclosure) .wine-row__stepper {
-  right: 58px;
-}
-
-/* La fila del archivo tiene que alojar un control de 44px sin apretarlo contra el borde. */
-.wines-list--archivo .wine-row__head:has(.wine-row__stepper) {
-  min-height: 56px;
-}
-
-/* El número: un botón con borde (se ve que se toca) y 44px de alto. */
-.wine-row__stepper-n {
-  position: relative;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.06);
-  cursor: pointer;
-  text-align: center;
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.wine-row__stepper-n:active:not(:disabled) {
-  background: rgb(var(--paper-rgb) / 0.14);
-}
-
-.wine-row__stepper-n:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.wine-row__stepper-btn {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.06);
-  color: var(--text);
-  cursor: pointer;
-}
-
-/* "Tomé una botella": en acento, para distinguirla del número (que sólo ajusta). */
-.wine-row__tomar {
-  color: var(--accent-soft);
-}
-
-.wine-row__stepper-btn:active:not(:disabled) {
-  color: var(--text);
-  background: rgb(var(--paper-rgb) / 0.14);
-}
-
-.wine-row__stepper-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-row__stepper-btn:hover:not(:disabled),
-  .wine-row__stepper-n:hover:not(:disabled) {
-    background: rgb(var(--paper-rgb) / 0.12);
-  }
-}
-
-/* ══ ESCRITORIO: LA CABECERA EN UN SOLO RENGLÓN ═════════════════════════════
-   En el celular todo se apila: buscador, vista, tipo de filtro, chips. En una pantalla ancha eso eran
-   cuatro renglones de controles antes del primer vino. Ahora: [vista | buscador · lista · filtros] y,
-   debajo, [Tipo Uva Región Bodega | chips]. Los contenedores no existen en el celular (display: contents),
-   así que ahí nada cambia. */
-.bodega-cabecera,
-.bodega-facetas {
-  display: contents;
-}
-
-@media (min-width: 1024px) {
-  .bodega-cabecera {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .bodega-cabecera .bodega-bar {
-    order: 2;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .bodega-cabecera .segmented.bodega-vista {
-    order: 1;
-    flex: 0 0 auto;
-    max-width: none;
-    min-width: 380px;
-  }
-
-  .bodega-facetas {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-  }
-
-  .bodega-facetas .bodega-dim {
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-  }
-
-  /* El tipo de filtro y sus chips: una división fina los separa en vez de apilarlos. */
-  .bodega-facetas .bodega-tipos {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 7px 6px 7px 22px;
-    border-left: 1px solid var(--border-base);
-  }
-}
-
-/* En la grilla la celda es angosta: «Listo para tomar · hasta 2029» baja a un segundo renglón en vez de cortarse. */
-.wines-list--grid .wine-row__peak {
-  white-space: normal;
-  line-height: 1.3;
   overflow: visible;
-  text-overflow: clip;
 }
 
-/* La botella es el protagonista (68×92), la lista entra con un fundido corto al cambiar de pestaña o
-   de vista, y el número del stepper rueda. */
-.wines-list--protagonista {
-  --wine-thumb-w: 68px;
-  --wine-thumb-h: 92px;
+.wines-list--grid .wine-row__head {
+  align-items: stretch;
+  min-height: 0;
+  touch-action: auto;
 }
 
-@keyframes lista-entra {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+.wines-list--grid .wine-row__main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 0;
+  padding: 0;
 }
 
-@keyframes numero-rueda {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+.wines-list--grid .wine-row__main:focus-visible {
+  outline-offset: 4px;
 }
 
-.wines-list {
-  animation: lista-entra 240ms var(--ease-out) both;
+.wines-list--grid .wine-row__thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-photo);
 }
 
-.wine-row__stepper-num {
-  display: inline-block;
-  animation: numero-rueda 180ms var(--ease-out) both;
+.wines-list--grid .wine-row__info {
+  flex: none;
+  gap: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wines-list,
-  .wine-row__stepper-num {
-    animation: none;
-  }
-}
-
-/* En la lista (no en la grilla): "Tinto · Malbec · 2021" es un texto corrido, que se parte donde parte cualquier
-   texto. Como dos cajas, la uva bajaba entera y dejaba el punto separador al principio del renglón. */
-.wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__sub {
+.wines-list--grid .wine-row__name {
   display: block;
-  min-width: 0;
-}
-
-.wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__winery {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* La entrada, en Mi Bodega: un renglón, pegado a la línea de resumen. */
-/* Un enlace, no otra caja: la lista de vinos es lo que tiene que arrancar arriba. */
-.esta-noche-entrada {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--accent-soft);
-  font: inherit;
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-align: left;
-  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.esta-noche-entrada__sub {
-  color: var(--text-secondary);
-}
-
-/* «Se vencen este año»: un renglón de aviso que filtra la lista. Sobrio: es información, no una alarma. */
-.cierran-aviso {
+.wines-list--grid .wine-row__sub {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  width: 100%;
+  gap: 8px;
+}
+
+.wine-row__datos {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wines-list--grid .wine-row__puntaje {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+/* La cantidad, al lado del nombre: el texto le deja su lugar. */
+.wines-list--grid .wine-row__qty {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+}
+
+.wines-list--grid .wine-row__main--con-cantidad .wine-row__info {
   min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  text-align: left;
-  cursor: pointer;
+  padding-right: 52px;
 }
 
-.cierran-aviso__ver {
-  flex: none;
-  font-weight: var(--weight-bold);
-  color: var(--accent-text);
-}
-
-/* ══ LAS PESTAÑAS QUEDAN A MANO ════════════════════════════════════════════
-   En el celular, al bajar por la lista, «En stock / Ya tomados / Favoritos» se iban con el scroll y para
-   cambiar de vista había que volver al principio. Ahora se quedan pegadas arriba de la pantalla (el scroller es
-   `.app-content`, y `sticky` se ancla a él). Van sobre un fondo sólido con la superficie encima: la lista pasa
-   por debajo sin transparentarse. Sólo en el celular; en escritorio comparten renglón con el buscador. */
-@media (max-width: 1023px) {
-  .segmented.bodega-vista {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-base);
-    /* Fondo sólido bajo la superficie: la lista pasa por debajo sin transparentarse. Sin bandas de color alrededor
-       (el fondo de la app es un degradé y una banda plana se vería como una franja). */
-    background: linear-gradient(var(--glass), var(--glass)), var(--bg);
-    min-height: 44px;
-  }
-
-  .segmented.bodega-vista .segmented__btn {
-    min-height: 44px;
+@media (min-width: 600px) {
+  .wines-list--grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 28px 20px;
+    padding-top: 24px;
   }
 }
 
-/* Sin nada para mostrar, la pantalla no queda en gris: la misma luz violeta que las tarjetas principales. */
-.bodega-page .empty-state {
-  border: 1px solid var(--border-accent-soft);
-  border-radius: var(--radius-card);
-  background: var(--surface-accent);
-}
-
-/* ══ EN EL CELULAR, EL STOCK VA DEBAJO DEL TEXTO ════════════════════════════
-   Al costado, la foto y los dos botones dejaban ~105px para el texto y la uva y la bodega se partían en
-   cuatro renglones. En un renglón propio, el texto usa todo el ancho y los botones siguen midiendo 44px. */
-@media (max-width: 559px) {
-  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) {
-    flex-wrap: wrap;
+@media (min-width: 900px) {
+  .wines-list--list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
   }
 
-  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__main {
-    flex: 0 0 100%;
-  }
-
-  .wines-list:not(.wines-list--grid) .wine-row__right:has(.tiene-stepper) {
-    display: none;
-  }
-
-  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__stepper {
-    position: static;
-    transform: none;
-    flex: 1 1 0;
-    margin: 0 0 8px;
-    padding-left: calc(44px + 12px);
-  }
-
-  .wines-list--protagonista:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__stepper {
-    padding-left: calc(var(--wine-thumb-w) + var(--wine-row-gap));
-  }
-
-  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__disclosure {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 8px;
-  }
-
-  .wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__disclosure {
-    bottom: 0;
-    margin-bottom: 0;
+  .wines-list--list .wines-group {
+    grid-column: 1 / -1;
   }
 }
 
-/* A 360px la foto cede unos píxeles para que «Tinto · Cabernet Sauvignon · 2021» entre en un renglón. */
-@media (max-width: 379px) {
-  .wines-list--protagonista:not(.wines-list--grid) {
-    --wine-thumb-w: 44px;
-    --wine-thumb-h: 72px;
+@media (hover: hover) and (pointer: fine) {
+  .wine-row__qty:hover {
+    background: var(--surface-float);
+  }
+
+  .wine-row__main:hover .wine-row__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wine-row__head,
+  .wines-group__caret {
+    transition: none;
   }
 }

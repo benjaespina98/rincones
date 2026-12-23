@@ -83,6 +83,7 @@ filtro del dueño (`userId`).
 | `lotes` | Con `undoQuit`: `[{ addedAt, n }]`, de qué lotes salieron las botellas (viene en `stock.lotes`). Se devuelven a esos lotes, con tope. Si no sirve, se usa el tope general |
 | `wasTasted`, `consumosAntes` | Con `undoOpen`: cómo estaba el vino antes de abrir. `consumosAntes` manda; `wasTasted` desempata sin él |
 | `ultimaAntes`, `ultimaDespues` | Con `undoOpen`: la fecha de la última toma antes de abrir y la que dejó esta apertura. Se restaura `ultimaAntes` sólo si `lastConsumedAt` sigue siendo `ultimaDespues`. Aceptan ISO o ms; no futuras (> ahora + 60 s) ni anteriores a 2000: si no, se ignoran |
+| `price` | Con `delta > 0`: lo que costó cada botella de esta compra. Queda en su lote y aporta al promedio. > 0 y ≤ 100.000.000; si no, 400. La respuesta trae `stock.precioAntes` para deshacer |
 | `restockedAntes`, `precioAntes` | Con `undoRestock`: la fecha de «repuesto» de antes (o `null`) y el aporte de precio de antes (`null` = retirar). `precioAntes` sólo se aplica si el pedido sacó botellas de verdad; > 0 y ≤ 100.000.000 |
 
 `markTasted` combinado con `undoOpen`, `undoQuit` o `undoRestock` es **400**.
@@ -111,7 +112,8 @@ sin la clave `previo`. En una fusión, `previo` es lo que hace falta para deshac
 `POST /wines` y `PUT /wines/:id` responden `400` si un dato no tiene forma o rango válido; además de nombre, cosecha,
 puntaje, precio, cantidad y años de guarda: `consumptionCount` (entero 0 a 100.000), `lastConsumedAt` y `purchasedAt`
 (fecha entre 1900 y el año que viene), `status` (`stock`, `tasted`, `archived`), `currency` (máx. 10) y `cellarShelf`
-(máx. 120). `restauraDe` sólo mueve momentos si el vino viejo ya no existe.
+(máx. 120). `PUT` acepta además `precioUltimaCompra`: corrige el precio de la
+última recompra que tiene uno (vive en su lote; `""` lo saca). `restauraDe` sólo mueve momentos si el vino viejo ya no existe.
 
 Si el vino se borró entre la búsqueda y el update, se reintenta como alta nueva una vez; si vuelve a fallar, `409`.
 
