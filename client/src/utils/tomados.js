@@ -50,14 +50,6 @@ export const resumenTomado = (wine, ahora = new Date()) => {
   return cuando ? `${veces} · ${cuando}` : veces;
 };
 
-/** Qué hace cada botón de la fila, según el stock que hay. */
-export const pistaDeStock = (wine) => {
-  const q = Number(wine?.quantity) || 0;
-  if (q <= 0) return "Sin botellas · tocá + para sumar una al stock";
-  const botellas = q === 1 ? "1 botella" : `${q} botellas`;
-  return `${botellas} en tu bodega · tocá − para abrir una`;
-};
-
 /**
  * ¿Sacar este vino de «Ya tomados» pide confirmación? Sí cuando lo abriste de
  * verdad (hay al menos una apertura registrada). Uno marcado a mano, sin

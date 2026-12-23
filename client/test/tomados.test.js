@@ -4,7 +4,6 @@ import {
   mensajeAbrir,
   mensajeConfirmarSacar,
   mensajeSumar,
-  pistaDeStock,
   requiereConfirmarSacar,
   dondeQueda,
   mensajeSinBotellas,
@@ -71,17 +70,6 @@ describe("vecesTomado", () => {
   it("ignora valores que no son un número positivo", () => {
     for (const v of [undefined, null, "x", -2, 0, NaN]) expect(vecesTomado({ consumptionCount: v })).toBe(0);
     expect(vecesTomado({ consumptionCount: 3 })).toBe(3);
-  });
-});
-
-describe("pistaDeStock", () => {
-  it("sin botellas dice qué hace el +", () => {
-    expect(pistaDeStock({ quantity: 0 })).toBe("Sin botellas · tocá + para sumar una al stock");
-  });
-
-  it("con botellas dice cuántas hay y qué hace el −", () => {
-    expect(pistaDeStock({ quantity: 1 })).toBe("1 botella en tu bodega · tocá − para abrir una");
-    expect(pistaDeStock({ quantity: 3 })).toBe("3 botellas en tu bodega · tocá − para abrir una");
   });
 });
 

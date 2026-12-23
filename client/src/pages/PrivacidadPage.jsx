@@ -59,7 +59,7 @@ export default function PrivacidadPage() {
           el avatar y tus preferencias de gusto.
         </li>
         <li>
-          <strong>Tu bodega.</strong> Los vinos que cargás y los que guardás para probar, con lo
+          <strong>Tu bodega.</strong> Los vinos que cargás y los que marcás como favoritos, con lo
           que les pongas: foto, cosecha, precio que pagaste, dónde los guardás, puntaje y notas.
         </li>
         <li>
@@ -190,7 +190,7 @@ export default function PrivacidadPage() {
           <strong>Google (Gemini)</strong>: recibe las etiquetas que escaneás, las preguntas que le
           hacés al Sommelier, las fotos de vinos que subís (para reconocerlas y evaluar su calidad) y datos de vinos para completar fichas y búsquedas.
           Si la pregunta es sobre lo tuyo, viajan también tus vinos (con cantidad y puntaje), los
-          que guardaste para probar y tus preferencias de gusto. No le mandamos tu email ni tu
+          que marcaste como favoritos y tus preferencias de gusto. No le mandamos tu email ni tu
           nombre. Usamos el servicio gratuito de Gemini: en ese plan Google puede usar lo que
           recibe para mejorar sus productos, por eso no cargues en el Sommelier datos que no
           quieras compartir.
@@ -256,7 +256,7 @@ export default function PrivacidadPage() {
       <ul>
         <li>
           <strong>Llevarte tus datos.</strong> Desde <em>Perfil → Descargar mis datos</em> bajás un
-          archivo con tu cuenta, tus vinos, los guardados para probar, tus momentos, tus reseñas y
+          archivo con tu cuenta, tus vinos, tus favoritos, tus momentos, tus reseñas y
           tus consultas al Sommelier. No incluye los datos de uso ni de sesión, y las fotos
           alojadas aparte van como enlaces. Si querés saber qué más hay, escribinos.
         </li>

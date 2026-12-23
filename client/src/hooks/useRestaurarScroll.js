@@ -12,6 +12,12 @@ import { useLocation, useNavigationType } from "react-router-dom";
 const posiciones = new Map();
 const estados = new Map();
 
+/** Al cerrar sesión: la búsqueda de una cuenta no puede reaparecer en la siguiente. */
+export function olvidarNavegacion() {
+  posiciones.clear();
+  estados.clear();
+}
+
 /**
  * Lo que la pantalla tiene que recordar para que la posición guardada vuelva a caer sobre lo mismo (la pestaña,
  * la búsqueda). Misma regla que el scroll: sólo al volver (POP) a la misma entrada del historial.

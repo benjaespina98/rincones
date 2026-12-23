@@ -81,8 +81,29 @@ test("un arranque en frío pinta la tarjeta sin volver a pedirla a la API", asyn
   // La API tarda: si el arranque en frío la esperara, la tarjeta no aparecería hasta pasados LENTA_MS.
   await context.route("**/api/catalog/featured", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, LENTA_MS));
-    await route.continue();
+    // Respuesta fija: en una base vacía (la del CI) no hay ninguna foto confiable y no habría qué recomendar.
+    await route.fulfill({
+      json: {
+        data: [
+          {
+            id: "e2e-frio",
+            name: "Vino en frío",
+            winery: "E2E",
+            varietal: "Malbec",
+            type: "red",
+            image: "https://res.cloudinary.com/x/image/upload/frio.jpg",
+            fotoConfiable: true,
+          },
+        ],
+      },
+    });
   });
+  await context.route("https://res.cloudinary.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"/>',
+    })
+  );
   await entrar(page, u);
 
   // Primer arranque: pide el set a la API (lenta) y lo guarda en el dispositivo.
