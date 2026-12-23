@@ -16,7 +16,7 @@
 .wine-reviews__head h3 {
   margin: 0;
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -85,7 +85,7 @@
   font-family: var(--font-family-serif);
   font-size: 2.1rem;
   line-height: 1;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -117,7 +117,7 @@
 
 .wine-score__star {
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -193,7 +193,7 @@
   align-items: center;
   gap: 7px;
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -205,7 +205,7 @@
   border: 1px solid var(--line);
   background: var(--surface);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -223,7 +223,7 @@
   border: 1px solid rgb(var(--paper-rgb) / 0.16);
   color: var(--paper);
   font-size: var(--text-2xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
 }
 
 .review-card__date {

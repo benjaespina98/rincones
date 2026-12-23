@@ -304,7 +304,7 @@ function WineRow({
                    que el fix de arriba le devolviera sus 130px de
                    alto real. Ahora cada modo pide el tamaño que su
                    propio marco puede mostrar entero, con aire. */
-                artSize={esGrilla ? 112 : esVitrina ? 92 : 30}
+                artSize={esGrilla ? 112 : esVitrina ? 92 : 48}
                 /* La vitrina y la grilla presentan la botella entera
                    (contain); el archivo en lista es una miniatura de
                    38px, donde lo que importa es el color y la
@@ -372,7 +372,7 @@ function WineRow({
                 {bodega}
                 {wine.rating > 0 && (
                   <span className="wine-row__rating-inline" aria-label={`${wine.rating} de 5`}>
-                    {bodega ? " · " : ""}
+                    {bodega ? "\u00a0·" : ""}
                     <Icon name="star" filled size={11} /> {wine.rating.toFixed(1).replace(".", ",")}
                   </span>
                 )}

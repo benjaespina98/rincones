@@ -385,8 +385,9 @@ export default function SuggestionsPage() {
     // para un asado devuelve también los Malbec BLANCOS. Los de tipo
     // desconocido pasan: no sabemos que estén mal.
     const tiposOk = FOOD_PAIRINGS[food]?.types || [];
+    // Para descubrir es lo que no tenés: fuera todo lo que ya está en tu bodega (`owned` lo marca el servidor).
     const sirve = (w) =>
-      tiposOk.length === 0 || !w.type || w.type === "unknown" || tiposOk.includes(w.type);
+      !w.owned && (tiposOk.length === 0 || !w.type || w.type === "unknown" || tiposOk.includes(w.type));
 
     const vistos = new Set();
     const mezcla = [];

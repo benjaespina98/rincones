@@ -82,7 +82,7 @@
   min-width: 34px;
   text-align: center;
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -103,7 +103,7 @@
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
 }

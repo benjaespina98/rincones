@@ -42,7 +42,7 @@
 .legal__titulo {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   color: var(--text);
 }
@@ -64,7 +64,7 @@
 .legal__fecha {
   margin: 0 0 var(--space-lg);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-subtle);
@@ -73,7 +73,7 @@
 .legal__cuerpo h2 {
   margin: var(--space-xl) 0 var(--space-sm);
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.015em;
   color: var(--text);
 }
@@ -97,12 +97,12 @@
 .legal__cuerpo li strong,
 .legal__cuerpo p strong {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .legal__cuerpo em {
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--accent-text);
 }
 
@@ -112,7 +112,7 @@
   margin-top: var(--space-xl);
   padding-top: var(--space-md);
   border-top: 1px solid var(--border-subtle);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .legal__otra a {

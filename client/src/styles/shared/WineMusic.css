@@ -64,7 +64,7 @@
 
 .wine-music__texto strong {
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .wine-music__texto em {
@@ -76,7 +76,7 @@
 .wine-music__ir {
   flex-shrink: 0;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
 }
 
@@ -87,7 +87,7 @@
   min-height: 44px;
   padding: 0 4px;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
   text-decoration: none;
 }

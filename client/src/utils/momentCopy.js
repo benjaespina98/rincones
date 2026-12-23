@@ -87,7 +87,9 @@ export const homeTitle = ({ stats } = {}) => {
   const stock = stats?.totals?.stock || 0;
 
   if (total === 0) return "Todavía no cargaste ningún vino";
-  if (stock === 0) return "No te quedan botellas en stock";
+  if (stock === 0) {
+    return stats.totals?.consumed > 0 ? "Volvé a los vinos que ya tomaste" : "Tu cava espera la próxima botella";
+  }
   return null;
 };
 

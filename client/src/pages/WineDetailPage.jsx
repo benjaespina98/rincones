@@ -345,6 +345,14 @@ export default function WineDetailPage() {
   }, [wineName, wineWinery, wineVarietal]);
 
   // Favorito y Probado no se tocan desde acá: ya están, a un toque, en la fila de Mi Bodega.
+  // Un 409 dice por qué no se puede (otro dispositivo cambió el stock): se muestra y se recarga, como en Mi Bodega.
+  const avisarFalloDeStock = (err, respaldo) => {
+    if (err?.response?.status !== 409) return showError(respaldo);
+    showError(mensajeDelServidor(err, "Esto ya cambió"));
+    limpiarCacheDeBodega();
+    loadWine();
+  };
+
   const ajustarStock = async (delta) => {
     setPending(true);
     try {
@@ -353,8 +361,8 @@ export default function WineDetailPage() {
       limpiarCacheDeBodega();
       setWine((w) => conservarFoto(updated, w));
       return { updated, stock };
-    } catch {
-      showError("No se pudo ajustar el stock");
+    } catch (err) {
+      avisarFalloDeStock(err, "No se pudo ajustar el stock");
       return null;
     } finally {
       setPending(false);
@@ -483,8 +491,8 @@ export default function WineDetailPage() {
           },
         },
       });
-    } catch {
-      showError("No se pudo registrar la botella");
+    } catch (err) {
+      avisarFalloDeStock(err, "No se pudo registrar la botella");
     } finally {
       setPending(false);
     }

@@ -137,7 +137,8 @@ export default function WineOpinion({ name, winery = "", varietal = "", vintage,
 
     try {
       setSaving(true);
-      const saved = await publishWineReview({ name, winery, varietal, vintage, rating: next, text });
+      // Sin `text`: si la reseña todavía no cargó (o falló) iría "" y borraría lo escrito. El server lo conserva.
+      const saved = await publishWineReview({ name, winery, varietal, vintage, rating: next });
       setMine(saved);
       onRated?.(next);
       // El acuse que faltaba. Nombra la escala en vez de decir "guardado" a
@@ -176,6 +177,12 @@ export default function WineOpinion({ name, winery = "", varietal = "", vintage,
     const value = pendienteReemplazo;
     setPendienteReemplazo(null);
     if (value) aplicarRating(value);
+  };
+
+  // El editor arranca con lo publicado: si tocaste una estrella antes de que cargara, `text` quedó vacío.
+  const abrirEditor = () => {
+    setText(mine?.text || "");
+    setWriting(true);
   };
 
   const saveText = async () => {
@@ -282,7 +289,7 @@ export default function WineOpinion({ name, winery = "", varietal = "", vintage,
           {mine?.text ? (
             <p className="wine-opinion__text">
               {mine.text}
-              <button type="button" className="wine-opinion__link" onClick={() => setWriting(true)}>
+              <button type="button" className="wine-opinion__link" onClick={abrirEditor}>
                 Editar
               </button>
             </p>
@@ -290,7 +297,7 @@ export default function WineOpinion({ name, winery = "", varietal = "", vintage,
             /* "Escribir una reseña" sonaba al paso que faltaba para que la
                puntuación contara. Con la puntuación ya publicada arriba, esto es
                lo que es: algo más, si tenés ganas. */
-            <button type="button" className="wine-opinion__add" onClick={() => setWriting(true)}>
+            <button type="button" className="wine-opinion__add" onClick={abrirEditor}>
               <Icon name="pencil" size={14} /> Escribir una reseña
             </button>
           )}

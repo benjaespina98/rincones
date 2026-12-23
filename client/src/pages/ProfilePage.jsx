@@ -245,9 +245,9 @@ export default function ProfilePage() {
 
       <h2 className="profile-section-title">Tu actividad</h2>
 
-      {/* ── EL RESUMEN, EN UNA LÍNEA ───────────────────────────────────────
-          Eran tres cajas con su cifra, su rótulo y su explicación. Es el mismo dato dicho
-          como una frase corta: vinos, botellas, ya tomados y promedio. Debajo, lo único con
+      {/* ── EL RESUMEN, EN MÉTRICAS ───────────────────────────────────────
+          Vinos, botellas, ya tomados y promedio: cifra grande y rótulo corto, para que no se
+          lea como una frase partida en dos. Debajo, lo único con
           fecha (cuánto tomaste este mes y este año). */}
       <div className="profile-resumen">
         {statsLoading ? (
@@ -256,13 +256,7 @@ export default function ProfilePage() {
           <ul className="profile-resumen__datos">
             <li><b><Contador valor={vinos} /></b> {vinos === 1 ? "vino" : "vinos"}</li>
             {vinos > 0 && (
-              <li>
-                {botellas > 0 ? (
-                  <><b><Contador valor={botellas} /></b> {botellas === 1 ? "botella" : "botellas"}</>
-                ) : (
-                  "sin botellas"
-                )}
-              </li>
+              <li><b><Contador valor={botellas} /></b> {botellas === 1 ? "botella" : "botellas"}</li>
             )}
             <li><b><Contador valor={tomados} /></b> {tomados === 1 ? "ya tomado" : "ya tomados"}</li>
             {wineStats?.avgRating > 0 && (
@@ -407,7 +401,7 @@ export default function ProfilePage() {
 
       {/* Cuenta: editar, admin y cerrar sesión. Va después de tu perfil de vino: lo que la persona
           viene a mirar son sus números, no una lista de ajustes de seis filas. */}
-      <h2 className="profile-section-title">Cuenta</h2>
+      <h2 className="profile-section-title">Ajustes</h2>
       <div className="account-list">
         <button className="account-item" type="button" onClick={() => setIsEditing(true)}>
           <span className="account-item__icon"><Icon name="pencil" size={18} /></span>

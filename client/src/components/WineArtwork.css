@@ -70,7 +70,7 @@
 .wine-artwork__inicial {
   fill: var(--bg);
   font-family: var(--font-family-sans);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
 }
 
 .wine-artwork__renglon {

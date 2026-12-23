@@ -28,7 +28,7 @@
      medido — y tres tamaños distintos para la misma jerarquía es lo que hace
      que una pantalla no se lea como un sistema. */
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   color: var(--text);
 }
@@ -118,7 +118,7 @@
 
 .cellar-ready__name {
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   /* Una línea: el nombre completo vive en la ficha, a un toque. Dos líneas acá
      desalinean las tarjetas vecinas y la fila deja de leerse como una fila. */
@@ -170,7 +170,7 @@
    decisión de abrirla esta noche o guardarla para una ocasión. */
 .cellar-ready__qty.is-last {
   color: var(--gold-soft);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* «última botella» entera: antes se cortaba con puntos suspensivos (79 px de texto en una caja de 73). */

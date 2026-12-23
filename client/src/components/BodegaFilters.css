@@ -22,7 +22,7 @@
 
 .bfilters__label {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
 }
 

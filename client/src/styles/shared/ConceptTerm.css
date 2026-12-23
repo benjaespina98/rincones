@@ -58,7 +58,7 @@
      "I" con espaciado adentro de un círculo de 13px es una mancha. */
   font-family: var(--font-family-sans, inherit);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-style: normal;
   line-height: 1;
   letter-spacing: 0;
@@ -124,7 +124,7 @@
 }
 
 .concept-sheet__copa strong {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--accent-soft);
 }
 

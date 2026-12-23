@@ -233,10 +233,10 @@ describe("Descubrí: el porqué de la recomendación", () => {
   });
 
   it("un descubrimiento se rotula como tal", async () => {
-    await montar([conMotivo({ modo: "descubrimiento", coincidencia: null, razones: [], motivos: ["Uva que no tenés: Tannat"] })]);
+    await montar([conMotivo({ modo: "descubrimiento", coincidencia: null, razones: [], motivos: ["Sumá tu primer Tannat"] })]);
     await nombreRecomendado();
     expect(document.querySelector(".spotlight__eyebrow").textContent).toBe("Recomendado para vos");
-    expect([...document.querySelectorAll(".spotlight__motivo")].map((c) => c.textContent)).toEqual(["Uva que no tenés: Tannat"]);
+    expect([...document.querySelectorAll(".spotlight__motivo")].map((c) => c.textContent)).toEqual(["Sumá tu primer Tannat"]);
   });
 
   it("un set viejo en caché (de antes de los motivos) no rompe y tampoco muestra el porcentaje", async () => {

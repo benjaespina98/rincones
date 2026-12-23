@@ -148,7 +148,7 @@
   margin: 0;
   font-size: var(--text-lg);
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   color: var(--text);
   white-space: nowrap;
@@ -177,7 +177,7 @@
   margin: var(--space-md) 0 var(--space-md);
   font-size: var(--text-display);
   line-height: 1.1;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   /* Inter a 30px necesita un pelo menos de tracking que Plus Jakarta: sus
      contraformas son mas anchas y a ese tamanio el titulo se ve suelto. */
   letter-spacing: -0.025em;

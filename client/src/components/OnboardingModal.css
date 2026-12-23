@@ -77,7 +77,7 @@
   margin: 0;
   font-family: var(--font-family-serif);
   font-size: var(--text-3xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -112,7 +112,7 @@
   background: var(--glass);
   color: var(--text-secondary);
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
@@ -148,7 +148,7 @@
   border: 1px solid var(--line);
   background: transparent;
   color: var(--text-secondary);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -164,7 +164,7 @@
   background: var(--accent-fill);
   color: var(--paper);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   box-shadow: var(--shadow-accent);
   transition: filter var(--transition-fast), transform var(--transition-fast);

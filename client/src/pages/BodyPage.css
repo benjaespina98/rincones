@@ -122,7 +122,7 @@
   background: none;
   color: var(--accent-light);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   padding: 4px 0;
   text-decoration: underline;
@@ -250,7 +250,7 @@
   min-width: 16px;
   text-align: center;
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .bodega-ayuda__ok {
@@ -262,7 +262,7 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -294,7 +294,9 @@
   height: 46px;
   border-radius: var(--radius-photo);
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-accent-soft);
+  /* Fondo con luz: sobre el negro, una botella oscura desaparecía. */
+  background: linear-gradient(165deg, rgb(var(--accent-light-rgb) / 0.2), rgb(var(--paper-rgb) / 0.07));
 }
 
 .wine-row__thumb img {
@@ -357,7 +359,7 @@
 .wine-row__name {
   font-family: var(--font-family-serif);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -381,7 +383,7 @@
   align-items: center;
   gap: 4px 8px;
   font-size: var(--text-meta);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   line-height: 1.35;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
@@ -403,13 +405,13 @@
 /* La uva, como texto simple al lado de la etiqueta del tipo. */
 .wine-row__varietal {
   font-size: var(--text-meta);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--text-secondary);
 }
 
 .wine-row__winery {
   font-size: var(--text-meta);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.3;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
@@ -469,7 +471,7 @@
   border-radius: var(--radius-tag);
   background: rgb(var(--paper-rgb) / 0.08);
   font-size: var(--text-meta);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -529,7 +531,7 @@
 .bodega-rotulo {
   margin: 4px 12px -8px;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
 }
 
@@ -563,7 +565,7 @@
 
 .wines-widened strong {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .wines-widened button {
@@ -574,7 +576,7 @@
   background: var(--surface-2);
   color: var(--accent-soft);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
@@ -599,7 +601,7 @@
   background: var(--surface-2);
   color: var(--text);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   transition: border-color var(--transition-fast);
 }
@@ -615,7 +617,7 @@
   border-radius: var(--radius-full);
   background: var(--elevated);
   font-size: var(--text-2xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -744,8 +746,8 @@
   border: 2px solid var(--bg);
   background: var(--accent);
   color: var(--paper);
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
 }
 
 
@@ -784,7 +786,7 @@
 .bodega-ficha {
   padding-right: 10px;
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* "Limpiar todo" no es un filtro puesto: es la salida. Sin relleno ni color de
@@ -995,7 +997,7 @@
   border-radius: var(--radius-full);
   background: rgb(var(--type-white-rgb) / 0.12);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--gold-soft);
   white-space: nowrap;
 }
@@ -1041,20 +1043,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .wines-group__count {
   flex-shrink: 0;
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
 }
 
 /* Sin botellas: sigue siendo tuyo y cuenta tu historia, pero no responde "¿qué abro hoy?". Se atenúa
    la foto; el texto queda con su contraste. */
 .wine-row.is-history .wine-row__thumb {
-  opacity: 0.6;
+  opacity: 0.85;
 }
 
 /* El corte de grupo ocupa la fila entera de la retícula.
@@ -1088,7 +1090,7 @@
 .wines-list--protagonista {
   /* Compacta: con 20 botellas cada fila tiene que ocupar poco. Foto 56×72, pie de 32 (se toca en 44). */
   --wine-thumb-w: 56px;
-  --wine-thumb-h: 72px;
+  --wine-thumb-h: 82px;
   --wine-row-gap: 11px;
 }
 
@@ -1206,8 +1208,8 @@
 }
 
 .wines-list--archivo .wine-row__thumb {
-  width: 38px;
-  height: 38px;
+  width: 52px;
+  height: 68px;
 }
 
 .wines-list--archivo .wine-row__name {
@@ -1239,7 +1241,7 @@
   background: transparent;
   color: var(--accent-soft);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -1317,7 +1319,7 @@
   height: 44px;
   padding: 0 18px;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
@@ -1349,7 +1351,7 @@
 /* La línea que cuenta lo elegido, donde antes iba el resumen de la bodega. */
 .bodega-seleccion__n {
   font-size: var(--text-meta);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -1368,13 +1370,13 @@
   background: none;
   color: var(--text-secondary);
   font-size: var(--text-meta);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
 .bodega-seleccion__texto--fuerte {
   color: var(--accent-soft);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* ══ DESLIZAR UNA FILA ══════════════════════════════════════════════════════
@@ -1513,8 +1515,8 @@
   border-radius: var(--radius-chip);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -1583,7 +1585,7 @@
   background: none;
   color: var(--text-muted);
   font-size: var(--text-meta);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.02em;
   cursor: pointer;
 }
@@ -1698,7 +1700,7 @@
   background: rgb(var(--paper-rgb) / 0.07);
   color: var(--accent-soft);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
@@ -1777,7 +1779,7 @@
   cursor: pointer;
   text-align: center;
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -1950,7 +1952,7 @@
   color: var(--accent-soft);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: left;
   cursor: pointer;
 }
@@ -1979,7 +1981,7 @@
 
 .cierran-aviso__ver {
   flex: none;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--accent-text);
 }
 
@@ -2001,5 +2003,60 @@
 
   .segmented.bodega-vista .segmented__btn {
     min-height: 44px;
+  }
+}
+
+/* Sin nada para mostrar, la pantalla no queda en gris: la misma luz violeta que las tarjetas principales. */
+.bodega-page .empty-state {
+  border: 1px solid var(--border-accent-soft);
+  border-radius: var(--radius-card);
+  background: var(--surface-accent);
+}
+
+/* ══ EN EL CELULAR, EL STOCK VA DEBAJO DEL TEXTO ════════════════════════════
+   Al costado, la foto y los dos botones dejaban ~105px para el texto y la uva y la bodega se partían en
+   cuatro renglones. En un renglón propio, el texto usa todo el ancho y los botones siguen midiendo 44px. */
+@media (max-width: 559px) {
+  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) {
+    flex-wrap: wrap;
+  }
+
+  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__main {
+    flex: 0 0 100%;
+  }
+
+  .wines-list:not(.wines-list--grid) .wine-row__right:has(.tiene-stepper) {
+    display: none;
+  }
+
+  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__stepper {
+    position: static;
+    transform: none;
+    flex: 1 1 0;
+    margin: 0 0 8px;
+    padding-left: calc(44px + 12px);
+  }
+
+  .wines-list--protagonista:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__stepper {
+    padding-left: calc(var(--wine-thumb-w) + var(--wine-row-gap));
+  }
+
+  .wines-list:not(.wines-list--grid) .wine-row__head:has(.wine-row__stepper) .wine-row__disclosure {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+  }
+
+  .wines-list:not(.wines-list--grid) .wine-row--vitrina .wine-row__disclosure {
+    bottom: 0;
+    margin-bottom: 0;
+  }
+}
+
+/* A 360px la foto cede unos píxeles para que «Tinto · Cabernet Sauvignon · 2021» entre en un renglón. */
+@media (max-width: 379px) {
+  .wines-list--protagonista:not(.wines-list--grid) {
+    --wine-thumb-w: 44px;
+    --wine-thumb-h: 72px;
   }
 }

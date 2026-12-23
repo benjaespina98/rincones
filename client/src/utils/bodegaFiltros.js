@@ -97,7 +97,8 @@ export const pasaBusqueda = (wine, terms, facetas = {}) => {
  */
 export const pasaFiltros = (wine, { probado = null, soloListos = false } = {}) => {
   if (probado !== null && Boolean(wine.tasted) !== probado) return false;
-  if (soloListos && getCellarStatus(wine).status !== "peak") return false;
+  // Sin botellas no hay nada que abrir, por más que la ventana esté abierta.
+  if (soloListos && (!(Number(wine.quantity) > 0) || getCellarStatus(wine).status !== "peak")) return false;
   return true;
 };
 
@@ -258,3 +259,13 @@ export const chipsRapidosDe = (wines, dimension, { max = 10, activo = "all" } = 
   }
   return visibles;
 };
+
+/** Los favoritos que todavía no tenés que coinciden con lo que se busca (los filtros no los alcanzan). */
+export const deseosQueCoinciden = (deseos = [], terms = []) =>
+  terms.length === 0
+    ? deseos
+    : deseos.filter((w) => {
+        // Normalizado igual que los términos: «torrontes» tiene que encontrar «Torrontés».
+        const heno = [w.name, w.winery, w.region, w.varietal, w.vintage].filter(Boolean).map(normalizeSearchText).join(" ");
+        return terms.every((t) => heno.includes(t));
+      });

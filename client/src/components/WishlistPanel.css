@@ -66,7 +66,7 @@
 .wishlist-card__name {
   font-family: var(--font-family-serif);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -110,7 +110,7 @@
   background: none;
   color: var(--accent-soft);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -126,7 +126,7 @@
   background: none;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
   transition: color var(--transition-fast);
 }

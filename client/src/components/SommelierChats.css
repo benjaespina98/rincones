@@ -56,7 +56,7 @@
   color: var(--accent-text);
   font: inherit;
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
@@ -105,7 +105,7 @@
   margin: 0 0 4px;
   padding: 0 10px;
   font-size: var(--text-2xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -170,13 +170,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--text-secondary);
 }
 
 .schats__item--activo .schats__titulo {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .schats__mas {
@@ -233,7 +233,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-align: left;
   cursor: pointer;
 }
@@ -268,7 +268,7 @@
   color: var(--danger-text);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 

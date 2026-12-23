@@ -28,6 +28,7 @@ import {
   opcionesDe,
   ordenarVinos,
   resultadosDe,
+  deseosQueCoinciden,
 } from "../utils/bodegaFiltros";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
 import { normalizarVista, pasaVista, VISTA_DESEOS, VISTA_SIN_STOCK } from "../utils/cellarViews";
@@ -191,6 +192,8 @@ export default function BodyPage({ initialFilter = "instock" }) {
    * la mitad que sale de la colección sigue siendo una vista más.
    */
   const enFavoritos = vista === VISTA_DESEOS;
+  // Sin vista pedida (URL, prop o la recordada al volver) se puede elegir por los datos, una sola vez.
+  const vistaLibre = useRef(!recordado?.vista && !initialFromQuery && initialFilter === "instock");
   const [searchTerm, setSearchTerm] = useState(() => recordado?.searchTerm || "");
   const [sortBy, setSortBy] = useState(() => guardados.sortBy || "recent");
   const [soloListos, setSoloListos] = useState(Boolean(guardados.soloListos));
@@ -337,6 +340,13 @@ export default function BodyPage({ initialFilter = "instock" }) {
     const v = normalizarVista(initialFilter);
     if (v) setVista(v);
   }, [initialFilter]);
+
+  // Sin botellas pero con vinos ya tomados, «En stock» abre vacía: se entra por «Ya tomados».
+  useEffect(() => {
+    if (!vistaLibre.current || loading || error || wines.length === 0) return;
+    vistaLibre.current = false;
+    if (!wines.some((w) => Number(w.quantity) > 0) && wines.some((w) => w.tasted === true)) setVista("probados");
+  }, [loading, error, wines]);
 
   useEffect(() => {
     return () => {
@@ -517,6 +527,16 @@ export default function BodyPage({ initialFilter = "instock" }) {
     [filteredWines, sortBy, effectiveGroupBy, groupOf]
   );
 
+  // Buscar o filtrar saca de la selección lo que deja de verse: «Eliminar N» no puede llevarse vinos ocultos.
+  useEffect(() => {
+    setSeleccion((previa) => {
+      if (previa.size === 0) return previa;
+      const aLaVista = new Set(sortedWines.map((w) => w._id));
+      const queda = [...previa].filter((id) => aLaVista.has(id));
+      return queda.length === previa.size ? previa : new Set(queda);
+    });
+  }, [sortedWines]);
+
   // Cuántos vinos tiene cada grupo, para poder mostrarlo en el encabezado
   // incluso cuando la sección está plegada. Se cuenta sobre el total del filtro,
   // no sobre lo que está dibujado: el encabezado tiene que decir cuántos hay en
@@ -619,7 +639,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
     };
   }, [wines, pasaFiltros, pasaBusqueda]);
 
-  const cantidadDeseos = wishlist.wishes.length;
+  const cantidadDeseos = useMemo(() => deseosQueCoinciden(wishlist.wishes, terms).length, [wishlist.wishes, terms]);
   // Memorizadas: si no, el segmentado se vuelve a medir en cada render de la pantalla.
   const opcionesDeVista = useMemo(
     () => [
@@ -1354,7 +1374,11 @@ export default function BodyPage({ initialFilter = "instock" }) {
         className="bodega-vista"
         ariaLabel="Qué parte de tu bodega ver"
         value={vista}
-        onChange={setVista}
+        // Si ya eligió pestaña mientras cargaba, no se la cambiamos por «Ya tomados».
+        onChange={(v) => {
+          vistaLibre.current = false;
+          setVista(v);
+        }}
         options={opcionesDeVista}
       />
       </div>
@@ -1604,7 +1628,8 @@ export default function BodyPage({ initialFilter = "instock" }) {
           filtros" sobre una vista sin ningún filtro puesto manda a buscar un
           problema que no existe: lo que pasa es que todavía no tomaste ninguno, o
           que te quedaste sin botellas, y cada caso tiene su salida distinta. */}
-      {!loading && !error && wines.length > 0 && sortedWines.length === 0 && (
+      {/* En Favoritos, con deseos que mostrar (o cargando) la pestaña no está vacía. */}
+      {!loading && !error && wines.length > 0 && sortedWines.length === 0 && !(enFavoritos && (wishlist.loading || cantidadDeseos > 0)) && (
         <EmptyState {...vacio} />
       )}
 
@@ -1634,9 +1659,9 @@ export default function BodyPage({ initialFilter = "instock" }) {
           ya hay contenido real que mostrar— este panel no agrega nada y
           sale entero de en medio. */}
       {enFavoritos &&
-        (wishlist.loading || wishlist.error || wishlist.wishes.length > 0 || wines.length === 0) && (
+        (wishlist.loading || wishlist.error || cantidadDeseos > 0 || wines.length === 0) && (
           <>
-            {sortedWines.length > 0 && wishlist.wishes.length > 0 && (
+            {sortedWines.length > 0 && cantidadDeseos > 0 && (
               <p className="bodega-rotulo">Para conseguir</p>
             )}
             <WishlistPanel

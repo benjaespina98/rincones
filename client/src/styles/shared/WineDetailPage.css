@@ -176,7 +176,7 @@
   /* 800 y no 700: es el nombre de la botella sobre su propia foto, y tiene que
      ganarle a una etiqueta que puede ser de cualquier color. Con 700 competía
      de igual a igual con la región de abajo. */
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   line-height: 1.08;
   letter-spacing: -0.025em;
   color: var(--paper);
@@ -185,7 +185,7 @@
 .wine-detail-hero__origin {
   margin: 0;
   font-size: var(--text-lg);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--text-secondary);
 }
 
@@ -256,7 +256,7 @@
   margin: 0 0 12px;
   font-family: var(--font-family-serif);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -267,7 +267,7 @@
 .wine-price__value {
   font-family: var(--font-family-serif);
   font-size: var(--text-3xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -275,7 +275,7 @@
   font-family: var(--font-family-sans);
   font-style: normal;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--text-muted);
 }
 
@@ -318,7 +318,7 @@
   background: rgba(255, 229, 0, 0.1);
   color: #ffe600;
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-decoration: none;
   transition: background var(--transition-fast);
 }
@@ -358,7 +358,7 @@
   align-items: center;
   gap: 7px;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--accent-soft);
 }
 
@@ -417,7 +417,7 @@
   background: var(--accent-fill);
   color: var(--paper);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -453,8 +453,8 @@
   border: 0;
   background: transparent;
   color: var(--danger-text);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -486,7 +486,7 @@
   margin: 0;
   font-family: var(--font-family-serif);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -499,7 +499,7 @@
   gap: 5px;
   font-family: var(--font-family-base);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
 }
 
@@ -601,12 +601,12 @@
 
 .moment-photos__label {
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-secondary);
 }
 
 .moment-photos__label small {
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--text-muted);
 }
 
@@ -656,7 +656,7 @@
   background: var(--glass);
   color: var(--accent-soft);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -743,7 +743,7 @@
   background: var(--accent-fill);
   color: var(--paper);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   transition: background var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
 }
@@ -890,7 +890,7 @@
   background: none;
   color: var(--accent-soft);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -914,7 +914,7 @@
 .wine-detail-notes h3 {
   margin: 0 0 4px;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
 }
 
@@ -967,7 +967,7 @@
   margin: 8px 0 -4px;
   font-family: var(--font-family-serif);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -989,7 +989,7 @@
   margin: 0;
   font-family: var(--font-family-serif);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -1055,7 +1055,7 @@
   background: none;
   color: var(--accent-soft);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -1075,7 +1075,7 @@
 .wine-about__label,
 .wine-about .wine-structure__title {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-muted);
@@ -1110,7 +1110,7 @@
 
 .wine-about__fact strong {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* ── Momentos ── */
@@ -1124,7 +1124,7 @@
   background: none;
   color: var(--accent-soft);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -1248,7 +1248,7 @@
   background: var(--surface-card);
   color: var(--accent-soft);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -1273,3 +1273,27 @@
   }
 }
 
+
+/* Ficha del catálogo: este vino ya es tuyo. */
+.catalog-propio {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--success-text);
+}
+
+.catalog-propio button {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}

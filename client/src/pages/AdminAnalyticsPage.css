@@ -31,7 +31,7 @@
 
 .an__cargando {
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent-soft);
@@ -45,7 +45,7 @@
   background: none;
   color: var(--text-secondary);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
@@ -106,7 +106,7 @@
 
 .an__card-label {
   font-size: var(--text-2xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -114,7 +114,7 @@
 
 .an__card-n {
   font-size: 1.9rem;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   line-height: 1.1;
   color: var(--text);
   /* Tabular: los números no bailan de ancho cuando cambian de valor. */
@@ -156,7 +156,7 @@
 .an__block-head h3 {
   margin: 0;
   font-size: var(--text-base);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -173,7 +173,7 @@
   background: var(--surface-2);
   color: var(--text-secondary);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .an-chart__max {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--accent-soft);
 }
 
@@ -248,7 +248,7 @@
 
 .an__list-n {
   flex-shrink: 0;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -290,7 +290,7 @@
   padding: 12px 14px;
   cursor: pointer;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-secondary);
   list-style: none;
 }
@@ -313,7 +313,7 @@
 
 .an__metodo-lista dt {
   font-size: var(--text-xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--accent-soft);
 }
 
@@ -432,7 +432,7 @@
 .an__h2 {
   margin: 0;
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 

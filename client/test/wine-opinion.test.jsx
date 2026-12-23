@@ -52,8 +52,9 @@ describe("puntuar sin escribir nada", () => {
     fireEvent.click(screen.getByRole("button", { name: "4 estrellas" }));
 
     await waitFor(() => expect(publishWineReview).toHaveBeenCalledTimes(1));
-    // Se publica con el texto vacío: la puntuación sola es una opinión completa.
-    expect(publishWineReview.mock.calls[0][0]).toMatchObject({ rating: 4, text: "" });
+    // La puntuación sola es una opinión completa. Sin `text`: con la reseña sin cargar iría "" y la borraría.
+    expect(publishWineReview.mock.calls[0][0]).toMatchObject({ rating: 4 });
+    expect(publishWineReview.mock.calls[0][0]).not.toHaveProperty("text");
   });
 
   it("lo confirma: era lo único que faltaba para que no pareciera roto", async () => {
@@ -201,5 +202,18 @@ describe("la misma etiqueta, otra cosecha", () => {
     expect(screen.queryByText(/cosecha/i)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "5 estrellas" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("editar después de puntuar antes de que cargue", () => {
+  it("el editor trae el texto publicado, no uno vacío que lo borraría", async () => {
+    let responder;
+    getWineReviews.mockReturnValue(new Promise((r) => { responder = r; }));
+    publishWineReview.mockResolvedValue({ rating: 5, text: "Mi reseña" });
+    render(<WineOpinion {...vino} />);
+    fireEvent.click(screen.getByRole("button", { name: "5 estrellas" }));
+    responder({ mine: { rating: 3, text: "Mi reseña" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    expect(screen.getByRole("textbox")).toHaveValue("Mi reseña");
   });
 });

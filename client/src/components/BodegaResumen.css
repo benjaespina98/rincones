@@ -5,7 +5,7 @@
   flex: 1;
   margin: 0;
   font-size: var(--text-meta);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--text-secondary);
   min-width: 0;
   white-space: nowrap;

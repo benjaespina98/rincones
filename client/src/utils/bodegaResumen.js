@@ -117,7 +117,7 @@ export const frasesDelResumen = (r, vista = "instock") => {
     partes.push(plural(r.total, "vino", "vinos"));
   } else if (r.botellas > 0) {
     const enVinos =
-      r.vinosConStock > 0 && r.vinosConStock !== r.botellas ? ` en ${r.vinosConStock} vinos` : "";
+      r.vinosConStock > 0 && r.vinosConStock !== r.botellas ? ` en ${plural(r.vinosConStock, "vino", "vinos")}` : "";
     partes.push(`${plural(r.botellas, "botella", "botellas")}${enVinos}`);
   } else if (r.probados > 0) {
     partes.push(plural(r.probados, "vino ya tomado", "vinos ya tomados"));

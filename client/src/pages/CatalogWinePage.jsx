@@ -14,6 +14,8 @@ import { useAddToCellar } from "../hooks/useAddToCellar";
 import AddToCellarSheet from "../components/AddToCellarSheet";
 import { describeWine, getWinePrice, mercadoLibreUrl } from "../services/wineSearchApi";
 import { shareWine } from "../utils/share";
+import { leerCacheDeBodega } from "../utils/bodegaCache";
+import { esElMismoVino } from "../utils/catalogWine";
 // El CSS de esta ficha (compartido con WineDetailPage) se importa una sola vez,
 // desde App.jsx — ver el comentario ahí.
 
@@ -24,7 +26,7 @@ import { shareWine } from "../utils/share";
 export default function CatalogWinePage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { addWish } = useWishlist();
+  const { addWish, wishes = [] } = useWishlist();
   const { showSuccess, showError } = useToast();
 
   const wine = location.state?.wine || null;
@@ -98,9 +100,21 @@ export default function CatalogWinePage() {
     );
   }
 
+  // Lo que ya sabemos de este vino: si está en tu bodega o anotado en Favoritos.
+  const tuyo = leerCacheDeBodega()?.find((w) => esElMismoVino(w, wine));
+  const propio = tuyo ? { id: tuyo._id, bottles: Number(tuyo.quantity) || 0, tasted: tuyo.tasted } : wine.owned;
+  const enFavoritos = added || tuyo?.favorite === true || wishes.some((d) => esElMismoVino(d, wine));
+  const estadoPropio = !propio
+    ? ""
+    : propio.bottles > 0
+      ? `Ya está en tu bodega · ${propio.bottles} ${propio.bottles === 1 ? "botella" : "botellas"}`
+      : propio.tasted
+        ? "Ya lo tomaste"
+        : "Ya está en tu bodega";
+
   // «Guardar»: queda en Favoritos, no en la bodega (la bodega es sólo lo que tenés o tomaste).
   const handleSave = async () => {
-    if (adding || added) return;
+    if (adding || enFavoritos) return;
     try {
       setAdding(true);
       await addWish({
@@ -157,6 +171,16 @@ export default function CatalogWinePage() {
 
         {/* Un primario y un secundario, arriba: es lo que se viene a decidir. */}
         <div className="catalog-actions">
+          {propio && !enBodega && (
+            <p className="catalog-propio">
+              <Icon name="check" size={16} /> {estadoPropio}
+              {propio.id && (
+                <button type="button" onClick={() => navigate(`/vino/${propio.id}`)}>
+                  Ver mi ficha
+                </button>
+              )}
+            </p>
+          )}
           <button
             type="button"
             className={`catalog-add-cta ${enBodega ? "is-added" : ""}`}
@@ -169,8 +193,8 @@ export default function CatalogWinePage() {
               <><Icon name="plus" size={18} /> Agregar a mi bodega</>
             )}
           </button>
-          <button type="button" className="catalog-have-btn" onClick={handleSave} disabled={adding || added}>
-            {added ? (
+          <button type="button" className="catalog-have-btn" onClick={handleSave} disabled={adding || enFavoritos}>
+            {enFavoritos ? (
               <><Icon name="check" size={16} /> En favoritos</>
             ) : adding ? (
               "Guardando…"

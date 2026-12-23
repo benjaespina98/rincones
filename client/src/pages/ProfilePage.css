@@ -40,7 +40,7 @@
   align-items: center;
   justify-content: center;
   font-size: var(--text-3xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--paper);
   flex-shrink: 0;
 }
@@ -60,8 +60,8 @@
 .profile-info h2 {
   margin: 2px 0;
   font-family: var(--font-family-serif);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.01em;
 }
 
@@ -89,7 +89,7 @@
 
 .profile-info p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-xs);
   opacity: 0.95;
 }
 
@@ -114,7 +114,7 @@
   align-items: center;
   gap: 5px;
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 
@@ -126,25 +126,34 @@
 }
 
 .profile-resumen__datos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
 }
 
-.profile-resumen__datos li + li::before {
-  content: "·";
-  margin: 0 7px;
-  color: var(--text-subtle);
+.profile-resumen__datos li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 4px;
+  border: 1px solid var(--border-accent-soft);
+  border-radius: var(--radius-card);
+  background: var(--surface-accent);
+  text-align: center;
+  font-size: var(--text-2xs);
+  line-height: 1.3;
+  color: var(--text-secondary);
 }
 
 .profile-resumen__datos b {
   color: var(--text);
-  font-weight: 700;
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -167,7 +176,7 @@
   margin: 10px 0 -6px;
   font-family: var(--font-family-serif);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.01em;
   color: var(--text);
 }
@@ -213,7 +222,7 @@
   background: transparent;
   color: var(--text);
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   text-align: left;
   cursor: pointer;
   transition: background var(--transition-fast);
@@ -359,8 +368,8 @@
 .insight__title {
   margin: 0 0 12px;
   font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text);
+  font-weight: var(--weight-bold);
+  color: var(--accent-soft);
 }
 
 /* Uvas y regiones lado a lado: son la misma pregunta ("qué elegís") y separadas
@@ -371,7 +380,8 @@
   gap: 16px;
 }
 
-@media (max-width: 359px) {
+/* En el celular, media columna cortaba «Cabernet Sauvignon»: una lista debajo de la otra. */
+@media (max-width: 559px) {
   .insight__cols {
     grid-template-columns: 1fr;
   }
@@ -392,7 +402,7 @@
 .spend__amount {
   font-family: var(--font-family-serif);
   font-size: var(--text-3xl);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   line-height: 1;
   color: var(--text);

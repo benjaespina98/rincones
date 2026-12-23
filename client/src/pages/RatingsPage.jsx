@@ -21,7 +21,6 @@ export default function RatingsPage() {
   return (
     <div className="ratings-page">
       <header className="ratings-page__head">
-        <h2>Tus valoraciones</h2>
         {/* El par del "Sólo vos" del diario. Las dos listas viven en el mismo
             perfil y hace falta decir cuál es cuál: ésta la ve cualquiera que
             busque ese vino. */}

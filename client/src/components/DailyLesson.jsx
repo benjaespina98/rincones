@@ -64,7 +64,7 @@ export default function DailyLesson({ stats, seed = 0 }) {
 
         {/* Las dos primeras líneas del concepto, recortadas por CSS. El texto
             completo está en la hoja; esto es para que se vea que hay algo. */}
-        <span className="lesson-card__excerpt">{concepto.body}</span>
+        <span className="lesson-card__excerpt">{[concepto.body].flat().join(" ")}</span>
 
         <span className="lesson-card__foot">
           {/* El gancho dice POR QUÉ te toca esta lección, igual que el motivo

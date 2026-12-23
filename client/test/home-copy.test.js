@@ -25,7 +25,7 @@ describe("homeTitle", () => {
 
   it("avisa que no queda stock sólo cuando de verdad no queda", () => {
     expect(homeTitle({ stats: stats({ total: 4, stock: 0, bottles: 0, consumed: 4 }) }))
-      .toBe("No te quedan botellas en stock");
+      .toBe("Volvé a los vinos que ya tomaste");
   });
 
   it("sin stats todavía no afirma nada sobre la bodega", () => {
