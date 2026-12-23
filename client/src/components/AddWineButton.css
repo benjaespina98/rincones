@@ -1,58 +1,116 @@
-/* ═══ Agregar: un lugar de la barra, con nombre ═══════════════════════════════
-   Mismo molde que `.tab-button` (columna: ícono arriba, palabra abajo) para que la fila se
-   reparta pareja. Lo que lo distingue es el ícono: una pastilla de acento con la cámara
-   adentro, que lo marca como la acción principal sin flotar sobre el contenido. */
+/* ═══ Agregar: la acción principal, en el centro de la barra ═══════════════════
+   Un círculo de acento de 56 px que sobresale de la barra. Sin texto visible (lo dice el
+   aria-label): al ser el único botón relleno de la fila ya se lee como "la acción".
+
+   El `<button>` es el lugar en la fila (ancho fijo, alto de la barra, transparente) y el
+   círculo vive adentro, subido unos píxeles: así la fila se reparte simétrica (dos
+   pestañas a cada lado) y el + queda en el centro exacto de la pantalla.
+   Capas: un aro del color del fondo lo "recorta" de la barra, una sombra suave lo
+   despega y un brillo fino arriba le da volumen sin degradados. */
 .add-fab {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 76px;
+  align-self: stretch;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 2px;
+  padding: 0;
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-secondary);
-  font-size: var(--text-2xs);
-  font-weight: 600;
+  color: var(--paper);
   position: relative;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: color var(--transition-fast), transform 300ms var(--ease-ios);
-}
-
-.add-fab__texto {
-  white-space: nowrap;
 }
 
 .add-fab__icono {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 22px;
-  border-radius: var(--radius-chip);
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
   background: var(--accent-fill);
   color: var(--paper);
+  /* Sobresale 14 px por encima de la barra (58 de alto). */
+  transform: translateY(-14px);
+  box-shadow:
+    0 0 0 4px rgb(var(--bg-rgb)),
+    inset 0 1px 0 rgb(var(--paper-rgb) / 0.22),
+    0 8px 18px rgb(var(--accent-rgb) / 0.38),
+    0 2px 4px rgb(var(--ink-rgb) / 0.3);
+  transition: transform 220ms var(--ease-ios), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.add-fab.active {
-  color: var(--accent-light);
+.add-fab__icono svg {
+  width: 26px;
+  height: 26px;
 }
 
-@media (max-width: 359px) {
-  .add-fab__texto {
-    font-size: 11px;
+/* En el teléfono y la tablet el nombre sólo lo oyen los lectores de pantalla. */
+.add-fab__texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.add-fab:active .add-fab__icono {
+  transform: translateY(-14px) scale(0.92);
+  background: var(--accent-fill-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .add-fab:hover .add-fab__icono {
+    background: var(--accent-fill-hover);
   }
 }
 
-/* Tablet (768–1023): las pestañas se juntan a la izquierda con aire alrededor; Escanear igual. */
+/* Foco de teclado: el anillo va sobre el círculo, no sobre el lugar invisible de la fila. */
+.add-fab:focus-visible {
+  outline: none;
+}
+
+.add-fab:focus-visible .add-fab__icono {
+  box-shadow:
+    0 0 0 4px rgb(var(--bg-rgb)),
+    0 0 0 6px var(--focus-ring-color),
+    0 8px 18px rgb(var(--accent-rgb) / 0.38);
+}
+
+/* Estando en el escáner: aro claro, para que la barra siga diciendo dónde estás. */
+.add-fab.active .add-fab__icono {
+  box-shadow:
+    0 0 0 4px rgb(var(--bg-rgb)),
+    0 0 0 6px var(--accent-light),
+    0 8px 18px rgb(var(--accent-rgb) / 0.38);
+}
+
+/* En el escáner Y con foco de teclado: el aro claro de "estás acá" y, afuera, el anillo de foco. */
+.add-fab.active:focus-visible .add-fab__icono {
+  box-shadow:
+    0 0 0 4px rgb(var(--bg-rgb)),
+    0 0 0 6px var(--accent-light),
+    0 0 0 9px var(--focus-ring-color),
+    0 8px 18px rgb(var(--accent-rgb) / 0.38);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-fab__icono {
+    transition: none;
+  }
+
+  .add-fab:active .add-fab__icono {
+    transform: translateY(-14px);
+  }
+}
+
+/* Tablet (768–1023): la fila se centra y el + queda en el medio con las dos pestañas a cada lado. */
 @media (min-width: 768px) {
   .add-fab {
-    flex: 0 1 auto;
-    padding: 12px 14px;
+    flex: 0 0 96px;
     border-radius: var(--radius-md);
   }
 }
@@ -63,29 +121,69 @@
   .add-fab {
     order: -1;
     flex: none;
+    align-self: auto;
     width: 100%;
     height: 46px;
     margin: 0 0 14px;
-    padding: 0;
-    flex-direction: row;
     gap: 10px;
     border-radius: var(--radius-md);
     background: var(--accent-fill);
-    color: var(--paper);
     font-size: var(--text-base);
     font-weight: 700;
+    transition: background-color var(--transition-fast), transform 220ms var(--ease-ios);
   }
 
-  .add-fab__icono {
+  .add-fab:active {
+    background: var(--accent-fill-hover);
+    transform: scale(0.98);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .add-fab:hover {
+      background: var(--accent-fill-hover);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .add-fab:active {
+      transform: none;
+    }
+  }
+
+  .add-fab__icono,
+  .add-fab:active .add-fab__icono {
     width: auto;
     height: auto;
     background: none;
+    transform: none;
+    box-shadow: none;
   }
 
-  /* En el sidebar el fondo ya es el de acento: activo no cambia el color del texto. */
+  .add-fab__icono svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .add-fab__texto {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .add-fab:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  .add-fab.active .add-fab__icono,
+  .add-fab:focus-visible .add-fab__icono,
+  .add-fab.active:focus-visible .add-fab__icono {
+    box-shadow: none;
+  }
+
   .add-fab.active {
-    color: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--accent-light);
   }
 }
-
-

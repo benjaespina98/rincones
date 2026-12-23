@@ -29,6 +29,10 @@ export default function WineDetailEditor({
   handleSaveEdit,
   setEditing,
 }) {
+  // La fecha local de hoy: una compra no puede ser futura. El piso es el mismo del servidor (validarVino.js).
+  const ahora = new Date();
+  const hoy = new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
   return (
     <div className="scan-edit-grid">
       {/* La foto, primera y en la edición: hasta ahora sólo podía entrar al
@@ -254,6 +258,8 @@ export default function WineDetailEditor({
         <span className="scan-edit-campo__etiqueta">Fecha de compra</span>
         <input
           type="date"
+          min="1900-01-01"
+          max={hoy}
           className="scan-edit-input"
           value={draft.purchasedAt}
           onChange={(e) => updateDraftField("purchasedAt", e.target.value)}

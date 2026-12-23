@@ -200,9 +200,79 @@
   }
 }
 
+/* En la lista, lo que está fuera de pantalla no se calcula ni se pinta. La contención no recorta nada nuevo:
+   la fila ya tiene `overflow: hidden`. La grilla queda afuera (sus tarjetas miden otra cosa). */
+.wines-list:not(.wines-list--grid) .wine-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 122px;
+}
+
+/* La lista de archivo no lleva la foto grande: sus filas miden entre 96 px (Sin stock) y 135 px; la de Ya
+   tomados, casi siempre 117 px (medido a 390 px de ancho). */
+.wines-list--archivo:not(.wines-list--grid) .wine-row {
+  contain-intrinsic-size: auto 117px;
+}
+
 .wine-row.is-pending {
   opacity: 0.55;
   pointer-events: none;
+}
+
+/* Aviso de primera vez sobre los controles de la fila. */
+.bodega-ayuda {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-accent);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.4;
+}
+
+.bodega-ayuda p {
+  margin: 0;
+}
+
+.bodega-ayuda strong {
+  color: var(--text);
+}
+
+.bodega-ayuda svg {
+  display: inline-block;
+  vertical-align: -3px;
+}
+
+.bodega-ayuda__n {
+  display: inline-block;
+  min-width: 16px;
+  text-align: center;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.bodega-ayuda__ok {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bodega-ayuda__ok:active {
+  transform: scale(0.98);
+}
+
+/* La fila recorta (`overflow: hidden`): el anillo de foco va por dentro o sólo se ven los costados. */
+.wine-row button:focus-visible {
+  outline-offset: -2px;
 }
 
 .wine-row__main {
@@ -1221,7 +1291,7 @@
   left: 50%;
   transform: translateX(-50%);
   /* Sobre la navegación, al alcance del pulgar. */
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + 8px);
+  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--nav-fab-rise) + 8px);
   z-index: calc(var(--z-nav) + 2);
   /* Una pastilla con sólo íconos, del ancho de lo que contiene: no tapa la lista como una hoja.
      Es el mismo patrón de la barra de herramientas de Fotos o Archivos en iOS. */

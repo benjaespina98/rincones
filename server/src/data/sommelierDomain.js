@@ -129,7 +129,12 @@ const HABLA_DE_TU_BODEGA = [
   // tome"/"que probe" alcanzan solos por la tolerancia a palabras de sobra
   // del matcher de frases (ver GAP_ENTRE_PALABRAS): matchean "qué ya tomé",
   // "algo que ya probé", etc.
-  "que tome", "que probe", "ya tome", "ya probe",
+  "que tome", "que probe", "ya tome", "ya probe", "que abri", "que descorche", "que bebi",
+  // Más historial: sin la bodega el modelo afirmaría "no tomaste nada" sin haber mirado (y la
+  // respuesta, cacheable, se serviría a todos).
+  "que tomamos", "que abrimos", "ultima vez", "ultima botella", "ultimo tomado",
+  "vino tomado", "vinos tomados", "vino probado", "vinos probados", "he tomado", "he probado",
+  "llevo probados", "llevo tomados", "descorchamos", "mejor puntuado", "mejor puntuada", "mejor calificado", "mejor calificada",
   // "mi" a secas, y no sólo las frases de arriba: "voy a abrir MI Cabernet
   // Franc esta noche" no trae ninguna de esas frases (nombra el vino, no la
   // bodega en general) y aun así es exactamente la misma pregunta — "¿qué
@@ -179,13 +184,20 @@ const HABLA_DE_TU_BODEGA = [
  */
 const GAP_ENTRE_PALABRAS = 2;
 
-const contieneFrase = (palabras, frase) => {
-  let desde = 0;
-  for (const palabraFrase of frase) {
+/**
+ * La frase puede EMPEZAR en cualquier palabra de la pregunta (antes sólo en las
+ * tres primeras: "cuál fue el último vino que tomé" no traía la bodega porque
+ * "que tomé" arranca en la sexta palabra — causa de fondo del "no tengo
+ * anotado"); lo que se acota es el hueco ENTRE las palabras de la frase.
+ */
+const contieneFraseDesde = (palabras, frase, inicio) => {
+  let desde = inicio;
+  for (let k = 0; k < frase.length; k += 1) {
     let encontrada = -1;
-    const tope = Math.min(palabras.length, desde + GAP_ENTRE_PALABRAS + 1);
+    // La primera palabra de la frase tiene que estar justo en `inicio`; el resto, a lo sumo GAP más allá.
+    const tope = k === 0 ? Math.min(palabras.length, inicio + 1) : Math.min(palabras.length, desde + GAP_ENTRE_PALABRAS + 1);
     for (let i = desde; i < tope; i += 1) {
-      if (palabras[i] === palabraFrase) {
+      if (palabras[i] === frase[k]) {
         encontrada = i;
         break;
       }
@@ -194,6 +206,13 @@ const contieneFrase = (palabras, frase) => {
     desde = encontrada + 1;
   }
   return true;
+};
+
+const contieneFrase = (palabras, frase) => {
+  for (let inicio = 0; inicio < palabras.length; inicio += 1) {
+    if (contieneFraseDesde(palabras, frase, inicio)) return true;
+  }
+  return false;
 };
 
 const armarMatcher = (lista) => {
@@ -257,7 +276,7 @@ const esDelDominio = (pregunta, hayConversacion = false) => {
 };
 
 /** ¿Le mando el resumen de su bodega al modelo? */
-const usaTuBodega = (pregunta) => hablaDeTuBodega(normalizarPregunta(pregunta));
+const usaTuBodega = (pregunta) => hablaDeTuBodega(normalizarPregunta(pregunta)) || esPreguntaDeUltimoTomado(pregunta);
 
 /**
  * ── "¿QUÉ VINOS TENGO?": UNA LISTA, NO UNA REDACCIÓN ────────────────────────
@@ -308,8 +327,37 @@ const esPreguntaDeInventario = (pregunta) => {
   const texto = normalizarPregunta(pregunta);
   if (!texto) return false;
   if (VERBOS_DE_RECOMENDACION.some((v) => texto.includes(v))) return false;
+  // «¿Qué me queda bien con pastas?»: "queda" es "va bien", no stock.
+  if (/\b(queda|quedan)\s+(bien|mejor|mal|lindo)\b/.test(texto)) return false;
+  // «¿Cuántas me quedan del último que tomé?», «¿tengo el que tomé ayer?»: habla de UN vino ya tomado,
+  // no de todo el stock; la contesta el modelo con el contexto.
+  if (/\b(tome|probe|abri|descorche|bebi|tomado|probado)\b/.test(texto)) return false;
   return PATRONES_INVENTARIO.some((re) => re.test(texto));
 };
+
+/**
+ * "¿Cuál fue el ÚLTIMO vino que tomé?": una consulta al historial, no una
+ * redacción. Se contesta con `lastConsumedAt` (ver `armarUltimoTomado` en el
+ * controlador) sin pasar por el modelo: es una lista ordenada y una lista no se
+ * equivoca. Sólo el "último/los últimos"; "el mejor que tomé" o "qué tomé este
+ * mes" sí las contesta el modelo, con el contexto fechado.
+ */
+const V = "(?:tome|probe|abri|descorche|bebi)";
+// Forma COMPLETA y nada más: cualquier agregado (una uva, un tipo, una comida, "parecido a…", una
+// pregunta de servicio o de gusto) rompe el ancla y la pregunta va al modelo, que tiene el historial.
+const FORMAS_DE_ULTIMO_TOMADO = [
+  new RegExp(`^(?:y )?(?:cual|que) (?:fue|es|era) (?:el|la|lo) ultim[oa](?: vino| botella)? que (?:yo )?${V}$`),
+  new RegExp(`^(?:y )?(?:cual|que) (?:fue|es|era) (?:el|la) ultim[oa] (?:vino|botella) (?:tomad|probad|abiert)[oa]$`),
+  new RegExp(`^(?:y )?cuales fueron los ultimos(?: vinos)? que (?:yo )?${V}$`),
+];
+
+const esPreguntaDeUltimoTomado = (pregunta) => {
+  const texto = normalizarPregunta(pregunta);
+  return Boolean(texto) && FORMAS_DE_ULTIMO_TOMADO.some((re) => re.test(texto));
+};
+
+/** ¿Pide varios ("los últimos")? Con el plural se listan hasta tres. */
+const pideVariosUltimos = (pregunta) => /\bultimos\b|\bultimas\b/.test(normalizarPregunta(pregunta));
 
 /**
  * Si la pregunta de inventario acota por uva o por tipo ("¿qué Malbec
@@ -347,6 +395,8 @@ module.exports = {
   esDelDominio,
   usaTuBodega,
   esPreguntaDeInventario,
+  esPreguntaDeUltimoTomado,
+  pideVariosUltimos,
   filtroDeInventario,
   normalizarPregunta,
   DEL_DOMINIO,

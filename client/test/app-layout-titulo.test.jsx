@@ -46,3 +46,19 @@ describe("AppLayout: título en la fila del avatar", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Título" })).toBeInTheDocument();
   });
 });
+
+describe("AppLayout: línea de apoyo bajo el título", () => {
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
+  });
+
+  test("Mi Bodega dice qué se hace ahí", () => {
+    const { container } = renderEn("/bodega");
+    expect(container.querySelector(".app-hero-sub")).toHaveTextContent(/tus botellas/i);
+  });
+
+  test("Cuenta no lleva línea de apoyo (ya lo dice su contenido)", () => {
+    const { container } = renderEn("/perfil");
+    expect(container.querySelector(".app-hero-sub")).toBeNull();
+  });
+});

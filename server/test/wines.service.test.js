@@ -123,6 +123,8 @@ test("wines service updates and removes wines", async () => {
   Wine.findOne = async () => existingWine;
   // La cantidad se fija con el pipeline atómico (no con save()): se simula su resultado.
   Wine.findOneAndUpdate = async () => Object.assign(existingWine, { quantity: 5 });
+  const originalUpdateOne = Wine.updateOne;
+  Wine.updateOne = async () => ({ modifiedCount: 1 }); // el cambio de `tasted`
 
   try {
     const updatedWine = await winesService.updateWine("user-1", "wine-1", {
@@ -138,7 +140,7 @@ test("wines service updates and removes wines", async () => {
     const deleted = await winesService.deleteWine("user-1", "wine-1");
     assert.equal(deleted, true);
     assert.equal(sumaStats("winesCount"), -1);
-    assert.equal(sumaStats("tastedWines"), 0, "el updateWine previo lo dejó sin probar: no baja probados");
+    assert.equal(sumaStats("tastedWines"), -1, "baja al destildarlo en la edición; borrarlo ya sin probar no resta otra vez");
     assert.equal(statsLlamadas.at(-1).opts.updatePipeline, true);
   } finally {
     restore(Wine, "findOne", originalFindOne);
@@ -146,6 +148,7 @@ test("wines service updates and removes wines", async () => {
     restore(User, "findById", originalFindById);
     restore(Wine, "deleteOne", originalDeleteOne);
     restore(Wine, "findOneAndUpdate", originalFindOneAndUpdate);
+    restore(Wine, "updateOne", originalUpdateOne);
   }
 });
 
@@ -387,7 +390,11 @@ test("marcar 'probado' NO mueve el stock: es un dato del historial", async () =>
   // Si alguno de estos dos llegara a correr, es que marcar probado volvió a
   // tocar el stock por atrás.
   let tocoElStock = false;
-  Wine.updateOne = async () => { tocoElStock = true; return { matchedCount: 1 }; };
+  Wine.updateOne = async (_filtro, cambio) => {
+    // El único update permitido es el de `tasted`.
+    if (Object.keys(cambio.$set || {}).join() !== "tasted") tocoElStock = true;
+    return { modifiedCount: 1 };
+  };
   Wine.findOneAndUpdate = async () => { tocoElStock = true; return null; };
 
   const vino = new Wine({ userId: new mongoose.Types.ObjectId(), name: "Saint Felicien", quantity: 2, tasted: false });

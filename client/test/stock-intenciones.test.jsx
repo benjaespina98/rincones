@@ -334,7 +334,7 @@ describe("stockCommit y mensajes", () => {
   it("mensajeCorregir aclara que no cuenta como tomada y dice dónde queda el vino sin botellas", () => {
     expect(mensajeCorregir({ wine: A, despues: 2, nombre: "Alfa" })).toBe("Tenés 2 botellas · número corregido, no cuenta como tomada");
     expect(mensajeCorregir({ wine: A, despues: 1, nombre: "Alfa" })).toMatch(/Tenés 1 botella /);
-    expect(mensajeCorregir({ wine: { tasted: true }, despues: 0, nombre: "Alfa" })).toMatch(/sigue guardado en «Ya tomados»/);
+    expect(mensajeCorregir({ wine: { tasted: true }, despues: 0, nombre: "Alfa" })).toMatch(/sigue en «Ya tomados»/);
     expect(mensajeCorregir({ wine: { tasted: false }, despues: 0, nombre: "Alfa" })).toMatch(/«Sin stock»/);
   });
 

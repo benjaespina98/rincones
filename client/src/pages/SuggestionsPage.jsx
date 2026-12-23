@@ -23,6 +23,7 @@ import RespuestaAcciones from "../components/RespuestaAcciones";
 import { TopbarContext } from "../context/TopbarContext";
 import { useWineStats } from "../hooks/useWineStats";
 import { getCellarReady } from "../services/wineApi";
+import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
 import {
   atajosDeArranque,
   azarConSemilla,
@@ -553,6 +554,7 @@ export default function SuggestionsPage() {
             // guardan en el mensaje (no aparte) para que sigan siendo las
             // correctas si se restaura la charla desde sessionStorage.
             followups: data.followups || [],
+            sinAlternativa: Boolean(data.sinAlternativa),
             // A qué vino/estilo referirle la receta, si el modelo detectó que
             // la persona busca un plato concreto (ver "recipeFor" en
             // sommelier.service.js). La receta en sí NO viaja acá — se pide
@@ -848,6 +850,7 @@ export default function SuggestionsPage() {
           wines: m.deTuBodega || [],
           descubrir: m.paraDescubrir || [],
           followups: m.repreguntas || [],
+          sinAlternativa: Boolean(m.sinAlternativa),
           mensajeId: m._id ? String(m._id) : null,
           feedback: m.feedback || null,
         }))
@@ -877,7 +880,7 @@ export default function SuggestionsPage() {
         source: "recomendación",
       });
       setAddedIds((prev) => new Set(prev).add(wine.id));
-      showSuccess(`"${wine.name}" guardado en Favoritos`);
+      showSuccess(`"${wine.name}" ya está en Favoritos`);
     } catch {
       showError("No se pudo guardar el vino. Probá de nuevo.");
     } finally {
@@ -1095,7 +1098,7 @@ export default function SuggestionsPage() {
                         }
                       >
                         <div className="suggestion-card__image">
-                          <WinePhoto src={wine.image} type={wine.type} alt={wine.name} artSize={92} fit="auto" marca={wine.winery || wine.name} />
+                          <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.rail)} type={wine.type} alt={wine.name} artSize={92} fit="auto" marca={wine.winery || wine.name} />
                         </div>
                         <div className="suggestion-card__body">
                           <p className="suggestion-card__name">{wine.name}</p>
@@ -1143,7 +1146,7 @@ export default function SuggestionsPage() {
                             onClick={() => openCatalog(wine)}
                           >
                             <span className="discover-card__thumb">
-                              <WinePhoto src={wine.image} type={wine.type} alt={wine.name} artSize={48} fit="auto" marca={wine.winery || wine.name} />
+                              <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.fila)} type={wine.type} alt={wine.name} artSize={48} fit="auto" marca={wine.winery || wine.name} />
                             </span>
                             <span className="discover-card__body">
                               <span className="discover-card__name">{wine.name}</span>
@@ -1164,8 +1167,8 @@ export default function SuggestionsPage() {
                             className={`discover-card__add ${addedIds.has(wine.id) ? "is-added" : ""}`}
                             onClick={() => handleWant(wine)}
                             disabled={addingId === wine.id || addedIds.has(wine.id)}
-                            aria-label={`Guardar ${wine.name} en Favoritos`}
-                            title="Guardar en Favoritos"
+                            aria-label={`Marcar ${wine.name} como favorito`}
+                            title="Marcar como favorito"
                           >
                             {addedIds.has(wine.id) ? <Icon name="check" size={16} /> : <Icon name="heart" size={16} />}
                           </button>

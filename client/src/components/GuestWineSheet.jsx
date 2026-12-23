@@ -30,7 +30,7 @@ export default function GuestWineSheet({ vino, onClose, favoritos, onAlternar })
         vino && (
           <div className="guest__ficha">
             <button type="button" className="guest__principal" onClick={() => onAlternar(vino)}>
-              <Icon name="heart" size={18} filled={guardado} /> {guardado ? "Guardado en Favoritos" : "Guardar"}
+              <Icon name="heart" size={18} filled={guardado} /> {guardado ? "En favoritos" : "Favorito"}
             </button>
             {guardado && (
               <Link to="/register" className="guest__ingresar">

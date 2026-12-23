@@ -176,6 +176,18 @@ const ajustarStats = async (userId, { winesCount = 0, tastedWines = 0 } = {}) =>
   }
 };
 
+/**
+ * Cambia `tasted` con un update condicionado y mueve el contador sólo si ESTE pedido lo cambió. Comparar contra lo
+ * que se leyó antes del `save()` contaba dos veces cuando dos pedidos leían el mismo estado.
+ */
+const fijarProbado = async (userId, wineId, probado) => {
+  const { modifiedCount } = (await Wine.updateOne(
+    { _id: wineId, userId, tasted: probado ? { $ne: true } : true },
+    { $set: { tasted: probado } }
+  )) || {};
+  if (modifiedCount) await ajustarStats(userId, { tastedWines: probado ? 1 : -1 });
+};
+
 const escapeRegex = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const parseQuantity = (value, fallback = 1) => {
   if (value === undefined || value === null || value === "") return fallback;
@@ -389,6 +401,8 @@ async function reenlazarMomentos(userId, viejoId, nuevoId) {
     // Sólo un id en texto de 24 hexadecimales: nada de objetos ni arreglos que lleguen en el cuerpo.
     if (typeof viejoId !== "string" || !/^[0-9a-fA-F]{24}$/.test(viejoId)) return;
     if (String(viejoId) === String(nuevoId)) return;
+    // Restaurar es traer de vuelta un vino BORRADO: si el viejo sigue en la bodega, sus momentos son suyos.
+    if (await Wine.exists({ _id: viejoId, userId })) return;
     await WineMoment.updateMany({ userId, wineId: viejoId }, { $set: { wineId: nuevoId } });
   } catch {
     // Best-effort.
@@ -831,8 +845,6 @@ async function updateWine(userId, id, payload) {
     }
   }
 
-  const wasTasted = wine.tasted;
-
   // `tasted` es un HECHO de tu historial —"este vino ya lo tomé alguna vez"— y
   // no toca el stock.
   //
@@ -911,10 +923,12 @@ async function updateWine(userId, id, payload) {
   // cambios y se guarda sin revalidar: `save()` sólo manda lo que se tocó, y
   // el stock no se toca desde una lectura vieja.
   await wine.validate();
+  // `tasted` tampoco viaja en el `save()`: se cambia aparte, junto con su contador (`fijarProbado`).
   for (const ruta of wine.modifiedPaths()) {
-    if (ruta === "quantity" || ruta === "lots" || ruta.startsWith("lots.")) wine.unmarkModified(ruta);
+    if (ruta === "quantity" || ruta === "lots" || ruta.startsWith("lots.") || ruta === "tasted") wine.unmarkModified(ruta);
   }
   let updatedWine = await wine.save({ validateBeforeSave: false });
+  if (tasted !== undefined) await fijarProbado(userId, id, tasted === true);
 
   if (cantidadFijada !== null) {
     const conStock = await Wine.findOneAndUpdate(
@@ -1013,12 +1027,6 @@ async function updateWine(userId, id, payload) {
   }
 
   const user = await User.findById(userId);
-  if (wasTasted !== updatedWine.tasted) {
-    if (updatedWine.tasted) user.stats.tastedWines = (user.stats.tastedWines || 0) + 1;
-    else user.stats.tastedWines = Math.max(0, (user.stats.tastedWines || 0) - 1);
-    await user.save();
-  }
-
   await logChange(user, "update", updatedWine._id, beforeSnapshot, {
     name: updatedWine.name,
     winery: updatedWine.winery,
@@ -1104,7 +1112,12 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
   // sin ellas, "abrir" un vino sin botellas sumaba un consumo de la nada, y un "deshacer"
   // sin consumo previo restaba uno que nunca existió.
   const filtro = { _id: id, userId };
+  // Cada precondición con su mensaje: si el update no matchea se informa la que de verdad falla.
   const falla = [];
+  const precondicion = (expr, mensaje) => {
+    exigir(filtro, expr);
+    falla.push({ cond: { $expr: expr }, mensaje });
+  };
   // Un "no movimiento" igual pasa por el pipeline: normaliza los lotes de un
   // vino cargado antes de que existieran y recalcula status, que es justo lo
   // que hacía la versión anterior ante una entrada inválida.
@@ -1120,8 +1133,7 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
       const objetivo = Math.min(parsed, MAX_STOCK);
       stages = buildStockStages("set", { $literal: objetivo });
       // Subir el total agrega un lote: sólo si queda lugar. Bajar o dejar igual no lo necesita.
-      exigir(filtro, { $or: [{ $lte: [objetivo, CANTIDAD_EN_BASE] }, HAY_LUGAR_PARA_LOTE] });
-      falla.push("Este vino ya tiene el máximo de compras registradas.");
+      precondicion({ $or: [{ $lte: [objetivo, CANTIDAD_EN_BASE] }, HAY_LUGAR_PARA_LOTE] }, "Este vino ya tiene el máximo de compras registradas.");
     }
   } else {
     const movimientoBruto = Number.parseInt(delta, 10);
@@ -1154,27 +1166,25 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
       // Deshacer una reposición sólo se puede si hay esas botellas para quitar; con `desdeStock` el stock tiene
       // que ser exactamente el que dejó la reposición (un reintento ya no lo encuentra).
       if (op === "unrestock") {
-        exigir(filtro, desdeStockN !== undefined ? { $eq: [CANTIDAD_EN_BASE, desdeStockN] } : { $gte: [CANTIDAD_EN_BASE, n] });
-        falla.push(desdeStockN !== undefined ? "Ya no se puede deshacer: el stock cambió desde entonces." : "No hay botellas para deshacer esa reposición.");
+        if (desdeStockN !== undefined) precondicion({ $eq: [CANTIDAD_EN_BASE, desdeStockN] }, "Ya no se puede deshacer: el stock cambió desde entonces.");
+        else precondicion({ $gte: [CANTIDAD_EN_BASE, n] }, "No hay botellas para deshacer esa reposición.");
       }
       // Deshacer una corrección hacia abajo sólo devuelve lo que SALIÓ: los lotes tienen que tener hueco para
       // todas las botellas (si no, se inventarían) y el stock tiene que seguir siendo el que dejó la corrección.
       if (op === "returnCapped" || op === "returnToLots") {
         const total = entradas ? entradas.reduce((t, e) => t + e.n, 0) : n;
         filtro.$expr = { $gte: [HUECO_DE_LOTES, total] };
-        exigir(filtro, { $eq: [CANTIDAD_EN_BASE, desdeStockN] });
-        falla.push("Ya no se puede deshacer: el stock cambió desde entonces.");
+        precondicion({ $eq: [CANTIDAD_EN_BASE, desdeStockN] }, "Ya no se puede deshacer: el stock cambió desde entonces.");
+        falla.push({ cond: { $expr: filtro.$expr }, mensaje: "Ya no se puede deshacer: no hay lugar para devolver esas botellas." });
         stages = buildStockStages(op, { $literal: total }, { entradas });
       } else {
         // Deshacer una apertura con `desdeStock`: el stock sigue como lo dejó esa apertura.
         if (op === "return" && desdeStockN !== undefined) {
-          exigir(filtro, { $eq: [CANTIDAD_EN_BASE, desdeStockN] });
-          falla.push("Ya no se puede deshacer: el stock cambió desde entonces.");
+          precondicion({ $eq: [CANTIDAD_EN_BASE, desdeStockN] }, "Ya no se puede deshacer: el stock cambió desde entonces.");
         }
         // Reponer agrega un lote: con el tope de compras lleno no se agrega otro (409, no se escribe).
         if (op === "restock") {
-          exigir(filtro, HAY_LUGAR_PARA_LOTE);
-          falla.push("Este vino ya tiene el máximo de compras registradas.");
+          precondicion(HAY_LUGAR_PARA_LOTE, "Este vino ya tiene el máximo de compras registradas.");
         }
         stages = buildStockStages(op, { $literal: n });
       }
@@ -1198,8 +1208,7 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     // dispositivo ya las tomó) `consume` recortaba en silencio, el contador sumaba igual y el
     // «Deshacer» devolvía más de lo que salió.
     const aAbrir = Math.max(1, Math.min(Math.abs(Number.parseInt(delta, 10)) || 1, MAX_STOCK));
-    exigir(filtro, { $gte: [CANTIDAD_EN_BASE, aAbrir] });
-    falla.push("No te quedan botellas para abrir.");
+    precondicion({ $gte: [CANTIDAD_EN_BASE, aAbrir] }, "No te quedan botellas para abrir.");
     stages = [
       {
         $set: {
@@ -1214,7 +1223,10 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     // Sólo se deshace un consumo que existe; con `desdeConsumos`, exactamente el que dejó esa apertura (un
     // reintento de red, u otra apertura en el medio, ya no lo encuentra).
     filtro.consumptionCount = desdeConsumosN !== undefined && desdeConsumosN >= 1 ? desdeConsumosN : { $gte: 1 };
-    falla.push(desdeConsumosN !== undefined ? "Ya no se puede deshacer: el vino cambió desde entonces." : "No hay una apertura para deshacer.");
+    falla.push({
+      cond: { consumptionCount: filtro.consumptionCount },
+      mensaje: desdeConsumosN !== undefined ? "Ya no se puede deshacer: el vino cambió desde entonces." : "No hay una apertura para deshacer.",
+    });
     // El consumo nunca ocurrió: se descuenta del contador y `tasted` vuelve a
     // donde estaba. Si con esto el vino queda sin consumos, tampoco tiene una
     // "última vez que lo tomaste" que contar.
@@ -1313,7 +1325,14 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
   if (!updated && falla.length && Object.keys(filtro).length > 2) {
     const existe = await Wine.exists({ _id: id, userId });
     if (existe) {
-      throw Object.assign(new Error(falla[0]), { codigo: "CONFLICTO_DE_STOCK" });
+      let { mensaje } = falla[0];
+      // Con varias, se prueba una por una cuál no se cumple (sólo pasa en el camino de error).
+      for (const f of falla.length > 1 ? falla : []) {
+        if (await Wine.exists({ _id: id, userId, ...f.cond })) continue;
+        ({ mensaje } = f);
+        break;
+      }
+      throw Object.assign(new Error(mensaje), { codigo: "CONFLICTO_DE_STOCK" });
     }
   }
 
@@ -1465,13 +1484,9 @@ async function addMoment(userId, id, body) {
   }
   wine.tasted = true;
   wine.status = toWineStatus({ tasted: true, quantity: wine.quantity, status: wine.status });
+  wine.unmarkModified("tasted");
   await wine.save();
-
-  if (!wasTasted) {
-    const user = await User.findById(userId);
-    user.stats.tastedWines = (user.stats.tastedWines || 0) + 1;
-    await user.save();
-  }
+  if (!wasTasted) await fijarProbado(userId, wine._id, true);
 
   return moment;
 }

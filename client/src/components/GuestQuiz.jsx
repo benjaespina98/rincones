@@ -51,7 +51,7 @@ export default function GuestQuiz({ isOpen, onClose, vinos, favoritos, onAlterna
               {rasgo && <p>Esperá {rasgo}.</p>}
             </div>
             <button type="button" className="guest__principal" onClick={() => onAlternar(vino)}>
-              <Icon name="heart" size={18} filled={guardado} /> {guardado ? "Guardado en Favoritos" : "Guardar"}
+              <Icon name="heart" size={18} filled={guardado} /> {guardado ? "En favoritos" : "Favorito"}
             </button>
             {lista.length > 1 && (
               <button type="button" className="guest__opcion" onClick={() => setVuelta((n) => n + 1)}>

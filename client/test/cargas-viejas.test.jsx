@@ -174,6 +174,6 @@ describe("guardados: tres cargas viejas seguidas", () => {
     await waitFor(() => expect(h.result.current.loading).toBe(false));
 
     expect(wish.getWishes).toHaveBeenCalledTimes(2);
-    expect(h.result.current.error).toBe("No se pudieron cargar tus guardados.");
+    expect(h.result.current.error).toBe("No se pudieron cargar tus favoritos.");
   });
 });

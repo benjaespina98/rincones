@@ -698,12 +698,14 @@ const eventosCubren = (desde, hoyDia = hoy()) => desde >= sumarDias(hoyDia, -(DI
  * de que hubiera datos: comparar contra un tramo que no se medía mostraría crecimientos enormes que
  * son un artefacto. `visitors` es null si los eventos de ese tramo ya caducaron. Función pura.
  */
-const armarPeriodoAnterior = ({ desde, hasta, filas = [], unicos = null, primerDia = null }) => {
+const armarPeriodoAnterior = ({ desde, hasta, filas = [], unicos = null, primerDia = null, parcial = false }) => {
   const sumar = (campo) => filas.reduce((n, f) => n + (f?.[campo] || 0), 0);
   const mejorDia = filas.reduce((m, f) => Math.max(m, f?.visitorCount || 0), 0);
   return {
     range: { from: desde, to: hasta },
     complete: Boolean(primerDia) && primerDia <= desde,
+    // El período actual incluye hoy, que no terminó: se compara un tramo a medias contra uno entero.
+    partial: parcial,
     totals: {
       views: sumar("views"),
       sessions: sumar("sessions"),
@@ -833,6 +835,7 @@ const getSummary = async ({ days = 30, from = "", to = "" } = {}) => {
     filas: filasPrev,
     unicos: prevCubierto ? unicosPrev?.total || 0 : null,
     primerDia: primerDia?.day || null,
+    parcial: hasta >= hoyDia,
   });
 
   return {

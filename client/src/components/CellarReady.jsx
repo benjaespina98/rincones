@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Icon from "./Icon";
 import WinePhoto from "./WinePhoto";
 import { getCellarReady } from "../services/wineApi";
+import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
 import { wineDisplayName } from "../utils/wineIdentity";
 import { getCellarStatus } from "../utils/cellarStatus";
 import { tapHaptic } from "../utils/haptics";
@@ -115,7 +116,7 @@ export default function CellarReady({ enabled = true }) {
                 }}
               >
                 <span className="cellar-ready__art">
-                  <WinePhoto src={wine.image} type={wine.type} alt="" artSize={72} fit="contain" marca={wine.winery || wine.name} />
+                  <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.fila)} type={wine.type} alt="" artSize={72} fit="contain" marca={wine.winery || wine.name} />
                 </span>
                 <span className="cellar-ready__body">
                   <span className="cellar-ready__name">{wineDisplayName(wine)}</span>

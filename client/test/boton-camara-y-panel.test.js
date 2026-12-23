@@ -6,7 +6,7 @@ import { resolve } from "node:path";
  * Dos cosas que sólo se rompen en silencio:
  *  - el botón de cámara era una cámara sola que flotaba y tapaba "Eliminar" en el modo selección (la barra de
  *    acciones queda justo debajo), así que mientras se elige no se dibuja;
- *  - los botones del panel de una fila (Guardar, Eliminar) llevan texto: un tacho suelto no
+ *  - los botones del panel de una fila (Favorito, Eliminar) llevan texto: un tacho suelto no
  *    dice qué borra.
  */
 const leer = (f) => readFileSync(resolve(process.cwd(), f), "utf8");
@@ -23,8 +23,8 @@ describe("Agregar es un lugar de la barra, con nombre", () => {
 
 describe("el panel de la fila nombra sus acciones", () => {
   const jsx = leer("src/components/WineRowPanel.jsx");
-  test("Guardar y Eliminar llevan texto visible", () => {
-    expect(jsx).toMatch(/<span>Guardar<\/span>/);
+  test("Favorito y Eliminar llevan texto visible", () => {
+    expect(jsx).toMatch(/<span>Favorito<\/span>/);
     expect(jsx).toMatch(/<span>Eliminar<\/span>/);
   });
   test("no repite el tipo, que ya está en la etiqueta de la fila", () => {

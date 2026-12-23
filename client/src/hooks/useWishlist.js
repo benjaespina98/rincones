@@ -66,7 +66,7 @@ export function useWishlist() {
       // Si la red falla pero ya tenemos una lista buena, no hay nada que
       // avisar: reemplazarla por un cartel sería perder datos válidos por un
       // problema pasajero.
-      if (!revalidando) setError("No se pudieron cargar tus guardados.");
+      if (!revalidando) setError("No se pudieron cargar tus favoritos.");
     } finally {
       if (!revalidando) setLoading(false);
     }

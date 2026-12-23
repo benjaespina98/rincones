@@ -309,8 +309,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* El texto va encima: sin esto, una foto clara lo vuelve ilegible. */
-  opacity: 0.42;
+  /* El texto va encima: sin esto, una foto clara lo vuelve ilegible. La opacidad final la aplica el fundido (ImgSuave). */
+  --img-suave-op: 0.42;
 }
 
 .ccard--hero .ccard__body {

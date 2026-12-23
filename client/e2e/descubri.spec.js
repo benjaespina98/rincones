@@ -21,10 +21,26 @@ const prepararConHistorial = async (request) => {
 test("la tarjeta explica por qué con motivos cortos, sin porcentaje ni foto de otra persona", async ({ page, request }) => {
   const u = await prepararConHistorial(request);
   // Respuesta fija de la API: lo que se prueba es cómo se dibuja, no qué vino elige el servidor ese día.
+  // Sólo se recomienda con foto confiable (la del catálogo, no la que subió una persona: eso lo marca el server).
+  await page.route("https://res.cloudinary.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="30"/>',
+    })
+  );
   await page.route("**/api/catalog/featured", (route) =>
     route.fulfill({
       json: {
         data: [
+          {
+            id: "e2e-ajena",
+            name: "Foto de Otra Persona",
+            winery: "Bodega Ajena",
+            varietal: "Malbec",
+            type: "red",
+            image: "https://res.cloudinary.com/x/image/upload/foto-ajena.jpg",
+            fotoConfiable: false,
+          },
           {
             id: "e2e-1",
             name: "Otro Loco Más",
@@ -32,7 +48,8 @@ test("la tarjeta explica por qué con motivos cortos, sin porcentaje ni foto de 
             varietal: "Malbec",
             type: "red",
             region: "Valle de Uco, Mendoza",
-            image: "https://res.cloudinary.com/x/image/upload/foto-ajena.jpg",
+            image: "https://res.cloudinary.com/x/image/upload/foto-del-catalogo.jpg",
+            fotoConfiable: true,
             motivo: {
               modo: "afinidad",
               coincidencia: 99,
@@ -49,13 +66,14 @@ test("la tarjeta explica por qué con motivos cortos, sin porcentaje ni foto de 
   const tarjeta = page.locator(".spotlight").first();
   await expect(tarjeta.locator(".spotlight__name")).toHaveText("Otro Loco Más");
 
-  expect(await tarjeta.locator(".spotlight__eyebrow").innerText()).toBe("Recomendado");
+  await expect(tarjeta.locator(".spotlight__eyebrow")).toHaveText("Recomendado para vos");
   expect(await tarjeta.locator(".spotlight__motivo").allInnerTexts()).toEqual(["Tomaste Malbec"]);
   await tarjeta.getByRole("button", { name: "+1" }).click();
   expect(await tarjeta.locator(".spotlight__motivo").allInnerTexts()).toEqual(["Tomaste Malbec", "Región que tomás seguido: Mendoza"]);
   expect(await tarjeta.innerText(), "ningún porcentaje de coincidencia").not.toMatch(/[0-9]+ ?%/);
-  expect(await tarjeta.locator(".spotlight__art img").count(), "botella dibujada, no la foto ajena").toBe(0);
-  expect(await tarjeta.locator(".spotlight__art svg").count()).toBeGreaterThanOrEqual(1);
+  await expect(tarjeta.locator(".spotlight__art img")).toHaveAttribute("src", /foto-del-catalogo/);
+  await expect(page.locator('img[src*="foto-ajena"]'), "la foto ajena no se muestra").toHaveCount(0);
+  await expect(page.getByText("Foto de Otra Persona"), "sin foto confiable no se recomienda").toHaveCount(0);
 });
 
 test("un arranque en frío pinta la tarjeta sin volver a pedirla a la API", async ({ page, request, context }) => {

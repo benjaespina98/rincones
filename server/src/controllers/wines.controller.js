@@ -1,7 +1,7 @@
 const winesService = require("../services/wines.service");
 const wineImages = require("../services/wineImages.service");
 const { fail } = require("../utils/apiError");
-const { validarVino } = require("../utils/validarVino");
+const { validarVino, sanearRestauracion } = require("../utils/validarVino");
 
 const list = async (req, res) => {
   try {
@@ -46,10 +46,12 @@ const getOne = async (req, res) => {
 
 const create = async (req, res) => {
   try {
-    const invalido = validarVino(req.body);
+    // Al restaurar un vino borrado, un dato viejo fuera de rango se descarta en vez de perder el vino.
+    const body = sanearRestauracion(req.body);
+    const invalido = validarVino(body);
     if (invalido) return res.status(400).json({ success: false, error: invalido });
 
-    const { wine, merged, added, previo } = await winesService.createWine(req.user.id, req.body);
+    const { wine, merged, added, previo } = await winesService.createWine(req.user.id, body);
     // 200 y no 201 cuando fue una reposición: no se creó un recurso nuevo. El
     // cliente lo usa para decir "sumamos 1, ahora tenés 3" en vez de "agregado".
     return res.status(merged ? 200 : 201).json({ success: true, data: wine, merged, added, ...(previo ? { previo } : {}) });

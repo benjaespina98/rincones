@@ -4,7 +4,7 @@ import WineRowPanel from "../src/components/WineRowPanel";
 
 /**
  * El panel que se abre bajo una fila de Mi Bodega. las acciones llevan texto visible
- * (un tacho solo no dice qué borra) y Guardar es un toggle con `aria-pressed`.
+ * (un tacho solo no dice qué borra) y Favorito es un toggle con `aria-pressed`.
  */
 afterEach(cleanup);
 
@@ -32,7 +32,7 @@ describe("WineRowPanel", () => {
 
   it("Favorito llama a onToggleFavorite con el vino y expone aria-pressed", () => {
     const { onToggleFavorite, rerender } = montar();
-    const boton = screen.getByRole("button", { name: "Guardar" });
+    const boton = screen.getByRole("button", { name: "Favorito" });
     expect(boton).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(boton);
     expect(onToggleFavorite).toHaveBeenCalledWith(VINO);
@@ -48,12 +48,12 @@ describe("WineRowPanel", () => {
         onEliminar={vi.fn()}
       />
     );
-    expect(screen.getByRole("button", { name: "Guardar" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Favorito" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it.each([3, 0])("con %i botellas las acciones son las mismas tres, con su texto", (quantity) => {
     montar({ ...VINO, quantity });
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Ya lo tomé", "Guardar", "Eliminar"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Ya lo tomé", "Favorito", "Eliminar"]);
     expect(screen.queryByText(/Abrí una botella/)).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe("WineRowPanel", () => {
   it("pendiente: los botones no hacen nada", () => {
     const { onEliminar, onToggleFavorite } = montar(VINO, { isPending: true });
     fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Favorito" }));
     expect(onEliminar).not.toHaveBeenCalled();
     expect(onToggleFavorite).not.toHaveBeenCalled();
   });

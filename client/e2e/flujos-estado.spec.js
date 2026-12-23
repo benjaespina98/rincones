@@ -90,7 +90,7 @@ test("un vino sin botellas y sin probar no desaparece: aparece en «Sin stock» 
   await expect.poll(async () => (await leer(request, u, w._id)).quantity).toBe(1);
   await quitar.click();
   await expect.poll(async () => (await leer(request, u, w._id)).quantity).toBe(0);
-  await expect(page.getByText(/sigue guardado en «Sin stock»/)).toBeVisible();
+  await expect(page.getByText(/sigue en «Sin stock»/)).toBeVisible();
   expect((await leer(request, u, w._id)).tasted).toBe(false);
 
   // En ninguna de las tres pestañas de siempre, pero sí en la nueva.
@@ -100,10 +100,11 @@ test("un vino sin botellas y sin probar no desaparece: aparece en «Sin stock» 
   await pestania.first().click();
   const fila = page.locator(".wine-row", { hasText: "Sin Stock Uno" }).first();
   await expect(fila).toBeVisible();
-  await expect(fila).toContainText("Sin botellas · tocá + para sumar una al stock");
+  await expect(fila.locator(".wine-row__qty")).toHaveText("0");
 
   // Sumar una: vuelve a En stock y la pestaña «Sin stock» deja de hacer falta.
-  await fila.getByRole("button", { name: "Sumar una botella" }).click();
+  await fila.getByRole("button", { name: "Sumar botellas" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sumar una botella" }).click();
   await expect.poll(async () => (await leer(request, u, w._id)).quantity).toBe(1);
   await page.goto("/bodega");
   await expect(page.locator(".wine-row", { hasText: "Sin Stock Uno" }).first()).toBeVisible();
@@ -120,7 +121,7 @@ test("sacar de «Ya tomados» un vino sin botellas lo deja en «Sin stock» y lo
   await fila.locator(".wine-row__disclosure").click();
   await fila.getByRole("button", { name: "Sacar de tomados" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sacarlo" }).click();
-  await expect(page.getByText(/sigue guardado en «Sin stock»/)).toBeVisible();
+  await expect(page.getByText(/sigue en «Sin stock»/)).toBeVisible();
 
   const v = await leer(request, u, w._id);
   expect([v.tasted, v.quantity, v.consumptionCount]).toEqual([false, 0, 1]);

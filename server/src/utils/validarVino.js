@@ -8,7 +8,7 @@
  * Es validación de forma y rango, no de contenido: el texto raro (comillas, "<script>") no se
  * rechaza porque la UI siempre escapa; sólo se acota el largo.
  */
-const MAX = { name: 120, line: 120, winery: 120, region: 120, varietal: 80, notes: 4000, text: 120 };
+const MAX = { name: 120, line: 120, winery: 120, region: 120, varietal: 80, notes: 4000, currency: 10, text: 120 };
 
 const vacio = (v) => v === undefined || v === null || v === "";
 
@@ -40,6 +40,8 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
     ["notes", "Las notas", "largas"],
     ["cellarLocation", "La ubicación", "larga"],
     ["store", "El lugar de compra", "largo"],
+    ["cellarShelf", "La posición", "larga"],
+    ["currency", "La moneda", "larga"],
   ]) {
     const limite = MAX[campo] || MAX.text;
     if (typeof b[campo] === "string" && b[campo].length > limite) {
@@ -67,6 +69,23 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
     if (!Number.isFinite(n) || n < 0 || n > 100000) return "La cantidad tiene que estar entre 0 y 100.000";
   }
 
+  if (!vacio(b.consumptionCount)) {
+    const n = Number(b.consumptionCount);
+    if (!entero(b.consumptionCount) || n < 0 || n > 100000) return "Las veces que lo tomaste tienen que estar entre 0 y 100.000";
+  }
+
+  for (const [campo, etiqueta] of [["lastConsumedAt", "de la última toma"], ["purchasedAt", "de compra"]]) {
+    const v = b[campo];
+    if (vacio(v)) continue;
+    const d = typeof v === "string" || typeof v === "number" ? new Date(v) : null;
+    // `NaN` no cumple ninguna comparación: una fecha ilegible cae acá también.
+    if (!d || !(d.getUTCFullYear() >= 1900 && d.getUTCFullYear() <= anioMax)) return `La fecha ${etiqueta} no es válida`;
+  }
+
+  if (!vacio(b.status) && !["stock", "tasted", "archived"].includes(String(b.status).trim())) {
+    return "El estado del vino no es válido";
+  }
+
   const desde = vacio(b.drinkFrom) ? null : Number(b.drinkFrom);
   const hasta = vacio(b.drinkUntil) ? null : Number(b.drinkUntil);
   for (const [n, etiqueta] of [[desde, "Beber desde"], [hasta, "Beber hasta"]]) {
@@ -77,4 +96,37 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
   return null;
 };
 
-module.exports = { validarVino, MAX };
+const CAMPOS_DE_TEXTO = ["name", "line", "winery", "region", "varietal", "notes", "cellarLocation", "cellarShelf", "store", "currency", "type", "image", "rawText"];
+const CAMPOS_SUELTOS = [...CAMPOS_DE_TEXTO, "vintage", "rating", "price", "quantity", "consumptionCount", "lastConsumedAt", "purchasedAt", "status", "drinkFrom", "drinkUntil"];
+
+/**
+ * Restaurar un vino borrado ("Deshacer") reenvía datos que ya estaban guardados, algunos de antes de que se
+ * validaran. Rechazarlos perdería el vino para siempre: acá el campo que no pasa `validarVino` se acota o se
+ * descarta. `restauraDe` lo manda el cliente, así que esto nunca deja pasar un valor: sólo recorta o quita, y el
+ * resultado se vuelve a validar igual que cualquier alta. Sin un `restauraDe` con forma de id, no toca nada.
+ */
+const sanearRestauracion = (body, opciones) => {
+  if (typeof body?.restauraDe !== "string" || !/^[0-9a-fA-F]{24}$/.test(body.restauraDe)) return body;
+  const b = { ...body };
+  const falla = (datos) => validarVino(datos, { ...opciones, parcial: true }) !== null;
+
+  for (const campo of CAMPOS_SUELTOS) {
+    const v = b[campo];
+    if (v === undefined || !falla({ [campo]: v })) continue;
+    // Los textos largos se recortan; una moneda recortada ya no es una moneda, así que ésa se descarta.
+    if (typeof v === "string" && CAMPOS_DE_TEXTO.includes(campo) && campo !== "currency") b[campo] = v.slice(0, MAX[campo] || MAX.text);
+    // Las cuentas se acotan: descartar `quantity` la dejaría en el 1 por defecto, una botella inventada.
+    else if (campo === "quantity" || campo === "consumptionCount") b[campo] = Math.floor(Math.min(Math.max(Number(v) || 0, 0), 100000));
+    // Sin nombre no hay vino que restaurar: un nombre que no es texto se sigue rechazando.
+    else if (campo !== "name") delete b[campo];
+  }
+
+  // Cada año puede ser válido y el par no (desde > hasta).
+  if (falla({ drinkFrom: b.drinkFrom, drinkUntil: b.drinkUntil })) {
+    delete b.drinkFrom;
+    delete b.drinkUntil;
+  }
+  return b;
+};
+
+module.exports = { validarVino, sanearRestauracion, MAX };

@@ -96,3 +96,14 @@ test("getSummary: un rango viejo y corto NO es exacto aunque dure pocos días", 
     assert.equal(r.totals.visitorsExact, false, "los eventos de ese rango ya caducaron: el número sale corto");
   });
 });
+
+test("getSummary: previous.partial es true si el rango llega hasta hoy y false si terminó ayer", async () => {
+  const hoy = analytics.hoy();
+  await conModelos({}, async () => {
+    const enCurso = await analytics.getSummary({ from: sumarDias(hoy, -6), to: hoy });
+    assert.equal(enCurso.previous.partial, true);
+    const cerrado = await analytics.getSummary({ from: sumarDias(hoy, -7), to: sumarDias(hoy, -1) });
+    assert.equal(cerrado.range.to, sumarDias(hoy, -1));
+    assert.equal(cerrado.previous.partial, false);
+  });
+});

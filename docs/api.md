@@ -94,7 +94,7 @@ signo; `lotes` (sólo si `aplicado < 0`) es de qué lotes salieron. `stock` no v
 
 **Errores:** `404` el vino no es tuyo o no existe; `409` `CONFLICTO_DE_STOCK` (no hay botellas para abrir, no hay apertura o
 reposición que deshacer, el stock cambió desde `desdeStock`/`desdeConsumos`, no hay hueco para devolver); `400` parámetros
-incompatibles o `undoQuit` sin `desdeStock`.
+incompatibles o `undoQuit` sin `desdeStock`. El mensaje del `409` es el de la condición que no se cumple.
 
 **Contadores:** el cambio de `tasted` mueve `stats.tastedWines` del perfil con un update atómico de ±1; el estado de antes se toma
 del mismo update (el filtro exige que el vino siga como se lo leyó y, si otro pedido se coló, se vuelve a leer).
@@ -107,6 +107,11 @@ sin la clave `previo`. En una fusión, `previo` es lo que hace falta para deshac
 - **«Lo tomé afuera»** (`quantity: 0`): `previo = { tasted, consumptionCount, lastConsumedAt }` de antes de contar la toma.
 - **Reposición** (`quantity > 0`): `previo = { restockedAt, precioAntes? }`. `precioAntes` sólo viene si el alta aportó un precio
   al promedio comunitario (`null` = no había uno y el aporte se retira al deshacer).
+
+`POST /wines` y `PUT /wines/:id` responden `400` si un dato no tiene forma o rango válido; además de nombre, cosecha,
+puntaje, precio, cantidad y años de guarda: `consumptionCount` (entero 0 a 100.000), `lastConsumedAt` y `purchasedAt`
+(fecha entre 1900 y el año que viene), `status` (`stock`, `tasted`, `archived`), `currency` (máx. 10) y `cellarShelf`
+(máx. 120). `restauraDe` sólo mueve momentos si el vino viejo ya no existe.
 
 Si el vino se borró entre la búsqueda y el update, se reintenta como alta nueva una vez; si vuelve a fallar, `409`.
 
@@ -193,6 +198,10 @@ Los endpoints de IA tienen límite por minuto y por día.
 | `GET` | `/admin/wine-images/browse` | Explorar fotos |
 
 ### Analítica: reglas de medición
+
+- **Período anterior.** `GET /analytics/summary` devuelve `previous`: `range`, `totals`, `complete` (falso si empieza
+  antes de que hubiera datos) y `partial` (verdadero si el período actual incluye hoy, que no terminó: se compara un
+  tramo a medias contra días enteros).
 
 - **Quién no se mide.** `POST /analytics/collect` descarta (responde 204 igual) los eventos de una sesión
   con rol `admin` o con email de un dominio de prueba. Configurable por entorno:

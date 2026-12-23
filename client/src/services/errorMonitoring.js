@@ -9,6 +9,11 @@
 
 let Sentry = null;
 
+// Lo que falla antes de que Sentry termine de cargar se guarda y se manda después. Con tope: si algo está en
+// bucle no puede comerse la memoria.
+const MAX_PENDIENTES = 20;
+let pendientes = [];
+
 const isEnabled = () => Boolean(String(import.meta.env.VITE_SENTRY_DSN || "").trim());
 
 const SENSITIVE_KEYS = [
@@ -75,30 +80,81 @@ export const scrubEvent = (event) => {
   return event;
 };
 
-/** Inicializa Sentry si hay DSN. Se llama una sola vez, al arrancar la app. */
-export const initErrorMonitoring = async () => {
-  if (!isEnabled()) return;
-
-  Sentry = await import("./sentryBridge");
-  Sentry.init({
-    dsn: import.meta.env.VITE_SENTRY_DSN,
-    environment: import.meta.env.MODE,
-    release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
-    // Sólo errores, sin trazas de performance ni session replay: no es lo que
-    // se pidió y en el plan gratuito la cuota se comparte con los eventos que
-    // sí importan.
-    tracesSampleRate: 0,
-    sendDefaultPii: false,
-    beforeSend: scrubEvent,
+/** Cuando la página terminó de cargar y el navegador está libre. */
+const cuandoEsteLibre = () =>
+  new Promise((resolve) => {
+    const enIdle = () =>
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(() => resolve(), { timeout: 4000 })
+        : setTimeout(resolve, 200);
+    if (document.readyState === "complete") enIdle();
+    else window.addEventListener("load", enIdle, { once: true });
   });
+
+// Corta la espera de la carga diferida: con un error anotado, Sentry se baja ya.
+let apurar = () => {};
+
+const guardarPendiente = (error, context) => {
+  if (!error || pendientes.length >= MAX_PENDIENTES) return;
+  pendientes.push([error, context]);
+  apurar();
 };
 
-/** Reporta un error de la app (boundary de React, o una respuesta 5xx de la API). */
-export const captureError = (error, context) => {
-  if (!isEnabled() || !Sentry) return;
+const enviar = (error, context) => {
   try {
     Sentry.captureException(error, context ? { extra: context } : undefined);
   } catch {
     // El monitoreo no puede ser la causa de un error nuevo.
   }
+};
+
+/**
+ * Inicializa Sentry si hay DSN. Se llama una sola vez, al arrancar la app.
+ *
+ * El paquete se baja recién con la página cargada y el navegador libre, para no competir con lo que se está
+ * por pintar; salvo que ya haya un error, y entonces se baja en el acto (la página puede no llegar a estar
+ * libre). Mientras tanto se anotan los errores sueltos (después los toma Sentry solo).
+ */
+export const initErrorMonitoring = async () => {
+  if (!isEnabled()) return;
+
+  const alFallar = (e) => guardarPendiente(e.error);
+  const alRechazar = (e) => guardarPendiente(e.reason);
+  window.addEventListener("error", alFallar);
+  window.addEventListener("unhandledrejection", alRechazar);
+
+  try {
+    const primerError = new Promise((resolve) => {
+      apurar = resolve;
+      if (pendientes.length > 0) resolve();
+    });
+    await Promise.race([cuandoEsteLibre(), primerError]);
+    const modulo = await import("./sentryBridge");
+    modulo.init({
+      dsn: import.meta.env.VITE_SENTRY_DSN,
+      environment: import.meta.env.MODE,
+      release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
+      // Sólo errores, sin trazas de performance ni session replay: no es lo que
+      // se pidió y en el plan gratuito la cuota se comparte con los eventos que
+      // sí importan.
+      tracesSampleRate: 0,
+      sendDefaultPii: false,
+      beforeSend: scrubEvent,
+    });
+    Sentry = modulo;
+    for (const [error, context] of pendientes) enviar(error, context);
+  } catch {
+    // Sin el paquete (sin red, build viejo) la app sigue igual, sin monitoreo.
+  } finally {
+    pendientes = [];
+    window.removeEventListener("error", alFallar);
+    window.removeEventListener("unhandledrejection", alRechazar);
+  }
+};
+
+/** Reporta un error de la app (boundary de React, o una respuesta 5xx de la API). */
+export const captureError = (error, context) => {
+  if (!isEnabled()) return;
+  if (!Sentry) guardarPendiente(error, context);
+  else enviar(error, context);
 };

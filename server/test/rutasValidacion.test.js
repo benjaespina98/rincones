@@ -307,6 +307,8 @@ test("createWine con restauraDe re-vincula los momentos del diario del vino borr
   descripcion.ensureDescription = async () => {};
   ChangeLog.create = async () => ({});
   const origUpdateOne2 = User.updateOne;
+  const origExists = Wine.exists;
+  Wine.exists = async () => null; // el vino viejo está borrado
   User.updateOne = async () => ({}); // contadores del perfil (update atómico)
   User.findById = () => {
     const q = Promise.resolve({ _id: ID, stats: {}, save: async () => {} });
@@ -337,6 +339,7 @@ test("createWine con restauraDe re-vincula los momentos del diario del vino borr
     descripcion.ensureDescription = orig.desc;
     User.findById = orig.uf;
     User.updateOne = origUpdateOne2;
+    Wine.exists = origExists;
     ChangeLog.create = orig.log;
   }
 });

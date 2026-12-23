@@ -94,6 +94,7 @@
 /* 22px y no 20: con tres pestañas en vez de cinco hay ancho de sobra, y el
    ícono es lo que se reconoce antes de leer nada. */
 .tab-icon {
+  position: relative;
   width: 22px;
   height: 22px;
   display: inline-flex;
@@ -106,6 +107,45 @@
 .tab-icon svg {
   width: 22px;
   height: 22px;
+}
+
+/* La activa se marca también con una pastilla suave detrás del ícono (no sólo con color): sigue
+   siendo clara con el + del medio sin etiqueta. No ocupa lugar: va absoluta detrás. */
+.tab-icon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 30px;
+  margin: -15px 0 0 -26px;
+  border-radius: var(--radius-full);
+  background: rgb(var(--accent-rgb) / 0.3);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-ios);
+}
+
+.tab-button.active .tab-icon::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* Toque: el ícono se hunde un pelo, sin mover la fila. */
+.tab-button:active .tab-icon {
+  transform: scale(0.88);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-icon::before {
+    transition: none;
+    transform: none;
+  }
+
+  .tab-button:active .tab-icon {
+    transform: none;
+  }
 }
 
 .tab-label {
@@ -121,16 +161,17 @@
 }
 
 @media (min-width: 768px) {
+  /* Tablet: la fila va centrada y el + queda en el medio, con dos pestañas de cada lado. */
   .bottom-tabs {
-    gap: 20px;
+    gap: 8px;
     padding: 0 40px;
-    justify-content: flex-start;
+    justify-content: center;
   }
 
   .tab-button {
-    flex: 0 1 auto;
+    flex: 0 0 104px;
     gap: 5px;
-    padding: 12px 14px;
+    padding: 12px 8px;
     border-radius: var(--radius-md);
   }
 
@@ -175,6 +216,11 @@
     max-width: none;
     gap: 4px;
     padding: 22px 14px;
+  }
+
+  /* En el sidebar no hay pastilla detrás del ícono: ahí la activa ya lleva fondo propio. */
+  .tab-icon::before {
+    display: none;
   }
 
   .sidebar-brand {

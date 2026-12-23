@@ -4,7 +4,7 @@ import Icon from "./Icon";
  * El panel que se abre debajo de una fila de Mi Bodega.
  *
  * De arriba abajo: la descripción del vino (si la ficha la tiene), una línea apagada con lo que sirve
- * para reconocer la botella y las acciones: marcar como tomado, guardar en Favoritos y eliminar, cada
+ * para reconocer la botella y las acciones: marcar como tomado, marcar favorito y eliminar, cada
  * una con su ícono y su texto.
  *
  * El stock NO se toca acá: vive en el stepper de la fila ("−" es "tomé una botella", "+" suma una).
@@ -53,7 +53,7 @@ export default function WineRowPanel({
           aria-pressed={!!wine.favorite}
         >
           <Icon name="heart" filled={wine.favorite} size={18} />
-          <span>Guardar</span>
+          <span>Favorito</span>
         </button>
 
         <button

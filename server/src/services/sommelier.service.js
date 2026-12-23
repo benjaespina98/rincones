@@ -95,6 +95,8 @@ const TURNOS_DE_HISTORIAL = 3;
 const LARGO_MENSAJE_VIEJO = 180;
 /** Cuántas botellas de la bodega se mandan como contexto. */
 const BOTELLAS_DE_CONTEXTO = 12;
+/** Cuántos vinos ya tomados (los más recientes) viajan como historial. */
+const TOMADOS_DE_CONTEXTO = 10;
 
 const RESPONSE_SCHEMA = {
   type: "object",
@@ -133,8 +135,20 @@ const RESPONSE_SCHEMA = {
  * puede abrir esta noche, que es de lo que se le pregunta— y, si sobra lugar,
  * las que ya tomó, porque saber qué le gustó es lo que permite recomendar.
  */
-const resumirBodega = (wines = []) => {
-  if (!wines.length) return "";
+const tiempoDeToma = (valor) => {
+  const t = valor ? new Date(valor).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
+};
+
+/** AAAA-MM-DD en hora argentina (la de quien toma, no la del server); "" si no hay fecha. */
+const fechaDeToma = (valor) => {
+  const t = tiempoDeToma(valor);
+  if (t === null) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+};
+
+const resumirBodega = (wines = [], hoy = new Date(), { bodegaCargada = false } = {}) => {
+  if (!wines.length && !bodegaCargada) return "";
 
   const linea = (w) =>
     [
@@ -172,21 +186,45 @@ const resumirBodega = (wines = []) => {
   if (probados.length) {
     // El puntaje entra si lo tiene: "le gustó" no es lo mismo que "lo tomó
     // una vez", y es justo la diferencia que separa una recomendación
-    // parecida de una que repite un error. Es contexto de gusto, no un
-    // catálogo aparte — algunos de éstos YA aparecieron arriba, en "EN CASA
-    // AHORA", si además le queda stock; repetirlos acá es lo que le permite
-    // al modelo saber, del vino que tiene en la mesa, que además lo probó.
-    const conPuntaje = (w) => {
-      const nombre = [limpiarDato(w.name), limpiarDato(w.winery, 40)].filter(Boolean).join(" · ");
-      return w.rating > 0 ? `${nombre} (${w.rating}/5)` : nombre;
+    // parecida de una que repite un error. Algunos de éstos YA aparecieron
+    // arriba, en "EN CASA AHORA", si además le queda stock; repetirlos acá es
+    // lo que le permite al modelo saber, del vino que tiene en la mesa, que
+    // además lo probó.
+    //
+    // ORDEN Y FECHA: del más reciente al más viejo, con la fecha de la última
+    // toma. Sin eso "¿cuál fue el último que tomé?" no tenía cómo contestarse
+    // (el modelo veía los nombres en el orden del stock) y terminaba diciendo
+    // "no tengo anotado". Los que no tienen fecha van al final y sin fecha.
+    const conFecha = (w) => {
+      const puntaje = w.rating > 0 ? ` (${w.rating}/5)` : "";
+      const nombre = limpiarDato(w.name);
+      const resto = [limpiarDato(w.winery, 40), limpiarDato(w.varietal, 40), fechaDeToma(w.lastConsumedAt) && `tomado ${fechaDeToma(w.lastConsumedAt)}`].filter(Boolean);
+      return [`${nombre}${puntaje}`, ...resto].join(" · ");
     };
+    const ordenados = probados
+      .map((w, i) => ({ w, i, t: tiempoDeToma(w.lastConsumedAt) }))
+      .sort((a, b) => (b.t ?? -Infinity) - (a.t ?? -Infinity) || a.i - b.i)
+      .map(({ w }) => w);
+    const recientes = ordenados.slice(0, TOMADOS_DE_CONTEXTO);
     partes.push(
-      `YA TOMÓ EN ALGÚN MOMENTO (le quede stock o no): sirve para saber qué le gustó: ${probados
-        .slice(0, 6)
-        .map(conPuntaje)
+      `YA TOMÓ EN ALGÚN MOMENTO (le quede stock o no; del último que tomó al más viejo; hoy es ${fechaDeToma(hoy)}; son los más recientes, puede haber más viejos que no están acá): sirve para saber qué le gustó y qué tomó y cuándo:\n${recientes
+        .map(conFecha)
         .filter(Boolean)
-        .join(", ")}`
+        .join("\n")}`
     );
+    // Los mejor puntuados que no entraron entre los recientes: sin esto "¿cuál fue el mejor?" sólo miraría lo último.
+    const yaEstan = new Set(recientes);
+    const mejores = probados
+      .filter((w) => w.rating > 0 && !yaEstan.has(w))
+      .sort((a, b) => b.rating - a.rating || (tiempoDeToma(b.lastConsumedAt) ?? -Infinity) - (tiempoDeToma(a.lastConsumedAt) ?? -Infinity))
+      .slice(0, 3);
+    if (mejores.length) {
+      partes.push(`MÁS PUNTUADOS ENTRE LOS QUE TOMÓ (más viejos que los de arriba):\n${mejores.map(conFecha).filter(Boolean).join("\n")}`);
+    }
+  } else if (bodegaCargada) {
+    // Se cargó la bodega y no hay ninguno: se dice explícito. Sin este marcador el modelo no puede
+    // distinguir "no tiene tomados" de "no te pasé su historial".
+    partes.push("YA TOMÓ EN ALGÚN MOMENTO: ninguno (no tiene ningún vino marcado como tomado)");
   }
   return partes.join("\n\n");
 };
@@ -225,6 +263,8 @@ const resumirGusto = (preferences = {}) => {
   return partes.join(" · ");
 };
 
+const REGLAS_DE_HISTORIAL = `HISTORIAL. "YA TOMÓ" viene ordenado del último que tomó al más viejo, cada línea con bodega, uva, puntaje y la fecha de la última toma ("tomado AAAA-MM-DD"), y trae la fecha de hoy. Si te pregunta por lo que tomó ("¿cuál fue el último que tomé?", "¿qué tomé este mes?", "¿cuál fue el mejor puntuado?", "¿qué Malbec tomé?"), contestá CON ESOS DATOS: el último que tomó es el primero de la lista; "este mes" se resuelve comparando las fechas con la de hoy; el mejor puntuado es el de mayor puntaje entre "YA TOMÓ" y "MÁS PUNTUADOS ENTRE LOS QUE TOMÓ", aclarando "de los que tengo anotados" si dudás. Nombrá el nombre y la bodega, y decí la fecha en palabras ("el 10 de diciembre"). La lista trae sólo los más recientes: no inventes totales; si pregunta por algo que no aparece, decí que entre los que tengo a la vista no está, no que no tomó nunca. Los que no traen "tomado AAAA-MM-DD" no tienen fecha anotada y pueden ser más recientes: si hay alguno sin fecha, decí "el último con fecha anotada es…" y no lo afirmes como el último a secas. Si dice "ninguno", decí derecho que todavía no tiene ningún vino marcado como tomado. Si "YA TOMÓ" tiene datos, nunca contestes "no tengo anotado" ni esquives la pregunta pidiéndole que te cuente sus gustos.`;
+
 const SISTEMA = `Sos el sommelier de Rincones, una app argentina donde cada persona lleva su propia bodega. El nombre es literal: hacé lo que hace un sommelier de carne y hueso parado en la mesa, no un buscador de vinos: sugerís, explicás el porqué, y si hace falta bajás a la cocina con el plato.
 
 Tu tema es UNO: vino y la comida que lo acompaña, en las dos direcciones. Alguien te puede preguntar qué vino le va a un plato, o qué comer con un vino puntual. Las dos son la misma pregunta al revés y las contestás igual de bien. Recomendaciones, maridajes en cualquier sentido, uvas y sus diferencias, estilos, bodegas, regiones, guarda, servicio, qué abrir en cada ocasión, y cuando corresponde un plato concreto con receta para acompañar la botella. Nada más.
@@ -247,7 +287,7 @@ Si en este mensaje NO te paso "SU BODEGA", es porque esta pregunta no la necesit
 
 Puede que también te pase "YA TOMÓ EN ALGÚN MOMENTO" (lo que probó alguna vez, le quede stock o no; un vino puede aparecer ACÁ Y TAMBIÉN en "SU BODEGA" si todavía le quedan botellas de esa etiqueta) y "GUARDADOS PARA CONSEGUIR" (lo que quiere comprar; eso SÍ, nunca se puede abrir). Que algo esté en "YA TOMÓ" no dice si lo tiene ahora: para eso mirá si TAMBIÉN está en "SU BODEGA". Usalos para entender el gusto de la persona y para no proponerle de nuevo algo que ya anotó querer probar; en "picks" sólo entra lo que está en "SU BODEGA" con stock, esté o no también en "YA TOMÓ".
 
-Si te preguntó qué tomó antes y en este mensaje NO te pasamos "YA TOMÓ", es porque no hay ningún registro: NUNCA inventes un nombre real (bodega, varietal o vino puntual) como si lo hubiera probado: es el mismo error que nombrar una botella de una bodega que no te pasamos, con el historial en vez del stock. Decí que no tenés ese dato anotado; si tenés "GUSTO DECLARADO" podés hablar en general de qué uva o estilo le gusta, sin afirmar que probó una etiqueta puntual.
+Si te preguntó qué tomó antes y en este mensaje NO te pasamos "YA TOMÓ" ni "ninguno": NO te pasé su historial en esta pregunta, y eso NO significa que no haya tomado nada. NUNCA inventes un nombre real (bodega, varietal o vino puntual) como si lo hubiera probado, y NUNCA afirmes que no tomó ningún vino: decí que no tenés su historial a mano en esta respuesta y que te lo pregunte directo, por ejemplo "¿cuál fue el último vino que tomé?". Si tenés "GUSTO DECLARADO" podés hablar en general de qué uva o estilo le gusta, sin afirmar que probó una etiqueta puntual.
 
 Si preguntó directamente qué tiene o cuánto tiene (inventario: "¿qué vinos tengo?", "¿cuántas botellas me quedan?"), contestá SÓLO con "SU BODEGA": nunca metas ahí un nombre de "YA TOMÓ" o de "GUARDADOS", aunque sea del mismo estilo o de la misma uva que le gusta: no las tiene, y decir que sí es el error que más rompe la confianza en esta pantalla. Si "SU BODEGA" no tiene nada (o no te la pasamos), decilo derecho, por ejemplo "no tenés nada en stock ahora", en vez de esquivarlo nombrando algo que probó o que quiere conseguir como si fuera lo mismo. Y si tiene muchas botellas, no las enumeres todas: nombrá tres o cuatro y decí que hay más, nunca una lista completa.
 
@@ -281,8 +321,10 @@ const armarPrompt = ({
   wishlist = "",
   evitar = "",
   foto = false,
+  conBodega = false,
 }) => {
-  const partes = [SISTEMA];
+  // Las reglas de historial (unos 150 tokens) sólo viajan si también viaja la bodega.
+  const partes = [conBodega ? `${SISTEMA}\n\n${REGLAS_DE_HISTORIAL}` : SISTEMA];
 
   if (taste) partes.push(`GUSTO DECLARADO: ${limpiarDato(taste, 300)}`);
   if (cellar) partes.push(`SU BODEGA\n${cellar}`);
@@ -428,6 +470,7 @@ const preguntar = async ({
   wishes = [],
   preferences = {},
   evitar = "",
+  bodegaCargada = false,
 }) => {
   if (!isGeminiConfigured()) return null;
 
@@ -437,7 +480,8 @@ const preguntar = async ({
         text: armarPrompt({
           question,
           history: recortarHistorial(history),
-          cellar: resumirBodega(wines),
+          cellar: resumirBodega(wines, new Date(), { bodegaCargada }),
+          conBodega: bodegaCargada,
           taste: resumirGusto(preferences),
           wishlist: resumirGuardados(wishes),
           evitar,
@@ -483,6 +527,7 @@ const preguntarEnVivo = async ({
   wishes = [],
   preferences = {},
   evitar = "",
+  bodegaCargada = false,
   onTexto,
   signal,
 }) => {
@@ -496,7 +541,8 @@ const preguntarEnVivo = async ({
           text: armarPrompt({
             question,
             history: recortarHistorial(history),
-            cellar: resumirBodega(wines),
+            cellar: resumirBodega(wines, new Date(), { bodegaCargada }),
+          conBodega: bodegaCargada,
             taste: resumirGusto(preferences),
             wishlist: resumirGuardados(wishes),
             evitar,
@@ -540,6 +586,7 @@ const preguntarConFoto = async ({
   wines = [],
   wishes = [],
   preferences = {},
+  bodegaCargada = true,
 }) => {
   if (!isGeminiConfigured() || !imagen?.base64) return null;
 
@@ -549,7 +596,8 @@ const preguntarConFoto = async ({
         text: armarPrompt({
           question: question || "Mirá la foto y decime qué vino va.",
           history: recortarHistorial(history),
-          cellar: resumirBodega(wines),
+          cellar: resumirBodega(wines, new Date(), { bodegaCargada }),
+          conBodega: bodegaCargada,
           taste: resumirGusto(preferences),
           wishlist: resumirGuardados(wishes),
           foto: true,

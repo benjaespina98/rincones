@@ -41,7 +41,7 @@ describe("DeleteAccountModal", () => {
 
   it("lista cada cosa que se borra y muestra el email entero para copiarlo", () => {
     abrir();
-    for (const item of ["Tu bodega y tus guardados", "Tus momentos", "Tus reseñas", "Tus consultas al Sommelier"]) {
+    for (const item of ["Tu bodega y tus favoritos", "Tus momentos", "Tus reseñas", "Tus consultas al Sommelier"]) {
       expect(screen.getByText(item)).toBeInTheDocument();
     }
     // Entero y como texto: no como placeholder, que se corta y desaparece.

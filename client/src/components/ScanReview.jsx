@@ -634,7 +634,7 @@ export default function ScanReview({
               onClick={() => onWish?.({ ...values, type: derivedType, name: nombreAGuardar })}
               disabled={saving || !nombreAGuardar}
             >
-              <Icon name="heart" size={15} /> Guardar en Favoritos
+              <Icon name="heart" size={15} /> Marcar como favorito
             </button>
           </div>
 

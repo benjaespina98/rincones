@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 
 /**
  * Escanear contra Favoritos: el vino que estaba ahí sale, hereda corazón y notas, y "Deshacer" lo
- * devuelve. Guardar en Favoritos manda la miniatura, no la foto grande. Y una foto que no es una
+ * devuelve. Marcar como favorito manda la miniatura, no la foto grande. Y una foto que no es una
  * etiqueta no llega a la revisión.
  */
 const { wineApi, wishApi, toast, post, foto } = vi.hoisted(() => ({
@@ -74,10 +74,10 @@ describe("escanear un vino que estaba en Favoritos", () => {
   });
 });
 
-describe("Guardar en Favoritos desde el escaneo", () => {
+describe("Marcar como favorito desde el escaneo", () => {
   it("manda la miniatura de la foto", async () => {
     sacarFoto();
-    fireEvent.click(await screen.findByRole("button", { name: /guardar en favoritos/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /marcar como favorito/i }));
     await waitFor(() => expect(wishApi.createWish).toHaveBeenCalled());
     expect(wishApi.createWish.mock.calls[0][0].image).toBe(foto.chica);
   });

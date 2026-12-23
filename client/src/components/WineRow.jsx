@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import Icon from "./Icon";
 import WinePhoto from "./WinePhoto";
+import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
 import WineRowPanel from "./WineRowPanel";
 import { useLongPress } from "../hooks/useLongPress";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
@@ -222,7 +223,7 @@ function WineRow({
             aria-label={
               wine.favorite
                 ? `Quitar ${wineDisplayName(wine)} de favoritos`
-                : `Guardar ${wineDisplayName(wine)} en favoritos`
+                : `Marcar ${wineDisplayName(wine)} como favorito`
             }
           >
             <Icon name="heart" filled={wine.favorite} size={19} />
@@ -287,7 +288,7 @@ function WineRow({
               </span>
             ) : (
               <WinePhoto
-                src={wine.image}
+                src={fotoUrl(wine.image, esGrilla ? ALTO_FOTO.grilla : ALTO_FOTO.fila)}
                 type={wine.type}
                 alt=""
                 marca={wine.winery || wine.name}
@@ -529,11 +530,11 @@ function WineRow({
             onClick={() => onToggleFavorite(wine)}
             disabled={isPending || modoSeleccion}
             aria-pressed={wine.favorite}
-            title={wine.favorite ? "Quitar de favoritos" : "Guardar"}
+            title={wine.favorite ? "Quitar de favoritos" : "Marcar como favorito"}
             aria-label={
               wine.favorite
                 ? `Quitar ${wineDisplayName(wine)} de favoritos`
-                : `Guardar ${wineDisplayName(wine)} en favoritos`
+                : `Marcar ${wineDisplayName(wine)} como favorito`
             }
           >
             <Icon name="heart" filled={wine.favorite} size={15} />

@@ -392,7 +392,7 @@ const LabelScanner = ({ onCapture, onCancel, onManual }) => {
 
       <div className="label-scanner__frame" role="status">
         <Icon name="camera" size={38} className="label-scanner__frame-icon" />
-        <p className="label-scanner__frame-hint">No pudimos abrir la cámara</p>
+        <p className="label-scanner__frame-hint">No pudimos abrir la cámara. Elegí una foto o cargalo a mano.</p>
       </div>
 
       <div className="label-scanner__actions label-scanner__actions--una">

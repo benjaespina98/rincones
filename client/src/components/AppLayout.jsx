@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useKeyboardInset } from "../hooks/useKeyboardInset";
 import { useViewportGap } from "../hooks/useViewportGap";
 import ViewportDebug from "./ViewportDebug";
 import { useHeaderCollapse } from "../hooks/useHeaderCollapse";
+import { useRestaurarScroll } from "../hooks/useRestaurarScroll";
 import BottomTabNavigation from "./BottomTabNavigation";
 import Icon from "./Icon";
 import Logo from "./Logo";
-import { TAB_PATHS, TABS, tabForPath } from "../data/navigation";
+import { TAB_PATHS, TABS, SUBTITULOS, tabForPath } from "../data/navigation";
 
 // A dónde vuelve una pantalla interna cuando no hay historial (se abrió por enlace o con recarga): a su pestaña.
 const rutaPadre = (pathname) => TABS.find((t) => t.id === tabForPath(pathname))?.path || "/";
@@ -60,6 +61,8 @@ const AppLayout = ({ children, pageTitle }) => {
    * `span` con `aria-hidden` — si fuera otro `h1` la pantalla tendría dos.
    */
   const compacto = useHeaderCollapse();
+  const contenidoRef = useRef(null);
+  useRestaurarScroll(contenidoRef);
   useDocumentTitle(pageTitle);
   // Las ranuras de la barra: se guardan en estado para que las pantallas se enteren
   // cuando existen (un ref común no avisa) y puedan colgar sus acciones por portal.
@@ -113,7 +116,7 @@ const AppLayout = ({ children, pageTitle }) => {
           sutil (transición de página, sin librería). */}
       {/* key por ruta: al navegar, el contenido se remonta y hace un fade-in
           sutil (transición de página, sin librería). */}
-      <main key={location.pathname} className="app-content app-content--with-topbar app-content--enter">
+      <main key={location.pathname} ref={contenidoRef} className="app-content app-content--with-topbar app-content--enter">
         {/* ── LA MARCA, SÓLO EN LA PANTALLA DE ENTRADA ──────────────────────
             El rótulo "RINCONES" se sacó de la barra de arriba hace varias
             fases, y con razón: repetir la marca en las catorce pantallas es lo
@@ -137,6 +140,7 @@ const AppLayout = ({ children, pageTitle }) => {
         ) : (
           <h1 className={tituloGenerico ? "sr-only" : "app-hero-title"}>{pageTitle}</h1>
         )}
+        {SUBTITULOS[location.pathname] && <p className="app-hero-sub">{SUBTITULOS[location.pathname]}</p>}
         {children}
       </main>
       {/* Los favoritos que guardaste sin cuenta: se ofrece pasarlos una vez. */}

@@ -20,6 +20,11 @@ const contarMomento = async ({ count, ultima, tasted = true, consumedAt }) => {
     return this;
   };
   Wine.findOne = async () => vino;
+  // `tasted` y su contador se cambian con updates aparte.
+  const originalUpdateOne = Wine.updateOne;
+  const originalUserUpdate = User.updateOne;
+  Wine.updateOne = async () => ({ modifiedCount: 1 });
+  User.updateOne = async () => ({});
   WineMoment.create = async (doc) => ({ ...doc, consumedAt: consumedAt || new Date() });
   User.findById = async () => ({ stats: {}, save: async () => {} });
   try {
@@ -29,6 +34,8 @@ const contarMomento = async ({ count, ultima, tasted = true, consumedAt }) => {
     Wine.findOne = originalFindOne;
     WineMoment.create = originalCreate;
     User.findById = originalFindById;
+    Wine.updateOne = originalUpdateOne;
+    User.updateOne = originalUserUpdate;
   }
 };
 

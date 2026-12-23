@@ -25,7 +25,7 @@ export default function GuestWineList({ vinos, favoritos, onAbrir, onAlternar })
               className="guest__corazon"
               data-activo={guardado || undefined}
               onClick={() => onAlternar(v)}
-              aria-label={guardado ? `Quitar ${v.name} de Favoritos` : `Guardar ${v.name} en Favoritos`}
+              aria-label={guardado ? `Quitar ${v.name} de Favoritos` : `Marcar ${v.name} como favorito`}
             >
               <Icon name="heart" size={20} filled={guardado} />
             </button>

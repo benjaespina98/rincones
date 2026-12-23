@@ -18,7 +18,9 @@ import "./RespuestaAcciones.css";
  */
 export default function RespuestaAcciones({ mensaje, esUltima, ocupado, onPulgar, onOtra }) {
   const puedeOpinar = Boolean(mensaje.mensajeId);
-  if (!puedeOpinar && !esUltima) return null;
+  // Las respuestas calculadas con la bodega (p. ej. «el último que tomé») repetirían lo mismo.
+  const puedeOtra = esUltima && !mensaje.sinAlternativa;
+  if (!puedeOpinar && !puedeOtra) return null;
 
   return (
     <div className="resp-acciones">
@@ -44,7 +46,7 @@ export default function RespuestaAcciones({ mensaje, esUltima, ocupado, onPulgar
           </button>
         </>
       )}
-      {esUltima && (
+      {puedeOtra && (
         <button type="button" className="resp-acciones__otra" disabled={ocupado} onClick={onOtra}>
           <Icon name="refresh" size={14} />
           Otra opción

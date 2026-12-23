@@ -133,16 +133,16 @@ describe("lo que la fila muestra según la vista", () => {
 
   it("el panel sólo existe cuando la fila está abierta", () => {
     const { rerender } = render(<WineRow {...base} />);
-    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Favorito" })).toBeNull();
 
     rerender(<WineRow {...base} expanded />);
-    expect(screen.getByRole("button", { name: "Guardar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Favorito" })).toBeTruthy();
   });
 
   it("en grilla no se despliega: ahí el corazón es el que se puede tocar", () => {
     render(<WineRow {...base} esGrilla expanded />);
     expect(screen.queryByText(/Abrí una botella/)).toBeNull();
-    expect(screen.getByRole("button", { name: /en favoritos/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /como favorito/i })).toBeTruthy();
   });
 });
 

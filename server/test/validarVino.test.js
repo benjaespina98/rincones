@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validarVino } = require("../src/utils/validarVino");
+const { validarVino, sanearRestauracion, MAX } = require("../src/utils/validarVino");
+const winesService = require("../src/services/wines.service");
+const controller = require("../src/controllers/wines.controller");
 const { fail } = require("../src/utils/apiError");
 
 const AHORA = new Date("2026-10-19T12:00:00Z");
@@ -83,5 +85,81 @@ test("image, rawText, currency y cellarShelf que llegan como objeto o lista se r
     assert.equal(validarVino({ name: "Malbec", [campo]: ["a"] }), "Hay un dato que no es un texto válido", campo);
     assert.equal(validarVino({ name: "Malbec", [campo]: "texto" }), null, campo);
     assert.equal(validarVino({ name: "Malbec", [campo]: null }), null, campo);
+  }
+});
+
+const RESTAURA = "a".repeat(24);
+const VIEJOS = {
+  name: "n".repeat(300),
+  winery: "w".repeat(300),
+  notes: "x".repeat(5000),
+  cellarShelf: "s".repeat(300),
+  currency: "PESOS ARGENTINOS",
+  store: { raro: 1 },
+  purchasedAt: "0202-03-01",
+  lastConsumedAt: "9999-01-01T00:00:00.000Z",
+  vintage: 1800,
+  rating: 9,
+  price: -5,
+  quantity: 1e9,
+  consumptionCount: -3,
+  status: "cualquiera",
+  drinkFrom: 2030,
+  drinkUntil: 2020,
+};
+
+test("sanearRestauracion: con restauraDe válido lo viejo se acota o se descarta y el resultado pasa la validación", () => {
+  const original = { restauraDe: RESTAURA, ...VIEJOS };
+  const b = sanearRestauracion(original);
+  assert.equal(validarVino(b), null);
+  assert.equal(b.name.length, MAX.name);
+  assert.equal(b.cellarShelf.length, MAX.text);
+  assert.equal(b.notes.length, MAX.notes);
+  assert.equal(b.quantity, 100000);
+  assert.equal(b.consumptionCount, 0);
+  for (const campo of ["currency", "store", "purchasedAt", "lastConsumedAt", "vintage", "rating", "price", "status", "drinkFrom", "drinkUntil"]) {
+    assert.equal(campo in b, false, campo);
+  }
+  assert.equal(original.purchasedAt, "0202-03-01", "no muta lo que llegó");
+});
+
+test("sanearRestauracion: una cantidad ilegible queda en 0, no en la botella por defecto", () => {
+  for (const quantity of [-1, "muchas", {}]) {
+    assert.equal(sanearRestauracion({ restauraDe: RESTAURA, name: "Malbec", quantity }).quantity, 0);
+  }
+});
+
+test("sanearRestauracion: sin restauraDe con forma de id no toca nada, y se sigue rechazando", () => {
+  for (const restauraDe of [undefined, "", "no-es-un-id", { $ne: null }, [RESTAURA]]) {
+    const body = { restauraDe, name: "Malbec", purchasedAt: "0202-03-01" };
+    assert.equal(sanearRestauracion(body), body);
+    assert.ok(validarVino(sanearRestauracion(body)));
+  }
+  assert.equal(sanearRestauracion(undefined), undefined);
+});
+
+test("sanearRestauracion: lo que no tiene arreglo (el nombre) se sigue rechazando", () => {
+  for (const name of [undefined, "", { $gt: "" }]) {
+    assert.ok(validarVino(sanearRestauracion({ restauraDe: RESTAURA, name })));
+  }
+});
+
+test("POST de un vino: al restaurar llega saneado al servicio; sin restauraDe es 400 y no se llama", async () => {
+  const original = winesService.createWine;
+  const recibidos = [];
+  winesService.createWine = async (_u, body) => { recibidos.push(body); return { wine: {}, merged: false, added: 1 }; };
+  const pedir = async (body) => {
+    const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    await controller.create({ user: { id: "u1" }, body }, res);
+    return res;
+  };
+  try {
+    const malo = { name: "Malbec", purchasedAt: "0202-03-01" };
+    assert.equal((await pedir(malo)).statusCode, 400);
+    assert.equal(recibidos.length, 0);
+    assert.equal((await pedir({ ...malo, restauraDe: RESTAURA })).statusCode, 201);
+    assert.deepEqual(recibidos, [{ name: "Malbec", restauraDe: RESTAURA }]);
+  } finally {
+    winesService.createWine = original;
   }
 });

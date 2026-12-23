@@ -11,7 +11,7 @@ import "./MetricDelta.css";
  * `completo` en false quiere decir que el período anterior empieza antes de que hubiera datos:
  * comparar contra un tramo que no se medía mostraría un crecimiento que es un artefacto.
  */
-export default function MetricDelta({ actual, anterior, completo = true, motivo = "" }) {
+export default function MetricDelta({ actual, anterior, completo = true, motivo = "", parcial = false }) {
   const v = completo ? variacion(actual, anterior) : { tipo: "sin-base", pct: null };
 
   if (v.tipo === "sin-base") {
@@ -25,8 +25,8 @@ export default function MetricDelta({ actual, anterior, completo = true, motivo 
 
   return (
     <span className={`mdelta mdelta--${v.tipo}`}>
-      <span aria-hidden="true">{flecha} {v.tipo === "igual" ? "igual" : `${pct} %`}</span>
-      <span className="sr-only">{texto}</span>
+      <span aria-hidden="true">{flecha} {v.tipo === "igual" ? "igual" : `${pct} %`}{parcial ? " · parcial" : ""}</span>
+      <span className="sr-only">{texto}{parcial ? " (comparación parcial: hoy todavía no terminó)" : ""}</span>
     </span>
   );
 }
