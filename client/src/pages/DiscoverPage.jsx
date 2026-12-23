@@ -680,11 +680,9 @@ export default function DiscoverPage() {
             aria-label={`Ver detalle de ${spotlight.name}`}
           >
             <div className="spotlight__art">
-              {/* La tarjeta no espera ninguna foto: antes se mostraba el esqueleto hasta que la foto del vino cargaba
-                  (hasta 2,5 s DESPUÉS de que contestara la API) y esos dos tiempos se sumaban mientras el resto de
-                  Descubrí, que es local, ya estaba pintado. La botella es un dibujo que viene con el código (con
-                  rasgos propios por bodega). Tampoco se usa la foto de otra persona (una mano, una pared, la
-                  botella chica): la ficha del vino, donde sí corresponde, la sigue mostrando. */}
+              {/* La foto ya se esperó (con tope) antes de mostrar la tarjeta. Sin foto confiable va la botella, un dibujo que
+                  viene con el código. Tampoco se usa la foto de otra persona (una mano, una pared, la botella chica): la
+                  ficha del vino, donde sí corresponde, la sigue mostrando. */}
               {spotlight.fotoConfiable === true && spotlight.image ? (
                 <WinePhoto
                   src={fotoUrl(spotlight.image, ALTO_FOTO.spotlight)}

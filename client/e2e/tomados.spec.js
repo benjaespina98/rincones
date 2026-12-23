@@ -90,8 +90,8 @@ test("en la ficha abrir cuenta como tomada; quitar sin tomarla es otra acción",
   await page.getByRole("button", { name: "Abrí una botella" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Abrí una botella" }).click();
   await expect(page.getByText(/Botella abierta · te quedan 2/)).toBeVisible();
-  // La ficha recién cuenta las tomas desde la segunda.
-  await expect(page.locator(".wine-detail-tomado")).toHaveCount(0);
+  // Desde la primera toma la ficha lo dice, igual que la fila de Mi Bodega.
+  await expect(page.locator(".wine-detail-tomado")).toHaveText("Tomado · hoy");
   let w = await leer(request, u, id);
   expect([w.tasted, w.consumptionCount, w.quantity]).toEqual([true, 1, 2]);
 

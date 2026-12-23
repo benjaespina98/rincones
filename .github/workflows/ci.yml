@@ -78,3 +78,47 @@ jobs:
       # Dependencias de producción con vulnerabilidades conocidas (nivel alto o crítico).
       - name: Auditoría de dependencias
         run: npm audit --omit=dev --audit-level=high
+
+  # Recorridos completos en un navegador. Fuera de la corrida envejecían sin que nadie se enterara.
+  # Sólo en PR a main (lo que va a producción), por los minutos: tarda bastante más que los tests.
+  e2e:
+    name: Pruebas de navegador
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # Base descartable dentro de la propia corrida: acá no hay credenciales de ninguna base real.
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017
+      MONGODB_DB_NAME: test
+      JWT_SECRET: solo-para-ci-sin-valor-fuera-de-esta-corrida-0123456789
+      FRONTEND_URL: http://localhost:5173
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Instalar el navegador
+        run: npx playwright install --with-deps chromium
+        working-directory: client
+      - name: Pruebas de navegador
+        run: npx playwright test
+        working-directory: client
+      - name: Guardar las trazas si algo falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-trazas
+          path: client/test-results
+          retention-days: 3

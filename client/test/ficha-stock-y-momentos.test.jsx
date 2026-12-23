@@ -94,6 +94,28 @@ describe("el stock de la ficha", () => {
   });
 });
 
+describe("lo que la ficha cuenta y lo que guarda", () => {
+  it("dice «Tomado» desde la primera toma", async () => {
+    abrir();
+    await screen.findByRole("button", { name: "Abrí una botella" });
+    expect(document.querySelector(".wine-detail-tomado")).toHaveTextContent(/^Tomado/);
+  });
+
+  it("guardar otro campo no reenvía una fecha de compra vieja que el servidor rechazaría", async () => {
+    api.get.mockImplementation(async (url) => {
+      if (url === "/wines/w1") return { data: { data: { ...vino, purchase: { purchasedAt: "0202-05-01T00:00:00.000Z" } } } };
+      if (url === "/wines/w1/moments") return { data: { data: [] } };
+      return { data: { data: null } };
+    });
+    api.put.mockResolvedValue({ data: { data: vino } });
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: /^Editar/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Guardar/ }));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].purchasedAt).toBeUndefined();
+  });
+});
+
 describe("los momentos se pueden corregir y borrar", () => {
   const opciones = async () => {
     fireEvent.click(await screen.findByRole("button", { name: /Opciones del momento/ }));

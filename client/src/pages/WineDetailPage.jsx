@@ -63,6 +63,9 @@ const EMPTY_MOMENT = {
 const conservarFoto = (nuevo, anterior) =>
   nuevo?.image || !anterior?.image ? nuevo : { ...nuevo, image: anterior.image, imageSource: anterior.imageSource };
 
+const fechaDeCompra = (wine) =>
+  wine.purchase?.purchasedAt ? new Date(wine.purchase.purchasedAt).toISOString().split("T")[0] : "";
+
 export default function WineDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -503,9 +506,7 @@ export default function WineDetailPage() {
       drinkUntil: wine.cellar?.drinkUntil || "",
       price: wine.purchase?.price ?? "",
       store: wine.purchase?.store || "",
-      purchasedAt: wine.purchase?.purchasedAt
-        ? new Date(wine.purchase.purchasedAt).toISOString().split("T")[0]
-        : "",
+      purchasedAt: fechaDeCompra(wine),
     });
     setEditing(true);
   };
@@ -540,7 +541,8 @@ export default function WineDetailPage() {
         drinkUntil: draft.drinkUntil ? parseInt(draft.drinkUntil) : "",
         price: draft.price !== "" && draft.price !== undefined ? parseFloat(draft.price) : "",
         store: draft.store?.trim() || "",
-        purchasedAt: draft.purchasedAt || "",
+        // Sólo si se tocó: una fecha vieja imposible (año 0202) no puede trabar la edición de otro campo.
+        purchasedAt: draft.purchasedAt === fechaDeCompra(wine) ? undefined : draft.purchasedAt || "",
       });
       limpiarCacheDeBodega();
       setWine(updated);
@@ -816,7 +818,7 @@ export default function WineDetailPage() {
                   </button>
                 </div>
               )}
-              {!noEsTuyo && wine.tasted && Number(wine.consumptionCount) >= 2 && (
+              {!noEsTuyo && wine.tasted && (
                 <span className="wine-detail-tomado">{resumenTomado(wine)}</span>
               )}
             </div>

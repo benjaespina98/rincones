@@ -7,6 +7,7 @@ import { limpiarCacheDeResenas } from "../services/reviewApi";
 import { precargarDestacados } from "../services/wineSearchApi";
 import { precargarInicio } from "../services/precargaInicio";
 import { fijarPersona } from "../utils/pedidosCompartidos";
+import { olvidarNavegacion } from "../hooks/useRestaurarScroll";
 import { limpiarDatosLocales } from "../utils/limpiarDatosLocales";
 import { guardarUsuario, leerUsuarioGuardado, olvidarUsuario } from "../utils/usuarioGuardado";
 
@@ -236,6 +237,7 @@ export const AuthProvider = ({ children }) => {
       limpiarCacheDeDeseos();
       limpiarCacheDeResenas();
       limpiarDatosLocales();
+      olvidarNavegacion();
       escribir(turno, { estado: ANONIMO, user: null });
     }
   }, [tomarTurno, escribir]);
