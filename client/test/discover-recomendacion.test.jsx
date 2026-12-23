@@ -190,12 +190,12 @@ describe("Descubrí: la tarjeta aparece entera (espera la foto, con tope de 1,5 
     expect(screen.queryByRole("status", { name: /cargando la recomendación/i })).toBeNull();
   });
 
-  it("sin ícono delante del rótulo, sin maridaje y con el botón 'Guardar'", async () => {
+  it("sin ícono delante del rótulo, sin maridaje y con el botón 'Favorito'", async () => {
     await montar([vino("b", FOTO("b"))]);
     await nombreRecomendado();
     expect(document.querySelector(".spotlight__eyebrow .icon")).toBeNull();
     expect(document.querySelector(".spotlight__pairing")).toBeNull();
-    expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Favorito" })).toBeInTheDocument();
     expect(screen.queryByText(/quiero probar/i)).toBeNull();
   });
 });

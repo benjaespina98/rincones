@@ -472,10 +472,10 @@ describe("lo que sí se sigue señalando, y lo que no desmonta la ficha", () => 
     expect(onConfirm.mock.calls[0][0].name).toBe("Catena");
   });
 
-  it("«Guardar en Favoritos» usa la bodega cuando no se leyó el nombre", () => {
+  it("«Marcar como favorito» usa la bodega cuando no se leyó el nombre", () => {
     const onWish = vi.fn();
     render(<ScanReview reading={lectura({ winery: "Salentein" }, { winery: 95 })} onWish={onWish} />);
-    fireEvent.click(screen.getByRole("button", { name: /guardar en favoritos/i }));
+    fireEvent.click(screen.getByRole("button", { name: /marcar como favorito/i }));
     expect(onWish.mock.calls[0][0].name).toBe("Salentein");
   });
 });

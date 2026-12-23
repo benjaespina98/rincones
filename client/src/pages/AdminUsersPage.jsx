@@ -392,7 +392,7 @@ const AdminUsersPage = () => {
         title="¿Eliminar esta cuenta?"
         message={
           confirmDelete
-            ? `Se va a borrar la cuenta de ${confirmDelete.email} junto con sus ${confirmDelete.wineCount} vino(s), sus guardados, sus momentos y sus ${confirmDelete.reviewCount} reseña(s). No se puede deshacer.`
+            ? `Se va a borrar la cuenta de ${confirmDelete.email} junto con sus ${confirmDelete.wineCount} vino(s), sus favoritos, sus momentos y sus ${confirmDelete.reviewCount} reseña(s). No se puede deshacer.`
             : ""
         }
         confirmText="Eliminar cuenta"
@@ -405,7 +405,7 @@ const AdminUsersPage = () => {
       <ConfirmModal
         isOpen={confirmBulkDelete}
         title={`¿Eliminar ${selected.size} cuentas?`}
-        message="Se va a borrar cada cuenta seleccionada junto con todo su contenido (vinos, guardados, momentos y reseñas). No se puede deshacer."
+        message="Se va a borrar cada cuenta seleccionada junto con todo su contenido (vinos, favoritos, momentos y reseñas). No se puede deshacer."
         confirmText={`Eliminar ${selected.size} cuentas`}
         cancelText="Cancelar"
         isDangerous

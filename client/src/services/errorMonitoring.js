@@ -91,8 +91,13 @@ const cuandoEsteLibre = () =>
     else window.addEventListener("load", enIdle, { once: true });
   });
 
+// Corta la espera de la carga diferida: con un error anotado, Sentry se baja ya.
+let apurar = () => {};
+
 const guardarPendiente = (error, context) => {
-  if (error && pendientes.length < MAX_PENDIENTES) pendientes.push([error, context]);
+  if (!error || pendientes.length >= MAX_PENDIENTES) return;
+  pendientes.push([error, context]);
+  apurar();
 };
 
 const enviar = (error, context) => {
@@ -107,7 +112,8 @@ const enviar = (error, context) => {
  * Inicializa Sentry si hay DSN. Se llama una sola vez, al arrancar la app.
  *
  * El paquete se baja recién con la página cargada y el navegador libre, para no competir con lo que se está
- * por pintar. Mientras tanto se anotan los errores sueltos (después los toma Sentry solo).
+ * por pintar; salvo que ya haya un error, y entonces se baja en el acto (la página puede no llegar a estar
+ * libre). Mientras tanto se anotan los errores sueltos (después los toma Sentry solo).
  */
 export const initErrorMonitoring = async () => {
   if (!isEnabled()) return;
@@ -118,7 +124,11 @@ export const initErrorMonitoring = async () => {
   window.addEventListener("unhandledrejection", alRechazar);
 
   try {
-    await cuandoEsteLibre();
+    const primerError = new Promise((resolve) => {
+      apurar = resolve;
+      if (pendientes.length > 0) resolve();
+    });
+    await Promise.race([cuandoEsteLibre(), primerError]);
     const modulo = await import("./sentryBridge");
     modulo.init({
       dsn: import.meta.env.VITE_SENTRY_DSN,

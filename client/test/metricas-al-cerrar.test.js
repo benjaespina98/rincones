@@ -24,16 +24,23 @@ describe("métricas de stock al cerrar la pestaña", () => {
     expect(deshecha).not.toHaveBeenCalled();
   });
 
-  it("también al ocultarse, y antes que un listener puesto en burbuja (el de analytics)", () => {
+  it("ocultarse no la manda: se puede volver y deshacer", () => {
+    const deshecha = vi.fn();
+    const cancelar = diferirMetrica(deshecha);
+    ocultar("hidden");
+    ocultar("visible");
+    cancelar();
+    vi.runAllTimers();
+    expect(deshecha).not.toHaveBeenCalled();
+  });
+
+  it("en pagehide va antes que un listener en burbuja (el de analytics)", () => {
     const orden = [];
     const analytics = () => orden.push("vaciado de la cola");
-    document.addEventListener("visibilitychange", analytics);
+    window.addEventListener("pagehide", analytics);
     diferirMetrica(() => orden.push("métrica"));
-    ocultar("visible");
-    expect(orden).toEqual(["vaciado de la cola"]);
-    orden.length = 0;
-    ocultar("hidden");
+    window.dispatchEvent(new Event("pagehide"));
     expect(orden).toEqual(["métrica", "vaciado de la cola"]);
-    document.removeEventListener("visibilitychange", analytics);
+    window.removeEventListener("pagehide", analytics);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -84,11 +84,19 @@ export default function GuestPage() {
     };
   }, [q]);
 
+  const buscadorRef = useRef(null);
+
   // Estables: `useSheet` vuelve a mover el foco si el cierre cambia de identidad.
   const cerrarVino = useCallback(() => setVino(null), []);
   const cerrarConcepto = useCallback(() => setConcepto(false), []);
 
   const cerrarQuiz = useCallback(() => setQuiz(false), []);
+
+  // El botón de borrar desaparece al usarlo: el foco vuelve al buscador.
+  const borrarBusqueda = () => {
+    setTexto("");
+    buscadorRef.current?.focus();
+  };
 
   if (user) return <Navigate to="/" replace />;
 
@@ -158,7 +166,7 @@ export default function GuestPage() {
       <>
       <div>
         <h1 className="guest__titulo">Encontrá tu próximo vino</h1>
-        <p className="guest__promesa">Elegí, maridá y guardá etiquetas argentinas.</p>
+        <p className="guest__promesa">Elegí, maridá y marcá tus favoritos.</p>
       </div>
 
       <button
@@ -180,6 +188,7 @@ export default function GuestPage() {
       <form role="search" onSubmit={(e) => e.preventDefault()} className="guest__buscador">
         <Icon name="search" size={18} />
         <input
+          ref={buscadorRef}
           type="search"
           value={texto}
           maxLength={60}
@@ -190,7 +199,7 @@ export default function GuestPage() {
           enterKeyHint="search"
         />
         {texto && (
-          <button type="button" className="guest__limpiar" onClick={() => setTexto("")} aria-label="Borrar la búsqueda">
+          <button type="button" className="guest__limpiar" onClick={borrarBusqueda} aria-label="Borrar la búsqueda">
             <span>
               <Icon name="x" size={12} />
             </span>
@@ -202,7 +211,12 @@ export default function GuestPage() {
         {buscando && <p className="guest__estado">Buscando…</p>}
         {listo && respuesta.error && <p className="guest__estado">{respuesta.error}</p>}
         {listo && !respuesta.error && respuesta.vinos.length === 0 && (
-          <p className="guest__estado">No encontramos ese vino.</p>
+          <div className="guest__estado">
+            <p>No encontramos ese vino.</p>
+            <button type="button" className="guest__reintentar" onClick={borrarBusqueda}>
+              Borrar la búsqueda
+            </button>
+          </div>
         )}
         {listo && respuesta.vinos.length > 0 && <GuestWineList vinos={respuesta.vinos} {...lista} />}
       </div>

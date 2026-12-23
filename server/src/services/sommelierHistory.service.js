@@ -57,6 +57,7 @@ const construirTurno = ({ question, data }) => {
       deTuBodega: (data.wines || []).map(resumir),
       paraDescubrir: (data.descubrir || []).map(resumir),
       repreguntas: data.followups || [],
+      ...(data.sinAlternativa ? { sinAlternativa: true } : {}),
       createdAt: new Date(),
     },
   ];

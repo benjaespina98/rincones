@@ -214,7 +214,7 @@ export function useAddToCellar({ alAgregar, source = "busqueda" } = {}) {
                     try {
                       const { fallos } = await deshacerHerencia(creado, await herencia);
                       if (fallos.length > 0) {
-                        showError("Volvieron las botellas, pero no pudimos devolver el corazón, las notas o «Quiero probar». Revisalo a mano.");
+                        showError("Volvieron las botellas, pero no pudimos devolver el corazón, las notas o el favorito. Revisalo a mano.");
                       } else {
                         showSuccess("Listo, volvió a como estaba");
                       }

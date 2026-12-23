@@ -223,7 +223,7 @@ function WineRow({
             aria-label={
               wine.favorite
                 ? `Quitar ${wineDisplayName(wine)} de favoritos`
-                : `Guardar ${wineDisplayName(wine)} en favoritos`
+                : `Marcar ${wineDisplayName(wine)} como favorito`
             }
           >
             <Icon name="heart" filled={wine.favorite} size={19} />
@@ -288,7 +288,7 @@ function WineRow({
               </span>
             ) : (
               <WinePhoto
-                src={fotoUrl(wine.image, ALTO_FOTO.fila)}
+                src={fotoUrl(wine.image, esGrilla ? ALTO_FOTO.grilla : ALTO_FOTO.fila)}
                 type={wine.type}
                 alt=""
                 marca={wine.winery || wine.name}
@@ -530,11 +530,11 @@ function WineRow({
             onClick={() => onToggleFavorite(wine)}
             disabled={isPending || modoSeleccion}
             aria-pressed={wine.favorite}
-            title={wine.favorite ? "Quitar de favoritos" : "Guardar"}
+            title={wine.favorite ? "Quitar de favoritos" : "Marcar como favorito"}
             aria-label={
               wine.favorite
                 ? `Quitar ${wineDisplayName(wine)} de favoritos`
-                : `Guardar ${wineDisplayName(wine)} en favoritos`
+                : `Marcar ${wineDisplayName(wine)} como favorito`
             }
           >
             <Icon name="heart" filled={wine.favorite} size={15} />

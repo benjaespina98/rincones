@@ -115,7 +115,7 @@ export default function CatalogWinePage() {
         source: "search",
       });
       setAdded(true);
-      showSuccess(`"${wine.name}" guardado en Favoritos`);
+      showSuccess(`"${wine.name}" ya está en Favoritos`);
     } catch {
       showError("No se pudo guardar el vino. Probá de nuevo.");
     } finally {
@@ -166,16 +166,16 @@ export default function CatalogWinePage() {
             {enBodega ? (
               <><Icon name="check" size={18} /> {enBodega.bottles > 0 ? "Agregado a tu bodega" : "Anotado como ya tomado"}</>
             ) : (
-              <><Icon name="plus" size={18} /> Agregar</>
+              <><Icon name="plus" size={18} /> Agregar a mi bodega</>
             )}
           </button>
           <button type="button" className="catalog-have-btn" onClick={handleSave} disabled={adding || added}>
             {added ? (
-              <><Icon name="check" size={16} /> Guardado</>
+              <><Icon name="check" size={16} /> En favoritos</>
             ) : adding ? (
               "Guardando…"
             ) : (
-              <><Icon name="heart" size={16} /> Guardar</>
+              <><Icon name="heart" size={16} /> Favorito</>
             )}
           </button>
           <button type="button" className="catalog-scan-link" onClick={() => navigate("/agregar")}>

@@ -42,18 +42,19 @@ export const diferirMetrica = (fn, ms = VENTANA_DESHACER_MS) => {
 };
 
 /**
- * Si la pestaña se cierra (o el teléfono cambia de app) antes de que venza la ventana, el timer no llega a
- * correr y la métrica se perdía: se mandan ya las que no se deshicieron.
+ * Si la pestaña se cierra antes de que venza la ventana, el timer no llega a correr y la métrica se perdía:
+ * en `pagehide` se mandan ya las que no se deshicieron. Pasar a `hidden` (cambiar de app) NO las manda: la
+ * persona puede volver y tocar «Deshacer», y quedaría contado algo que se deshizo. Costo aceptado: si el
+ * sistema mata la app en segundo plano sin `pagehide`, esa métrica se pierde.
  *
- * Van en fase de captura para correr ANTES que el vaciado de la cola de analytics (services/analyticsApi.js),
- * que escucha los mismos eventos: así el evento entra en la tanda que sale con `sendBeacon`.
+ * Va en fase de captura para correr ANTES que el vaciado de la cola de analytics (services/analyticsApi.js),
+ * que escucha el mismo evento: así entra en la tanda que sale con `sendBeacon`.
  */
 const pendientes = new Set();
 const vaciar = () => [...pendientes].forEach((p) => p());
 
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", vaciar, true);
-  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && vaciar(), true);
 }
 
 /** Cuánto hay que mover para dejar el stock en `total` (acotado a 0..999). */

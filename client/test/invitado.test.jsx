@@ -43,7 +43,7 @@ describe("consulta como invitado", () => {
     const hoja = screen.getByRole("dialog");
     expect(within(hoja).getByText("Mendoza")).toBeTruthy();
     expect(within(hoja).getByText(/uva insignia de Argentina/)).toBeTruthy();
-    fireEvent.click(within(hoja).getByRole("button", { name: "Guardar" }));
+    fireEvent.click(within(hoja).getByRole("button", { name: "Favorito" }));
     expect(leerFavoritos()).toEqual([CATENA]);
     expect(within(hoja).getByRole("link", { name: /creá tu cuenta/i })).toHaveAttribute("href", "/register");
   });
@@ -57,6 +57,7 @@ describe("consulta como invitado", () => {
     expect(screen.queryByRole("heading", { name: "Para el asado" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Borrar la búsqueda" }));
     expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
     expect(screen.getByRole("heading", { name: "Para el asado" })).toBeTruthy();
   });
 
@@ -81,7 +82,7 @@ describe("invitado: hacer cosas sin cuenta", () => {
     await screen.findByRole("heading", { name: "Para el asado" });
     fireEvent.click(screen.getByRole("button", { name: "Maridar" }));
     fireEvent.click(screen.getByRole("button", { name: "Asado" }));
-    fireEvent.click(screen.getByRole("button", { name: "Guardar Catena en Favoritos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar Catena como favorito" }));
     fireEvent.click(screen.getByRole("button", { name: "Favoritos" }));
     expect(screen.getByText("Catena Zapata · Malbec")).toBeTruthy();
     expect(screen.getByRole("link", { name: /llevalos/i })).toHaveAttribute("href", "/register");

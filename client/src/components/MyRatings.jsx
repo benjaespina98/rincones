@@ -77,6 +77,8 @@ export default function MyRatings() {
         illustration="resenas"
         title="Todavía no puntuaste ningún vino"
         hint="Las estrellas están en la ficha de cada botella, arriba de tus momentos."
+        actionLabel="Elegir un vino para puntuar"
+        onAction={() => navigate("/bodega")}
       />
     );
   }

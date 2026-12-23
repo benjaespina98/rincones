@@ -107,6 +107,13 @@ describe("Métricas de uso", () => {
     expect(screen.queryByText(/vs\. el período anterior/)).toBeNull();
   });
 
+  it("si el período incluye hoy, la variación de cada métrica dice que es parcial", async () => {
+    const base = resumen();
+    m.getAnalyticsSummary.mockResolvedValue(resumen({ previous: { ...base.previous, partial: true } }));
+    render(<AdminAnalyticsPage />);
+    expect((await screen.findAllByText(/· parcial/)).length).toBe(3);
+  });
+
   it("un error de carga NO se muestra como ceros y deja reintentar", async () => {
     m.getAnalyticsSummary.mockRejectedValue(new Error("red"));
     render(<AdminAnalyticsPage />);

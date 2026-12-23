@@ -91,6 +91,23 @@ export const homeTitle = ({ stats } = {}) => {
   return null;
 };
 
+/**
+ * El renglón de estado de la bodega en Descubrí: SIEMPRE hay uno cuando se conocen los datos (su alto queda
+ * reservado y no empuja la pantalla al llegar) y siempre lleva a algún lado.
+ */
+export const renglonDeBodega = ({ stats } = {}) => {
+  if (!stats) return null;
+  const aviso = homeTitle({ stats });
+  if (aviso) {
+    const sinVinos = (stats.totals?.total || 0) === 0;
+    if (sinVinos) return { texto: aviso, destino: "/agregar" };
+    // Sin botellas, «En stock» abre vacía: con vinos ya tomados se va directo a ellos.
+    return { texto: aviso, destino: stats.totals?.consumed > 0 ? "/bodega?vista=probados" : "/bodega" };
+  }
+  const n = stats.totals?.bottles || stats.totals?.stock || 0;
+  return { texto: `${n} ${n === 1 ? "botella" : "botellas"} en tu bodega`, destino: "/bodega" };
+};
+
 /* ── Vocabulario de tipos ──────────────────────────────────────────────────
    Las claves son las de wineReference/WineArtwork. Se agrupan por cómo se
    toman, que es lo que importa para recomendar: un oporto y un malbec comparten

@@ -96,4 +96,37 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
   return null;
 };
 
-module.exports = { validarVino, MAX };
+const CAMPOS_DE_TEXTO = ["name", "line", "winery", "region", "varietal", "notes", "cellarLocation", "cellarShelf", "store", "currency", "type", "image", "rawText"];
+const CAMPOS_SUELTOS = [...CAMPOS_DE_TEXTO, "vintage", "rating", "price", "quantity", "consumptionCount", "lastConsumedAt", "purchasedAt", "status", "drinkFrom", "drinkUntil"];
+
+/**
+ * Restaurar un vino borrado ("Deshacer") reenvía datos que ya estaban guardados, algunos de antes de que se
+ * validaran. Rechazarlos perdería el vino para siempre: acá el campo que no pasa `validarVino` se acota o se
+ * descarta. `restauraDe` lo manda el cliente, así que esto nunca deja pasar un valor: sólo recorta o quita, y el
+ * resultado se vuelve a validar igual que cualquier alta. Sin un `restauraDe` con forma de id, no toca nada.
+ */
+const sanearRestauracion = (body, opciones) => {
+  if (typeof body?.restauraDe !== "string" || !/^[0-9a-fA-F]{24}$/.test(body.restauraDe)) return body;
+  const b = { ...body };
+  const falla = (datos) => validarVino(datos, { ...opciones, parcial: true }) !== null;
+
+  for (const campo of CAMPOS_SUELTOS) {
+    const v = b[campo];
+    if (v === undefined || !falla({ [campo]: v })) continue;
+    // Los textos largos se recortan; una moneda recortada ya no es una moneda, así que ésa se descarta.
+    if (typeof v === "string" && CAMPOS_DE_TEXTO.includes(campo) && campo !== "currency") b[campo] = v.slice(0, MAX[campo] || MAX.text);
+    // Las cuentas se acotan: descartar `quantity` la dejaría en el 1 por defecto, una botella inventada.
+    else if (campo === "quantity" || campo === "consumptionCount") b[campo] = Math.floor(Math.min(Math.max(Number(v) || 0, 0), 100000));
+    // Sin nombre no hay vino que restaurar: un nombre que no es texto se sigue rechazando.
+    else if (campo !== "name") delete b[campo];
+  }
+
+  // Cada año puede ser válido y el par no (desde > hasta).
+  if (falla({ drinkFrom: b.drinkFrom, drinkUntil: b.drinkUntil })) {
+    delete b.drinkFrom;
+    delete b.drinkUntil;
+  }
+  return b;
+};
+
+module.exports = { validarVino, sanearRestauracion, MAX };

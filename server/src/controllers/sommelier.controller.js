@@ -166,6 +166,7 @@ const armarInventario = (wines, question) => {
       wines: [],
       followups: ["¿Qué me recomendás comprar?", "¿Qué tomé antes?", "¿Con qué acompaño un asado?"],
       offTopic: false,
+      sinAlternativa: true,
     };
   }
 
@@ -181,6 +182,7 @@ const armarInventario = (wines, question) => {
     wines: filtrados.slice(0, 3).map(mapWineCard),
     followups: ["¿Cuál abro hoy?", "¿Qué me recomendás con el asado?", "¿Qué tomé antes?"],
     offTopic: false,
+    sinAlternativa: true,
   };
 };
 
@@ -277,7 +279,8 @@ const cargarContexto = async ({ userId, personal }) => {
 /** "¿Cuál fue el último que tomé?" contestado con el historial, en la forma de respuesta del Sommelier. */
 const armarUltimoTomado = (wines, question, hoy = new Date()) => {
   const { answer, vinos, followups } = respuestaDeUltimoTomado(wines, question, hoy);
-  return { answer, wines: vinos.map(mapWineCard), followups, offTopic: false };
+  // `sinAlternativa`: la respuesta sale de la bodega, pedir «otra opción» devolvería lo mismo.
+  return { answer, wines: vinos.map(mapWineCard), followups, offTopic: false, sinAlternativa: true };
 };
 
 /**

@@ -154,7 +154,8 @@ const correr = async (doc, body, { userStats, hidratado } = {}) => {
   User.updateOne = async (f, p) => { out.statsLlamadas.push(p); return {}; };
   // `hidratado`: lo que Mongoose devuelve al leer (con los defaults del schema), distinto de lo guardado en la base.
   Wine.findOne = () => ({ select: async () => structuredClone(hidratado || doc) });
-  Wine.exists = async () => ({ _id: "w1" });
+  // El vino existe; las consultas con una precondición se evalúan contra el documento (de ahí sale el mensaje del 409).
+  Wine.exists = async (f) => (cumple(f, doc) ? { _id: "w1" } : null);
   Wine.findOneAndUpdate = async (f, stages) => {
     out.filtro = f;
     out.etapas = stages;
@@ -187,6 +188,14 @@ test("1. undoQuit con un lote de hueco 1 y n=3 NO devuelve de más: 409 en vez d
   const r = await correr(doc, { delta: 3, undoQuit: true, desdeStock: 2 });
   assert.ok(r.error && r.error.codigo === "CONFLICTO_DE_STOCK", "no hay hueco para devolver 3: conflicto");
   assert.equal(r.wine, undefined, "el update no matcheó: no se escribió nada");
+});
+
+test("1. el 409 dice que no hay lugar cuando el stock es el esperado, y que cambió cuando no", async () => {
+  const sinLugar = await correr(vino([lote(3, 2)]), { delta: 3, undoQuit: true, desdeStock: 2 });
+  assert.equal(sinLugar.error?.codigo, "CONFLICTO_DE_STOCK");
+  assert.equal(sinLugar.error.message, "Ya no se puede deshacer: no hay lugar para devolver esas botellas.");
+  const cambio = await correr(vino([lote(9, 2)]), { delta: 3, undoQuit: true, desdeStock: 4 });
+  assert.equal(cambio.error?.message, "Ya no se puede deshacer: el stock cambió desde entonces.");
 });
 
 test("1. undoQuit devuelve sólo hasta lo que cada lote tiene de hueco y no toca la cantidad (inmutable) de ninguno", async () => {

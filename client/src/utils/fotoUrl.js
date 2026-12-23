@@ -11,7 +11,7 @@
 const GUARDADA = "/upload/f_auto,q_auto,w_800,c_limit/";
 const CLOUDINARY = /^https:\/\/res\.cloudinary\.com\//;
 
-export const ALTO_FOTO = { spotlight: 700, rail: 400, fila: 240 };
+export const ALTO_FOTO = { spotlight: 700, rail: 400, grilla: 480, fila: 240 };
 
 export function fotoUrl(url, alto) {
   if (typeof url !== "string" || !alto || !CLOUDINARY.test(url) || !url.includes(GUARDADA)) return url;

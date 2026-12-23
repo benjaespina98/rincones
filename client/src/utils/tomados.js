@@ -82,7 +82,7 @@ export const dondeQueda = (wine) => {
   return "Sin stock";
 };
 
-export const mensajeSinBotellas = (wine, nombre) => `Sin botellas: ${nombre} sigue guardado en «${dondeQueda(wine)}»`;
+export const mensajeSinBotellas = (wine, nombre) => `Sin botellas: ${nombre} sigue en «${dondeQueda(wine)}»`;
 
 /** Aviso al sumar stock. Si ya estaba tomado, aclara que SIGUE entre los tomados. */
 export const mensajeSumar = (wine, cantidad, nombre) => {
@@ -96,7 +96,7 @@ export const mensajeSumar = (wine, cantidad, nombre) => {
  */
 export const mensajeCorregir = ({ wine, despues, nombre }) => {
   if (despues <= 0) {
-    return `Quedaste en 0 · ${nombre} sigue guardado en «${dondeQueda({ ...wine, quantity: 0 })}» · no cuenta como tomada`;
+    return `Quedaste en 0 · ${nombre} sigue en «${dondeQueda({ ...wine, quantity: 0 })}» · no cuenta como tomada`;
   }
   return `Tenés ${despues === 1 ? "1 botella" : `${despues} botellas`} · número corregido, no cuenta como tomada`;
 };

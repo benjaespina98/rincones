@@ -146,7 +146,7 @@ export default function WishlistPanel({
       <EmptyState
         illustration="favoritos"
         title="Todavía no tenés favoritos"
-        hint="Guardá los que quieras probar y quedan acá."
+        hint="Marcá con el corazón los que quieras probar y quedan acá."
         actionLabel="Descubrir vinos"
         onAction={() => navigate("/")}
         // La otra puerta: quien ya tiene la botella en la mano no viene a

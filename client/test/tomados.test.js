@@ -136,7 +136,7 @@ describe("dónde queda un vino sin botellas", () => {
     expect(dondeQueda(wine)).toBe(esperado);
   });
 
-  it("el aviso dice que sigue guardado y en qué pestaña", () => {
-    expect(mensajeSinBotellas({ tasted: false }, "Malbec")).toBe("Sin botellas: Malbec sigue guardado en «Sin stock»");
+  it("el aviso dice en qué pestaña sigue", () => {
+    expect(mensajeSinBotellas({ tasted: false }, "Malbec")).toBe("Sin botellas: Malbec sigue en «Sin stock»");
   });
 });

@@ -13,7 +13,7 @@ import ScanReview from "../src/components/ScanReview";
  * Las otras tres salidas siguen estando, pero son chicas y no son el camino por defecto:
  *   · "Ya lo tomé"              → "lo probé y no es mío" (un restaurante, lo de alguien);
  *   · "Solo consultar"          → ver la información sin guardar nada;
- *   · "Guardar en Favoritos"         → a la lista de deseos.
+ *   · "Marcar como favorito"         → a la lista de deseos.
  */
 const LECTURA = {
   source: "gemini",
@@ -122,10 +122,10 @@ describe("'Solo consultar': ver el vino sin guardar nada", () => {
   });
 });
 
-describe("'Guardar en Favoritos': a la lista de deseos", () => {
+describe("'Marcar como favorito': a la lista de deseos", () => {
   it("va a la lista y NO guarda en la bodega", () => {
     const { onWish, onConfirm, onConsult } = montar();
-    fireEvent.click(screen.getByRole("button", { name: /guardar en favoritos/i }));
+    fireEvent.click(screen.getByRole("button", { name: /marcar como favorito/i }));
     expect(onWish).toHaveBeenCalledTimes(1);
     expect(onWish.mock.calls[0][0].name).toBe("Saint Felicien");
     expect(onConfirm).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe("'Guardar en Favoritos': a la lista de deseos", () => {
 });
 
 describe("las salidas secundarias son chicas y están juntas", () => {
-  it("'Solo consultar' y 'Guardar en Favoritos' comparten una fila, aparte de la barra de agregar", () => {
+  it("'Solo consultar' y 'Marcar como favorito' comparten una fila, aparte de la barra de agregar", () => {
     montar();
     const fila = document.querySelector(".scan-review__otras");
     expect(fila).toBeTruthy();

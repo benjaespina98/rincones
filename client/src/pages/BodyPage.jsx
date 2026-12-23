@@ -17,6 +17,7 @@ import { useToast } from "../context/ToastContext";
 import { useWineCollection } from "../hooks/useWineCollection";
 import { mensajeDelServidor } from "../utils/mensajeDelServidor";
 import { useWishlist } from "../hooks/useWishlist";
+import { useEstadoDeEntrada } from "../hooks/useRestaurarScroll";
 // Buscar, filtrar y ordenar salieron de acá a un módulo propio: son funciones
 // puras con reglas que nacieron de bugs reportados, y adentro de este archivo
 // no se podían testear ni leer. Ver utils/bodegaFiltros.js.
@@ -75,6 +76,16 @@ const VISTA_LABEL = { instock: "En stock", probados: "Ya tomados", [VISTA_DESEOS
 // Los filtros sobreviven a la sesión, igual que lista/grilla. Una sola clave con
 // todo adentro: son una configuración, no ocho preferencias sueltas.
 const FILTROS_KEY = "rincones_bodega_filtros";
+// El aviso de los dos botones de la fila se muestra hasta que lo cerrás.
+const AYUDA_KEY = "rincones_bodega_ayuda_vista";
+
+const yaVioLaAyuda = () => {
+  try {
+    return localStorage.getItem(AYUDA_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 const leerFiltrosGuardados = () => {
   try {
@@ -148,13 +159,28 @@ export default function BodyPage({ initialFilter = "instock" }) {
    * desde otra pantalla, manda eso y no lo guardado.
    */
   const [guardados] = useState(leerFiltrosGuardados);
+  const [ayudaCerrada, setAyudaCerrada] = useState(yaVioLaAyuda);
+  const cerrarAyuda = () => {
+    setAyudaCerrada(true);
+    try {
+      localStorage.setItem(AYUDA_KEY, "1");
+    } catch {
+      // Sin almacenamiento: queda cerrada hasta salir de la pantalla.
+    }
+    // El botón desaparece con el aviso: el foco pasa a la pestaña elegida, sin mover la pantalla.
+    paginaRef.current?.querySelector('.bodega-vista [aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+
+  // Al volver de una ficha: la misma pestaña, la misma búsqueda y las mismas filas dibujadas. Gana sobre la URL.
+  const [recordado, recordar] = useEstadoDeEntrada();
+  const paginaRef = useRef(null);
 
   // "favorites" (el viejo `?filter=`, de /favoritos) apuntaba a un filtro
   // aparte que ya no existe: ahora "Favoritos" ES una vista propia —la misma
   // VISTA_DESEOS que unificó el corazón de un vino tuyo con la wishlist—, así
   // que el enlace viejo aterriza ahí directo.
-  const [vista, setVista] = useState(() =>
-    inicial === "favorites" ? VISTA_DESEOS : normalizarVista(inicial) || "instock"
+  const [vista, setVista] = useState(
+    () => recordado?.vista || (inicial === "favorites" ? VISTA_DESEOS : normalizarVista(inicial) || "instock")
   );
   /**
    * "Favoritos" mezcla dos fuentes —tus vinos con el corazón puesto y tu
@@ -165,7 +191,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
    * la mitad que sale de la colección sigue siendo una vista más.
    */
   const enFavoritos = vista === VISTA_DESEOS;
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => recordado?.searchTerm || "");
   const [sortBy, setSortBy] = useState(() => guardados.sortBy || "recent");
   const [soloListos, setSoloListos] = useState(Boolean(guardados.soloListos));
   // «Cierran este año»: se pide desde el aviso de arriba de la lista, no persiste entre visitas.
@@ -517,13 +543,12 @@ export default function BodyPage({ initialFilter = "instock" }) {
    * y el pie de la lista se vuelve inalcanzable.
    */
   const TANDA = 30;
-  const [visibles, setVisibles] = useState(TANDA);
+  const [visibles, setVisibles] = useState(() => recordado?.visibles || TANDA);
 
   // Cualquier cambio de recorte vuelve a empezar por arriba: si no, al filtrar
   // sobre una lista ya expandida se arrastraría un "ver más" que no corresponde.
-  useEffect(() => {
-    setVisibles(TANDA);
-  }, [
+  // Se comparan los valores (y no «ya monté») para no pisar al montar lo recordado, tampoco con StrictMode.
+  const recorte = JSON.stringify([
     vista,
     searchTerm,
     soloListos,
@@ -537,6 +562,16 @@ export default function BodyPage({ initialFilter = "instock" }) {
     sortBy,
     effectiveGroupBy,
   ]);
+  const recortePrevio = useRef(recorte);
+  useEffect(() => {
+    if (recortePrevio.current === recorte) return;
+    recortePrevio.current = recorte;
+    setVisibles(TANDA);
+  }, [recorte]);
+
+  useEffect(() => {
+    recordar({ vista, searchTerm, visibles });
+  }, [recordar, vista, searchTerm, visibles]);
 
   const visibleWines = useMemo(() => sortedWines.slice(0, visibles), [sortedWines, visibles]);
   const restantes = sortedWines.length - visibleWines.length;
@@ -721,7 +756,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
     return {
       illustration: "favoritos",
       title: "Sin favoritos",
-      hint: "Guardá vinos con el corazón y quedan acá.",
+      hint: "Tocá el corazón de un vino y queda acá.",
       actionLabel: "Ver lo que tenés",
       onAction: () => setVista("instock"),
     };
@@ -903,9 +938,9 @@ export default function BodyPage({ initialFilter = "instock" }) {
         showSuccess(
           wine.favorite
             ? sinLugar
-              ? `Quitado de Favoritos · sigue guardado en «${dondeQueda({ ...wine, favorite: false })}»`
+              ? `Quitado de Favoritos · sigue en «${dondeQueda({ ...wine, favorite: false })}»`
               : "Quitado de Favoritos"
-            : "Guardado en Favoritos"
+            : "Marcado como favorito"
         );
       }),
     [withPendingAction, toggleFavorite, showSuccess]
@@ -933,7 +968,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
         // Sin botellas y sin corazón, el vino no queda en ninguna de las otras pestañas: se dice dónde está.
         const sinBotellas = !(Number(wine.quantity) > 0);
         const aviso = sinBotellas
-          ? `Lo sacaste de Ya tomados · sigue guardado en «${dondeQueda({ ...wine, tasted: false })}»`
+          ? `Lo sacaste de Ya tomados · sigue en «${dondeQueda({ ...wine, tasted: false })}»`
           : "Lo sacaste de Ya tomados";
         const toastId = addToast(aviso, "success", 8000, {
           label: "Deshacer",
@@ -1211,7 +1246,7 @@ export default function BodyPage({ initialFilter = "instock" }) {
   };
 
   return (
-    <div className="body-page">
+    <div className="body-page" ref={paginaRef}>
       {/* La barra y el segmentado aparecen si hay ALGO que mirar, en cualquiera
           de las cuatro vistas. Antes la condición miraba sólo la colección, y
           desde que "Favoritos" también vive de la wishlist eso dejaba
@@ -1458,6 +1493,23 @@ export default function BodyPage({ initialFilter = "instock" }) {
       {enFavoritos && sortedWines.length > 0 && wishlist.wishes.length > 0 && (
         <p className="bodega-rotulo">En tu bodega</p>
       )}
+
+      {/* La primera vez: qué hace cada uno de los dos controles de la fila. Sólo en lista, que es donde están. */}
+      {!ayudaCerrada && !loading && !error && !modoSeleccion && vista === "instock" && viewMode !== "grid" &&
+        sortedWines.some((w) => w.quantity > 0) && (
+          <div className="bodega-ayuda" role="note">
+            <p>
+              <Icon name="wine-glass" size={16} /> <strong>Tomé una botella</strong>: baja el stock y cuenta como tomada.
+            </p>
+            <p>
+              <span className="bodega-ayuda__n" aria-hidden="true">3</span> <strong>Sumar o corregir el número</strong>: tocá
+              la cantidad. No cuenta como tomada.
+            </p>
+            <button type="button" className="bodega-ayuda__ok" onClick={cerrarAyuda}>
+              Entendido
+            </button>
+          </div>
+        )}
 
       {!loading && !error && sortedWines.length > 0 && (
         <div

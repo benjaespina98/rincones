@@ -8,6 +8,8 @@ import PageviewTracker from "./components/PageviewTracker";
 import SplashScreen from "./components/SplashScreen";
 import { initAnalytics } from "./services/analyticsApi";
 import { initPromoTracking } from "./services/promotionsApi";
+import { useAuth } from "./hooks/useAuth";
+import { adelantarPuertas, adelantarConSesion } from "./utils/adelantarPantallas";
 import "./App.css";
 // WineDetailPage y CatalogWinePage son dos rutas cargadas por separado (lazy)
 // que comparten la misma hoja de estilos de la ficha. Cada una la importaba
@@ -82,36 +84,8 @@ const RouteFallback = () => <SplashScreen label="Un momento" />;
  * El paso 3 no depende del 2: la pantalla a la que vas a entrar es la misma
  * tengas sesión o no la tengas —si no la tenés, vas al login, que también es un
  * chunk—. Así que ese tiempo muerto del paso 2 se usa para ir bajando lo que se
- * va a necesitar sí o sí.
- *
- * Primero las tres puertas de entrada: Descubrí (la home), Mi Bodega (la que más
- * se usa) y el login (adonde va quien no tenga sesión). Después, las tres que se
- * tocan enseguida (Sommelier, Cuenta y la ficha), salvo que el navegador pida
- * ahorrar datos. El resto no: sería pelearle ancho de banda a la que hace falta.
- *
- * Va con `requestIdleCallback` para que ni siquiera compita con el primer
- * pintado: primero se ve algo, después se adelanta trabajo.
+ * va a necesitar sí o sí (ver utils/adelantarPantallas.js).
  */
-const adelantarPantallas = () => {
-  const traer = () => {
-    import("./pages/DiscoverPage");
-    import("./pages/BodyPage");
-    import("./pages/LoginPage");
-    if (navigator.connection?.saveData) return;
-    import("./pages/SuggestionsPage");
-    import("./pages/ProfilePage");
-    import("./pages/WineDetailPage");
-  };
-  if (typeof window === "undefined") return undefined;
-  if (typeof window.requestIdleCallback === "function") {
-    const id = window.requestIdleCallback(traer, { timeout: 1500 });
-    return () => window.cancelIdleCallback?.(id);
-  }
-  // Safari todavía no tiene requestIdleCallback.
-  const id = setTimeout(traer, 200);
-  return () => clearTimeout(id);
-};
-
 const withLayout = (title, element) => (
   <PrivateRoute>
     <AppGate>
@@ -130,9 +104,13 @@ function App() {
   // se le informan a un anunciante, así que no pueden depender de que la visita
   // haya durado lo suficiente.
   useEffect(() => initPromoTracking(), []);
-  // Ver `adelantarPantallas`: el chunk de la pantalla baja mientras se resuelve
+  // Ver utils/adelantarPantallas.js: el chunk de la pantalla baja mientras se resuelve
   // la sesión, en vez de esperar a que termine para recién empezar.
-  useEffect(() => adelantarPantallas(), []);
+  useEffect(() => adelantarPuertas(), []);
+  // Sommelier, Cuenta y la ficha sólo con sesión: sin ella no se van a usar.
+  const { user } = useAuth();
+  const conSesion = Boolean(user);
+  useEffect(() => (conSesion ? adelantarConSesion() : undefined), [conSesion]);
 
   return (
     <Suspense fallback={<RouteFallback />}>

@@ -13,7 +13,7 @@ const EVENTOS = {
   stock_added: "Veces que sumaste botellas",
   stock_corrected: "Correcciones de cantidad (no son consumo)",
   bottle_opened: "Botellas abiertas",
-  wish_added: "Vinos guardados en deseos",
+  wish_added: "Vinos marcados como favoritos",
   scan_consult: "Etiquetas escaneadas",
   sommelier_ask: "Preguntas al Sommelier",
   sommelier_feedback: "Valoraciones del Sommelier",

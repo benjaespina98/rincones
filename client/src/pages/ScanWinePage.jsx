@@ -202,7 +202,7 @@ export default function ScanWinePage() {
     // buscarlo a "En stock", que es el único lugar donde no está.
     const mensaje =
       payload.quantity === 0
-        ? `Guardaste "${created.name}"`
+        ? `"${created.name}" anotado como ya tomado`
         : `"${created.name}" agregado a tu bodega`;
 
     // El servidor reconoce un vino que ya tenías (`merged`) y le suma las botellas en vez de crear
@@ -236,7 +236,7 @@ export default function ScanWinePage() {
                 try {
                   const { fallos } = await deshacerHerencia(created, { heredado, cambios });
                   if (fallos.length > 0) {
-                    showError("Volvieron las botellas, pero no pudimos devolver el corazón, las notas o «Quiero probar». Revisalo a mano.");
+                    showError("Volvieron las botellas, pero no pudimos devolver el corazón, las notas o el favorito. Revisalo a mano.");
                   } else {
                     showSuccess("Listo, volvió a como estaba");
                   }
@@ -431,7 +431,7 @@ export default function ScanWinePage() {
       // Igual que arriba: la lista cacheada quedó vieja y Mi Bodega la lee.
       limpiarCacheDeDeseos();
       successHaptic();
-      showSuccess(`"${draft.name.trim()}" guardado en Favoritos`);
+      showSuccess(`"${draft.name.trim()}" ya está en Favoritos`);
       setReview(null);
     } catch {
       showError("No se pudo guardar el vino en Favoritos");

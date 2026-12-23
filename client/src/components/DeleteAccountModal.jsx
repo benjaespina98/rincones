@@ -28,7 +28,7 @@ import { useSheet } from "../hooks/useSheet";
  * a mitad de un borrado, "cancelar" no tiene qué deshacer.
  */
 const SE_BORRA = [
-  "Tu bodega y tus guardados",
+  "Tu bodega y tus favoritos",
   "Tus momentos",
   "Tus reseñas",
   "Tus consultas al Sommelier",

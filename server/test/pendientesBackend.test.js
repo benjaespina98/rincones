@@ -57,42 +57,50 @@ const conStubs = async (objetos, fn) => {
   }
 };
 
-/** La base: el primer pedido cambia `tasted`; el segundo ya lo encuentra cambiado. */
-const flipUnaVez = (registro) => {
-  let hecho = false;
+/** La base: guarda `tasted` y sólo escribe si el filtro lo matchea (sin condición, escribe siempre). */
+const baseConTasted = (registro, inicial) => {
+  let actual = inicial;
   return async (filtro, cambio) => {
     registro.push({ filtro, cambio });
-    const modifiedCount = hecho ? 0 : 1;
-    hecho = true;
-    return { modifiedCount };
+    const c = filtro.tasted;
+    const matchea = c === undefined || (typeof c === "object" ? actual !== c.$ne : actual === c);
+    if (!matchea) return { modifiedCount: 0 };
+    actual = cambio.$set.tasted;
+    return { modifiedCount: 1 };
   };
 };
 
-for (const [accion, pedir] of [
-  ["updateWine", (w) => winesService.updateWine(USER_ID, w._id, { tasted: true })],
-  ["addMoment", (w) => winesService.addMoment(USER_ID, w._id, { notes: "cena" })],
+for (const { accion, pedir, antes, delta, condicion } of [
+  { accion: "updateWine al marcar", antes: false, delta: 1, condicion: { $ne: true }, pedir: (id) => winesService.updateWine(USER_ID, id, { tasted: true }) },
+  { accion: "updateWine al desmarcar", antes: true, delta: -1, condicion: true, pedir: (id) => winesService.updateWine(USER_ID, id, { tasted: false }) },
+  { accion: "addMoment", antes: false, delta: 1, condicion: { $ne: true }, pedir: (id) => winesService.addMoment(USER_ID, id, { notes: "cena" }) },
 ]) {
-  test(`${accion}: dos pedidos en paralelo sobre la misma lectura suman UN probado`, async () => {
+  test(`${accion}: dos pedidos en paralelo sobre la misma lectura mueven el contador UNA vez`, async () => {
     const id = new mongoose.Types.ObjectId();
     const escrituras = [];
     const guardado = [];
     deltas.length = 0;
     await conStubs(
       [
-        [Wine, "findOne", async () => vinoGuardado({ _id: id })],
-        [Wine, "updateOne", flipUnaVez(escrituras)],
+        [Wine, "findOne", async () => vinoGuardado({ _id: id, tasted: antes })],
+        [Wine, "updateOne", baseConTasted(escrituras, antes)],
         [Wine.prototype, "save", async function save() { guardado.push(this.modifiedPaths()); return this; }],
         [WineMoment, "create", async (d) => d],
       ],
       async () => {
-        const w = { _id: id };
-        await Promise.all([pedir(w), pedir(w)]);
+        await Promise.all([pedir(id), pedir(id)]);
       }
     );
-    assert.deepEqual(deltas.filter(Boolean), [1]);
+    assert.deepEqual(deltas.filter(Boolean), [delta]);
     assert.ok(guardado.every((rutas) => !rutas.includes("tasted")), "`tasted` no viaja en el save()");
-    assert.equal(String(escrituras[0].filtro.userId), String(USER_ID));
-    assert.deepEqual(escrituras[0].cambio, { $set: { tasted: true } });
+    assert.equal(escrituras.length, 2);
+    for (const { filtro, cambio } of escrituras) {
+      assert.deepStrictEqual(Object.keys(filtro).sort(), ["_id", "tasted", "userId"]);
+      assert.equal(String(filtro._id), String(id));
+      assert.equal(String(filtro.userId), String(USER_ID));
+      assert.deepStrictEqual(filtro.tasted, condicion);
+      assert.deepStrictEqual(cambio, { $set: { tasted: !antes } });
+    }
   });
 }
 

@@ -631,3 +631,13 @@ nombre sin leer se suman en una.
   5. Reporte mensual por correo con el enlace del informe.
   6. Segmentos (por uva, región o momento) para dirigir una campaña.
 
+
+## Claridad, navegación y cierre de pendientes (2026-12-22)
+
+- Vocabulario: el corazón es «Favorito»; «Agregar» es siempre la bodega. Estados vacíos con una acción y aviso de primera vez en Mi Bodega.
+- Volver desde una ficha recupera pestaña, búsqueda, filas desplegadas y scroll.
+- Server: contador de tomados atómico; «Deshacer» de un borrado recorta los datos viejos fuera de rango en vez de rechazar el vino.
+- Arranque: la precarga respeta `saveData`, sólo corre en `/` y `/bodega`, y las pantallas se adelantan sólo con sesión.
+- `axios` y `semver` actualizados por avisos de seguridad. Carga inicial 134,4 kB gzip (tope 143).
+- Verificado: lint, tokens 162, client 1216, server 1025, e2e 32/32, build. Sin probar: iPhone real, cámara, admin de métricas en el navegador.
+- Las métricas diferidas se vacían sólo en `pagehide`: reemplaza el «límite conocido» de la tanda anterior en lo que toca a cambiar de app.

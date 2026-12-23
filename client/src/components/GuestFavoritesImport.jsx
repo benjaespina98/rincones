@@ -58,7 +58,7 @@ function Oferta() {
         {estado !== "listo" && (
           <>
             <p>
-              {n === 1 ? "Guardaste 1 vino" : `Guardaste ${n} vinos`} antes de entrar. ¿Los sumamos a tu cuenta?
+              {n === 1 ? "Marcaste 1 favorito" : `Marcaste ${n} favoritos`} antes de entrar. ¿Los sumamos a tu cuenta?
             </p>
             <ul>
               {pendientes.slice(0, 4).map((v) => (

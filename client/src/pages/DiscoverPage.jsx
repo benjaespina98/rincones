@@ -17,7 +17,7 @@ import ExploreFeed from "../components/ExploreFeed";
 import WineMeta from "../components/WineMeta";
 import { successHaptic, tapHaptic } from "../utils/haptics";
 import { displayName } from "../utils/identity";
-import { greeting, homeTitle, whyThisWine } from "../utils/momentCopy";
+import { greeting, renglonDeBodega, whyThisWine } from "../utils/momentCopy";
 import { elegirOtroDistinto, soloConFoto, topDeEntrada, elegirEntrada, leerUltimoVisto, guardarUltimoVisto } from "../utils/discovery";
 import Icon from "../components/Icon";
 import { sugerenciasDeBusqueda } from "../utils/sugerenciasBusqueda";
@@ -210,7 +210,7 @@ export default function DiscoverPage() {
   }, [query, retryToken]);
 
   const name = displayName(user);
-  const estadoBodega = homeTitle({ stats });
+  const estadoBodega = renglonDeBodega({ stats });
 
   /**
    * ── EL REPARTO DEL CONTENIDO DEL PANEL ────────────────────────────────────
@@ -308,7 +308,7 @@ export default function DiscoverPage() {
   // La recomendación NO se renueva sola: cambiaba a los pocos segundos, mientras la leías, y la puerta de entrada
   // tiene que sentirse firme. Cambia cuando pedís "Ver otro".
 
-  // "Guardar": suma el vino a Favoritos (no a la bodega). La bodega
+  // "Favorito": suma el vino a Favoritos (no a la bodega). La bodega
   // es solo stock real y entra por escaneo o carga a mano, desde Agregar.
   //
   // `source` distingue de dónde salió el vino —un recomendado que te ofrecimos
@@ -328,7 +328,7 @@ export default function DiscoverPage() {
       });
       setAddedIds((prev) => new Set(prev).add(wine.id));
       successHaptic();
-      showSuccess(`"${wine.name}" guardado en Favoritos`);
+      showSuccess(`"${wine.name}" ya está en Favoritos`);
       // Se mide el ÉXITO y no el clic: lo que interesa saber es si Descubrí
       // termina en algo, no cuántas veces se apretó un botón que falló.
       trackEvent("wish_added", { source });
@@ -351,11 +351,16 @@ export default function DiscoverPage() {
         <h2 className="discover-hero__greeting">
           {greeting()}{name ? `, ${name}` : ""}
         </h2>
-        {/* Sólo aparece cuando hay algo accionable que decir —bodega sin cargar,
-            o sin botellas—. Con la bodega andando no hay renglón y el buscador
-            sube: era una pregunta retórica rotativa en el lugar más visible de
-            la app. Ver utils/momentCopy.js. */}
-        {estadoBodega && <p className="discover-hero__title">{estadoBodega}</p>}
+        {/* El estado de tu bodega, con su alto reservado desde el primer pintado: aparecía al llegar las
+            estadísticas y empujaba toda la pantalla. Ver renglonDeBodega en utils/momentCopy.js. */}
+        <p className="discover-hero__title">
+          {estadoBodega && (
+            <button type="button" className="discover-hero__estado" onClick={() => navigate(estadoBodega.destino)}>
+              {estadoBodega.texto}
+              <Icon name="chevron-right" size={16} />
+            </button>
+          )}
+        </p>
 
         {/* Sin submit: busca sola mientras escribís. El botón de la derecha
             limpia, que es lo único que hace falta cuando el resultado ya está
@@ -544,7 +549,7 @@ export default function DiscoverPage() {
                   </button>
 
                   {/* ── LA ACCIÓN DEPENDE DE SI YA LO TENÉS ──────────────────
-                      "Guardar" sobre un vino que está en tu cava es la
+                      "Favorito" sobre un vino que está en tu cava es la
                       app contestando otra cosa de la que se le preguntó. Con
                       botellas, lo útil es entrar a la ficha; sin botellas pero
                       ya probado, el dato es que lo tomaste y sigue en tu
@@ -566,7 +571,7 @@ export default function DiscoverPage() {
                     ) : (
                       <>
                         {/* La acción principal es la que más se hace con un resultado: tenerlo. Sin cámara:
-                            una sola pregunta (cuántas botellas) y listo. Guardar queda al lado. */}
+                            una sola pregunta (cuántas botellas) y listo. Favorito queda al lado. */}
                         <button type="button" className="wine-result-card__add" onClick={() => agregar.abrir(r)}>
                           <Icon name="plus" size={16} /> Agregar
                         </button>
@@ -575,12 +580,12 @@ export default function DiscoverPage() {
                           className={`wine-result-card__want ${addedIds.has(r.id) ? "is-wished" : ""}`}
                           onClick={() => handleWant(r, "search")}
                           disabled={addingId === r.id || addedIds.has(r.id)}
-                          aria-label={addedIds.has(r.id) ? "Guardado en Favoritos" : "Guardar en Favoritos"}
+                          aria-label={addedIds.has(r.id) ? `En favoritos: ${r.name}` : `Guardar en Favoritos: ${r.name}`}
                         >
                           {addedIds.has(r.id) ? (
-                            <><Icon name="check" size={16} /> Guardado</>
+                            <><Icon name="check" size={16} /> En favoritos</>
                           ) : (
-                            <><Icon name="heart" size={16} /> Guardar</>
+                            <><Icon name="heart" size={16} /> Favorito</>
                           )}
                         </button>
                       </>
@@ -718,7 +723,10 @@ export default function DiscoverPage() {
               />
             </div>
           </button>
-          {motivos.length > 0 && (
+          {/* El renglón existe aunque no haya motivo: el esqueleto lo dibuja y sin él la tarjeta se achica. */}
+          {motivos.length === 0 ? (
+            <div className="spotlight__motivos" aria-hidden="true" />
+          ) : (
             <ul className={`spotlight__motivos${motivosAbiertosDe === spotlight.id ? " is-abierto" : ""}`} aria-label="Por qué te lo sugerimos">
               {(motivosAbiertosDe === spotlight.id ? motivos : motivos.slice(0, 1)).map((m, i) => (
                 <li key={`${i}-${m}`} className="spotlight__motivo">{m}</li>
@@ -745,9 +753,9 @@ export default function DiscoverPage() {
               disabled={addingId === spotlight.id || addedIds.has(spotlight.id)}
             >
               {addedIds.has(spotlight.id) ? (
-                <><Icon name="check" size={16} /> Guardado</>
+                <><Icon name="check" size={16} /> En favoritos</>
               ) : (
-                <><Icon name="heart" size={16} /> Guardar</>
+                <><Icon name="heart" size={16} /> Favorito</>
               )}
             </button>
             {/* Se esconde si no hay a dónde ir: ofrecer otra botella cuando no

@@ -554,6 +554,7 @@ export default function SuggestionsPage() {
             // guardan en el mensaje (no aparte) para que sigan siendo las
             // correctas si se restaura la charla desde sessionStorage.
             followups: data.followups || [],
+            sinAlternativa: Boolean(data.sinAlternativa),
             // A qué vino/estilo referirle la receta, si el modelo detectó que
             // la persona busca un plato concreto (ver "recipeFor" en
             // sommelier.service.js). La receta en sí NO viaja acá — se pide
@@ -849,6 +850,7 @@ export default function SuggestionsPage() {
           wines: m.deTuBodega || [],
           descubrir: m.paraDescubrir || [],
           followups: m.repreguntas || [],
+          sinAlternativa: Boolean(m.sinAlternativa),
           mensajeId: m._id ? String(m._id) : null,
           feedback: m.feedback || null,
         }))
@@ -878,7 +880,7 @@ export default function SuggestionsPage() {
         source: "recomendación",
       });
       setAddedIds((prev) => new Set(prev).add(wine.id));
-      showSuccess(`"${wine.name}" guardado en Favoritos`);
+      showSuccess(`"${wine.name}" ya está en Favoritos`);
     } catch {
       showError("No se pudo guardar el vino. Probá de nuevo.");
     } finally {
@@ -1165,8 +1167,8 @@ export default function SuggestionsPage() {
                             className={`discover-card__add ${addedIds.has(wine.id) ? "is-added" : ""}`}
                             onClick={() => handleWant(wine)}
                             disabled={addingId === wine.id || addedIds.has(wine.id)}
-                            aria-label={`Guardar ${wine.name} en Favoritos`}
-                            title="Guardar en Favoritos"
+                            aria-label={`Marcar ${wine.name} como favorito`}
+                            title="Marcar como favorito"
                           >
                             {addedIds.has(wine.id) ? <Icon name="check" size={16} /> : <Icon name="heart" size={16} />}
                           </button>

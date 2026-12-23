@@ -23,21 +23,26 @@ test("un vino tomado al que le sumás una botella y se la abrís sigue en Ya tom
   await page.goto("/bodega?vista=probados");
   const fila = page.locator(".wine-row", { hasText: "Tomado Uno" }).first();
 
-  // Punto de partida: tomado una vez, sin botellas, y el aviso de qué hace el +.
+  // Punto de partida: tomado una vez y sin botellas.
   await expect(fila).toContainText("Tomado · hoy");
-  await expect(fila).toContainText("Sin botellas · tocá + para sumar una al stock");
+  await expect(fila.locator(".wine-row__qty")).toHaveText("0");
 
-  // + : suma al stock. El vino NO se va de Ya tomados y la fila lo aclara.
-  await fila.getByRole("button", { name: "Sumar una botella" }).click();
-  await expect(fila).toContainText("1 botella en tu bodega · tocá − para abrir una");
+  // + : abre la hoja y suma al stock. El vino NO se va de Ya tomados y el aviso lo aclara.
+  await fila.getByRole("button", { name: "Sumar botellas" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sumar una botella" }).click();
+  await expect(fila.getByRole("button", { name: "1 botella: tocá para sumar o corregir" })).toBeVisible();
   await expect(fila.locator(".wine-row__tomado")).toHaveText(/^Tomado · /);
   await expect(page.getByText(/1 botella sumada al stock/)).toBeVisible();
   await expect(page.getByText(/sigue entre los ya tomados/)).toBeVisible();
 
-  // − : abrir la botella. Cuenta como tomado de nuevo y se ve.
-  await fila.getByRole("button", { name: "Abrir una botella" }).click();
+  // Copa: tomar la botella. Al ser la última pide confirmar; cuenta como tomado de nuevo y se ve.
+  await fila.getByRole("button", { name: "Tomé una botella" }).click();
+  const confirmar = page.getByRole("dialog");
+  await expect(confirmar).toContainText("¿Tomaste la última botella?");
+  expect((await leer(request, u, id)).quantity, "sin confirmar no baja").toBe(1);
+  await confirmar.getByRole("button", { name: "Sí, la tomé" }).click();
   await expect(fila).toContainText("Tomado 2 veces · hoy");
-  await expect(fila).toContainText("Sin botellas · tocá + para sumar una al stock");
+  await expect(fila.locator(".wine-row__qty")).toHaveText("0");
   await expect(page.getByText(/lo tomaste 2 veces/)).toBeVisible();
 
   const w = await leer(request, u, id);
@@ -84,8 +89,9 @@ test("en la ficha abrir cuenta como tomada; quitar sin tomarla es otra acción",
 
   await page.getByRole("button", { name: "Abrí una botella" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Abrí una botella" }).click();
-  await expect(page.locator(".wine-detail-tomado")).toHaveText(/^Tomado · hoy$/);
   await expect(page.getByText(/Botella abierta · te quedan 2/)).toBeVisible();
+  // La ficha recién cuenta las tomas desde la segunda.
+  await expect(page.locator(".wine-detail-tomado")).toHaveCount(0);
   let w = await leer(request, u, id);
   expect([w.tasted, w.consumptionCount, w.quantity]).toEqual([true, 1, 2]);
 
@@ -93,6 +99,12 @@ test("en la ficha abrir cuenta como tomada; quitar sin tomarla es otra acción",
   await expect.poll(async () => (await leer(request, u, id)).quantity).toBe(1);
   w = await leer(request, u, id);
   expect(w.consumptionCount, "quitar sin tomarla no suma una toma").toBe(1);
+
+  await page.getByRole("button", { name: "Abrí una botella" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Abrí una botella" }).click();
+  await expect(page.locator(".wine-detail-tomado")).toHaveText("Tomado 2 veces · hoy");
+  w = await leer(request, u, id);
+  expect([w.tasted, w.consumptionCount, w.quantity]).toEqual([true, 2, 0]);
 });
 
 test("contar el momento de la botella que abriste no la cuenta como otra toma", async ({ request }) => {

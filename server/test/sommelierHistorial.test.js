@@ -380,3 +380,36 @@ test("si además falla el modelo, el respaldo tampoco afirma ausencia (con falla
   assert.equal(ok.res.body.respaldo, true);
   assert.doesNotMatch(ok.res.body.data.answer, /Todavía no tenés/);
 });
+
+test("el último tomado se marca sin alternativa, y la marca se guarda en el historial", () => {
+  const r = armarUltimoTomado(bodega, "Cuál fue el último vino que tomé", dia("2026-12-17"));
+  assert.equal(r.sinAlternativa, true);
+  const Conversacion = require("../src/models/sommelierConversation.model");
+  assert.ok(Conversacion.schema.path("messages").schema.path("sinAlternativa"), "sin el campo, Mongoose la descarta al guardar");
+});
+
+// El servicio real, tomado antes de que `correrAsk` lo reemplace.
+test("guardarTurnoDetallado guarda sinAlternativa en la respuesta, y sólo si viene", async () => {
+  const Conversacion = require("../src/models/sommelierConversation.model");
+  const original = Conversacion.create;
+  const creadas = [];
+  Conversacion.create = async (d) => { creadas.push(d); return { _id: "c1" }; };
+  try {
+    const data = { answer: "Tenés 2", wines: [], followups: [] };
+    await historialSvc.guardarTurnoDetallado({ userId: "u1", question: "¿Qué tengo?", data: { ...data, sinAlternativa: true } });
+    await historialSvc.guardarTurnoDetallado({ userId: "u1", question: "¿Qué abro?", data });
+  } finally {
+    Conversacion.create = original;
+  }
+  assert.equal(creadas[0].messages[1].sinAlternativa, true);
+  assert.equal("sinAlternativa" in creadas[1].messages[1], false);
+});
+
+test("las respuestas de inventario viajan con sinAlternativa, con stock y sin stock", async () => {
+  for (const wines of [bodega, bodega.map((w) => ({ ...w, quantity: 0 }))]) {
+    const { res, llamadas } = await correrAsk({ question: "¿Qué vinos tengo?" }, wines);
+    assert.equal(llamadas.modelo, 0);
+    assert.equal(res.body.data.sinAlternativa, true);
+    assert.equal(llamadas.guardado.data.sinAlternativa, true);
+  }
+});

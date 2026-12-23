@@ -72,6 +72,8 @@ const mensajeSchema = new mongoose.Schema(
     deTuBodega: { type: [vinoResumidoSchema], default: [] },
     paraDescubrir: { type: [vinoResumidoSchema], default: [] },
     repreguntas: { type: [String], default: [] },
+    // Respuesta calculada con la bodega, sin modelo: no hay «otra opción» que pedir.
+    sinAlternativa: { type: Boolean },
     createdAt: { type: Date, default: Date.now },
     // El pulgar de la persona sobre esta respuesta. Sólo en las del asistente.
     feedback: { type: String, enum: ["up", "down"] },

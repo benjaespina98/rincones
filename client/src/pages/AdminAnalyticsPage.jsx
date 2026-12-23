@@ -208,6 +208,8 @@ export default function AdminAnalyticsPage() {
   const prev = data?.previous;
   // Se compara sólo si el período anterior ya se medía entero: si no, el "crecimiento" es un artefacto.
   const comparable = Boolean(prev?.complete);
+  // El período incluye hoy, que no terminó: la variación compara un tramo a medias contra uno entero.
+  const parcial = comparable && Boolean(prev?.partial);
   const empiezaDespues = data?.dataSince && rango && data.dataSince > rango.from;
 
   /**
@@ -340,7 +342,7 @@ export default function AdminAnalyticsPage() {
                   : "Distintas, sin repetir entre días"}
               </small>
               {t.visitorsExact !== false && (
-                <MetricDelta actual={t.visitors} anterior={prev?.totals?.visitors} completo={comparable} />
+                <MetricDelta actual={t.visitors} anterior={prev?.totals?.visitors} completo={comparable} parcial={parcial} />
               )}
             </article>
             <article className="an__card">
@@ -352,7 +354,7 @@ export default function AdminAnalyticsPage() {
               <span className="an__card-label">Pantallas abiertas</span>
               <strong className="an__card-n">{NUM.format(t.views ?? 0)}</strong>
               <small>Todas las veces: la misma persona suma varias</small>
-              <MetricDelta actual={t.views} anterior={prev?.totals?.views} completo={comparable} />
+              <MetricDelta actual={t.views} anterior={prev?.totals?.views} completo={comparable} parcial={parcial} />
             </article>
             {/* No es "sesiones" en el sentido de "de tal hora a tal hora": el
                 reloj se parte en bloques de media hora y se cuenta en cuántos
@@ -362,9 +364,14 @@ export default function AdminAnalyticsPage() {
               <span className="an__card-label">Ratos de uso</span>
               <strong className="an__card-n">{NUM.format(t.sessions ?? 0)}</strong>
               <small title="Bloques de media hora con actividad">Medias horas con actividad</small>
-              <MetricDelta actual={t.sessions} anterior={prev?.totals?.sessions} completo={comparable} />
+              <MetricDelta actual={t.sessions} anterior={prev?.totals?.sessions} completo={comparable} parcial={parcial} />
             </article>
           </div>
+          {parcial && (
+            <p className="an__none">
+              Comparación parcial: este período incluye hoy, que todavía no terminó, y el anterior está completo.
+            </p>
+          )}
           {!comparable && (
             <p className="an__none">
               Sin comparación con el período anterior: todavía no hay datos de ese tramo completo.
