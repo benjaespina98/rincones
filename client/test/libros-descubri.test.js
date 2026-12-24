@@ -15,11 +15,13 @@ describe("libros en Descubrí", () => {
     expect(libros.length).toBeLessThanOrEqual(3);
   });
 
-  it("cada libro está en español y lleva título y enlace https", () => {
+  it("cada libro lleva título, autor y enlace https", () => {
     for (const l of libros) {
       expect(l.title).toBeTruthy();
       expect(l.url).toMatch(/^https:\/\//);
-      expect(l.badge).toBe("En español");
+      // El dato de apoyo es quién lo escribió, no una etiqueta que se repite en los tres.
+      expect(l.byline).toBeTruthy();
+      expect(l.badge).toBe("");
     }
   });
 

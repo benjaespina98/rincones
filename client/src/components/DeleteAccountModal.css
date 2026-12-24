@@ -37,7 +37,7 @@
 .delete-account__titulo {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   color: var(--text);
 }
@@ -58,7 +58,7 @@
   font-size: var(--text-md);
   line-height: 1.5;
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .delete-account__lista {
@@ -83,7 +83,7 @@
   position: absolute;
   left: 4px;
   top: -1px;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   color: var(--danger-text);
 }
 
@@ -97,7 +97,7 @@
   color: var(--accent-text);
   font: inherit;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -120,7 +120,7 @@
 
 .delete-account__label {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--text);
 }
 
@@ -132,7 +132,7 @@
   border-radius: var(--radius-md);
   background: rgb(var(--paper-rgb) / 0.05);
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
 }
 

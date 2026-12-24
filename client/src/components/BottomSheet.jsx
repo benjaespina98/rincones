@@ -43,6 +43,8 @@ export default function BottomSheet({
   /** Texto del botón de cerrar para lectores de pantalla. */
   closeLabel = "Cerrar",
   className = "",
+  /** Hoja corta: sin la ✕ a la vista (sigue ahí para el teclado y los lectores). Se sale con el velo o bajándola. */
+  corta = false,
 }) {
   const panelRef = useSheet(onClose, { enabled: isOpen });
   const [arrastre, setArrastre] = useState(0);
@@ -101,7 +103,7 @@ export default function BottomSheet({
         />
         <div
           ref={panelRef}
-          className={`sheet__panel ${className}`.trim()}
+          className={`sheet__panel ${corta ? "sheet__panel--corta" : ""} ${className}`.replace(/\s+/g, " ").trim()}
           role="dialog"
           aria-modal="true"
           aria-labelledby={tituloId}

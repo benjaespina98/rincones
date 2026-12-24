@@ -100,6 +100,17 @@ const logChange = async (actorUser, action, entityId, before, after) => {
 // El mismo tope de precio que el validador de vinos (`validarVino`).
 const MAX_PRECIO = 100000000;
 
+/**
+ * El precio que este vino tiene puesto en el promedio comunitario: el de la última recompra que trajo uno o, si no hubo,
+ * el cargado en el vino. El primer lote es la compra que describe `purchase` (que se puede editar): manda ésa.
+ */
+const loteDeLaUltimaCompra = (wine) => {
+  const lotes = [...(wine?.lots || [])].map((l, i) => ({ i, addedAt: l.addedAt, price: Number(l.price) || 0 }));
+  lotes.sort((a, b) => new Date(a.addedAt) - new Date(b.addedAt));
+  return (Number(wine?.purchase?.price) > 0 ? lotes.slice(1) : lotes).filter((l) => l.price > 0).at(-1) || null;
+};
+const precioAportado = (wine) => loteDeLaUltimaCompra(wine)?.price || Number(wine?.purchase?.price) || 0;
+
 /** `[{ addedAt, n }]` del cliente → entradas saneadas para devolver a lotes exactos, o null si no sirve. */
 const lotesDeDevolucion = (lotes) => {
   if (!Array.isArray(lotes) || lotes.length === 0 || lotes.length > 50) return null;
@@ -370,7 +381,7 @@ async function findSameWine(userId, { name, winery, line, varietal, vintage }) {
     // Además de la identidad, lo que `createWine` necesita para decir cómo estaba el vino ANTES de fundir el alta
     // (`previo`, que alimenta el «Deshacer»): sin `tasted`/`consumptionCount`/`lastConsumedAt` llegaban undefined y
     // «lo tomé afuera» contaba un probado de más y se «deshacía» a un vino sin historial.
-    .select("name winery line varietal vintage quantity tasted consumptionCount lastConsumedAt restockedAt purchase.price");
+    .select("name winery line varietal vintage quantity tasted consumptionCount lastConsumedAt restockedAt purchase.price lots.price lots.addedAt");
 
   // La cosecha se vuelve a verificar acá aunque la consulta ya la filtró. Son
   // dos líneas y hacen que la función sea correcta por sí sola: si mañana la
@@ -535,9 +546,9 @@ async function createWine(userId, payload, { reintento = false } = {}) {
     // «repuesto» y —sólo si aportó un precio al promedio comunitario— el precio que tenía el vino antes (o null:
     // no había, y el aporte se retira). Sin precio nuevo no hay aporte que revertir y la clave no viaja.
     const aportoPrecio = Number.isFinite(precioDelLote) && precioDelLote > 0;
-    const precioPrevio = Number(yaLoTengo.purchase?.price);
+    const precioPrevio = precioAportado(yaLoTengo);
     const previoRepo = { restockedAt: yaLoTengo.restockedAt || null };
-    if (aportoPrecio) previoRepo.precioAntes = Number.isFinite(precioPrevio) && precioPrevio > 0 ? precioPrevio : null;
+    if (aportoPrecio) previoRepo.precioAntes = precioPrevio > 0 ? precioPrevio : null;
     return { wine: full, merged: true, added: suman, previo: previoRepo };
   }
 
@@ -765,6 +776,7 @@ async function updateWine(userId, id, payload) {
     store,
     purchasedAt,
     image,
+    precioUltimaCompra,
   } = payload;
 
   // La identidad del vino mira primero `line`: si era el mismo texto que el nombre, se corrige junto con él.
@@ -810,7 +822,7 @@ async function updateWine(userId, id, payload) {
   // cargaba el vino sin precio y lo completaba después —el camino más común,
   // porque en el escaneo no siempre se tiene el ticket a mano— nunca aportaba
   // nada, y su propio precio tampoco se le mostraba a él mismo.
-  const precioAnterior = wine.purchase?.price;
+  const precioAnterior = precioAportado(wine);
   if (price !== undefined) wine.purchase = { ...wine.purchase, price: price !== "" ? parseFloat(price) : undefined };
   if (currency !== undefined) wine.purchase = { ...wine.purchase, currency };
   if (store !== undefined) wine.purchase = { ...wine.purchase, store: store?.trim() || undefined };
@@ -939,6 +951,19 @@ async function updateWine(userId, id, payload) {
     if (conStock) updatedWine = conStock;
   }
 
+  // El precio de una recompra vive en su lote. Se corrige ahí, con su propio update: `lots` no viaja en el `save()`.
+  const recompra = precioUltimaCompra !== undefined ? loteDeLaUltimaCompra(updatedWine) : null;
+  if (recompra) {
+    const ruta = `lots.${recompra.i}`;
+    const corregido = Number(precioUltimaCompra) || 0;
+    const conPrecio = await Wine.findOneAndUpdate(
+      { _id: id, userId, [`${ruta}.addedAt`]: recompra.addedAt },
+      corregido > 0 ? { $set: { [`${ruta}.price`]: corregido } } : { $unset: { [`${ruta}.price`]: 1 } },
+      { returnDocument: "after" }
+    );
+    if (conPrecio) updatedWine = conPrecio;
+  }
+
   if (cambioIdentidad) {
     if (!isCuratedWine(identidadPrevia)) {
       await communityWines.retract(identidadPrevia, { userId, wasTrusted: eraConfiable });
@@ -1006,18 +1031,20 @@ async function updateWine(userId, id, payload) {
     });
   }
 
-  if (updatedWine.purchase?.price > 0 && !esNombreProvisorio(updatedWine)) {
-    if (price !== undefined || cambioIdentidad) {
+  const tocoElPrecio = price !== undefined || Boolean(recompra);
+  const aporte = precioAportado(updatedWine);
+  if (aporte > 0 && !esNombreProvisorio(updatedWine)) {
+    if (tocoElPrecio || cambioIdentidad) {
       await winePrices.contribute({
         name: updatedWine.name,
         winery: updatedWine.winery,
         varietal: updatedWine.varietal,
-        price: updatedWine.purchase.price,
-        currency: updatedWine.purchase.currency,
+        price: aporte,
+        currency: updatedWine.purchase?.currency || "ARS",
         userId,
       });
     }
-  } else if (price !== undefined && precioAnterior > 0) {
+  } else if (tocoElPrecio && precioAnterior > 0) {
     await winePrices.retract({
       name: updatedWine.name,
       winery: updatedWine.winery,
@@ -1089,6 +1116,7 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     restockedAntes,
     precioAntes,
     lotes,
+    price,
   } = cuerpo || {};
 
   const invalido = (mensaje) => Object.assign(new Error(mensaje), { codigo: "PARAMETROS_INVALIDOS" });
@@ -1100,6 +1128,12 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
     const n = typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : Number.NaN;
     return Number.isInteger(n) && n >= 0 && n <= MAX_STOCK ? n : undefined;
   };
+  // El precio de ESTA compra (sólo al reponer). Uno que no es creíble se rechaza: guardar la botella y callar que el
+  // precio se perdió es peor que no guardar.
+  const conPrecio = price !== undefined && price !== null;
+  if (conPrecio && !(typeof price === "number" && Number.isFinite(price) && price > 0 && price <= MAX_PRECIO)) {
+    throw invalido("El precio no es válido.");
+  }
   const desdeStockN = enteroNoNegativo(desdeStock);
   const desdeConsumosN = enteroNoNegativo(desdeConsumos);
   // Deshacer una corrección hacia abajo EXIGE decir desde qué stock: sin eso un reintento de red devuelve dos veces.
@@ -1186,7 +1220,7 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
         if (op === "restock") {
           precondicion(HAY_LUGAR_PARA_LOTE, "Este vino ya tiene el máximo de compras registradas.");
         }
-        stages = buildStockStages(op, { $literal: n });
+        stages = buildStockStages(op, { $literal: n }, op === "restock" && conPrecio ? { lote: { price: { $literal: price } } } : undefined);
       }
     }
   }
@@ -1288,7 +1322,7 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
   // cambió. Como último recurso (mucha contención) se aplica igual, sin informar ni tocar contadores.
   const leerAntes = async () => {
     try {
-      return await Wine.findOne({ _id: id, userId }).select("tasted quantity consumptionCount lots");
+      return await Wine.findOne({ _id: id, userId }).select("tasted quantity consumptionCount lots purchase.price");
     } catch {
       return null; // informar es un extra: no puede tirar abajo el ajuste
     }
@@ -1351,6 +1385,19 @@ async function adjustStock(userId, id, cuerpo = {}, salida = {}) {
   const cambiaProbado = abriendo || deshaciendo;
   if (updated && cambiaProbado && antes && typeof antes.tasted === "boolean" && antes.tasted !== updated.tasted) {
     await ajustarStats(userId, { tastedWines: updated.tasted ? 1 : -1 });
+  }
+
+  // Reponer con precio: el aporte va por ESTE vino y se dice qué precio tenía antes, para que «Deshacer» lo devuelva.
+  if (updated && opAplicada === "restock" && conPrecio && !esNombreProvisorio(updated)) {
+    if (antes) salida.precioAntes = precioAportado(antes) || null;
+    await winePrices.contribute({
+      name: updated.name,
+      winery: updated.winery,
+      varietal: updated.varietal,
+      price,
+      currency: updated.purchase?.currency || "ARS",
+      userId,
+    });
   }
 
   // Deshacer una reposición con precio: la muestra del perfil vuelve a lo que era (o se retira si no había). Sólo
@@ -1926,7 +1973,7 @@ async function prepararUnVino(userId, wine) {
      * forma de corregirla, envejece sola dentro de un promedio que nadie puede
      * arreglar. Se va con el vino.
      */
-    if (wine.purchase?.price > 0) {
+    if (precioAportado(wine) > 0) {
       await winePrices.retract({
         name: wine.name,
         winery: wine.winery,
@@ -2001,7 +2048,7 @@ async function bulkAction(userId, ids, action) {
     // Se leen antes de borrar: hacen falta para las estadísticas del usuario y
     // para dejar en la auditoría qué era cada uno, que después no se puede saber.
     const vinos = await Wine.find(filtro)
-      .select("_id name winery varietal type image tasted purchase.price")
+      .select("_id name winery varietal type image tasted purchase.price lots.price lots.addedAt")
       .lean();
     // Los pedidos que ya no existen (borrados en otro dispositivo) también vuelven: ver `inexistentes` abajo.
     if (vinos.length === 0) return { affected: 0, ids: limpios, inexistentes: limpios, omitidos };

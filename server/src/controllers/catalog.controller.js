@@ -637,6 +637,12 @@ const publishReview = async (req, res, next) => {
     if (!String(name || "").trim()) {
       return res.status(400).json({ message: "Falta el nombre del vino" });
     }
+    // La reseña es pública y va al pool compartido: sólo texto y con tope.
+    for (const [valor, max] of [[name, 120], [winery, 120], [varietal, 80], [text, Infinity]]) {
+      if (valor != null && (typeof valor !== "string" || valor.length > max)) {
+        return res.status(400).json({ message: "Hay un dato del vino que no es válido o es demasiado largo" });
+      }
+    }
 
     // El autor se muestra con nombre de pila + avatar. Nunca apellido ni mail.
     let author = { name: "", avatar: "" };

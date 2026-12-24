@@ -1,356 +1,169 @@
+/* La cámara a pantalla completa: el visor arriba, el pie de 180px abajo. */
 .label-scanner {
-  display: grid;
-  gap: 14px;
-  animation: rincon-enter-up 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  --pie: calc(180px + var(--safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--bg);
+  color: var(--text);
+  animation: rincon-fade 200ms var(--ease-out) both;
+}
+
+/* Lo que queda tapado no se puede tocar ni alcanzar con el teclado. */
+:root:has(.label-scanner) :is(.app-topbar, .app-content, .bottom-tabs-container) {
+  visibility: hidden;
 }
 
 .label-scanner__input {
   display: none;
 }
 
-/* Capture frame (idle) */
-.label-scanner__frame {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-card);
-  background:
-    radial-gradient(120% 80% at 50% 30%, rgb(var(--accent-light-rgb) / 0.16), transparent 60%),
-    var(--glass);
-  border: 1px solid var(--line);
-  color: var(--text-muted);
-}
-
-.label-scanner__frame-icon {
-  color: var(--accent-light);
-  opacity: 0.9;
-}
-
-.label-scanner__frame-hint {
-  margin: 0;
-  padding-inline: 24px;
-  text-align: center;
-  text-wrap: balance;
-  font-size: var(--text-base);
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.label-scanner__frame-corner {
+.label-scanner__visor {
   position: absolute;
-  width: 26px;
-  height: 26px;
-  border: 3px solid var(--accent-light);
-}
-
-.label-scanner__frame-corner--tl { top: 14px; left: 14px; border-right: none; border-bottom: none; border-top-left-radius: 10px; }
-.label-scanner__frame-corner--tr { top: 14px; right: 14px; border-left: none; border-bottom: none; border-top-right-radius: 10px; }
-.label-scanner__frame-corner--bl { bottom: 14px; left: 14px; border-right: none; border-top: none; border-bottom-left-radius: 10px; }
-.label-scanner__frame-corner--br { bottom: 14px; right: 14px; border-left: none; border-top: none; border-bottom-right-radius: 10px; }
-
-.label-scanner__actions {
+  inset: 0 0 var(--pie);
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  place-items: center;
+  overflow: hidden;
 }
 
-.label-scanner__actions--una {
-  grid-template-columns: 1fr;
-}
-
-.label-scanner__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 50px;
-  border-radius: var(--radius-chip);
-  border: 1px solid var(--line-strong);
-  background: var(--glass);
-  color: var(--text);
-  font-weight: 700;
-  font-size: var(--text-md);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), filter var(--transition-fast);
-}
-
-.label-scanner__btn:active {
-  transform: scale(0.97);
-}
-
-.label-scanner__btn--primary {
-  border-color: rgb(var(--accent-light-rgb) / 0.4);
-  background: var(--accent-fill);
-  color: var(--paper);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .label-scanner__btn--primary:hover {
-    filter: brightness(1.08);
-  }
-}
-
-.label-scanner__cancel {
-  border: none;
-  background: none;
-  color: var(--text-secondary);
-  font-weight: 600;
-  font-size: var(--text-md);
-  padding: 6px;
-  cursor: pointer;
-}
-
-/* Preview + scanning */
-.label-scanner__preview {
-  position: relative;
-  display: grid;
-  gap: 12px;
-}
-
-.label-scanner__preview img {
-  width: 100%;
-  max-height: 340px;
-  object-fit: contain;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--line);
-  background: var(--bg-deep);
-}
-
-.label-scanner__scanning {
+.label-scanner__visor :is(video, img) {
   position: absolute;
   inset: 0;
-  bottom: 44px;
-  border-radius: var(--radius-control);
-  overflow: hidden;
-  background: rgb(var(--bg-deep-rgb) / 0.35);
-  backdrop-filter: blur(1px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.label-scanner__scan-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, var(--accent-light), transparent);
-  box-shadow: 0 0 16px 2px rgb(var(--accent-light-rgb) / 0.7);
-  animation: scanSweep 1.8s var(--ease-out) infinite;
-}
-
-@keyframes scanSweep {
-  0% { top: 6%; opacity: 0.2; }
-  50% { opacity: 1; }
-  100% { top: 94%; opacity: 0.2; }
-}
-
-/* El estado de la lectura, sobre la foto. */
-.label-scanner__scan-text {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(320px, 88%);
-  margin-bottom: 14px;
-  padding: 10px 16px;
-  border-radius: var(--radius-control);
-  background: rgb(var(--bg-rgb) / 0.8);
-  border: 1px solid var(--line-accent);
-  color: var(--paper);
-  font-size: var(--text-base);
-  font-weight: 600;
-  text-align: left;
-}
-
-.label-scanner__spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgb(var(--paper-rgb) / 0.3);
-  border-top-color: var(--accent-light);
-  border-radius: 50%;
-  animation: rincon-spin 0.8s linear infinite;
-}
-
-.label-scanner__error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface-card);
-  border-radius: var(--radius-card);
-  padding: 11px 13px;
-  color: var(--danger-text);
-  font-size: var(--text-base);
-  font-weight: 500;
-  margin: 0;
-}
-
-/* Fallo de lectura: antes este bloque era inalcanzable porque el padre
-   desmontaba el escáner al recibir onCapture. Ahora el usuario decide. */
-.label-scanner__failure {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
-  animation: rincon-enter-up 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-.label-scanner__failure-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* ══ Cámara viva ═════════════════════════════════════════════════════════
-   El video ocupa el visor entero y el recuadro se dibuja ENCIMA, con el mismo
-   dibujo de esquinas que el modo de archivo — es el mismo lenguaje visual, sólo
-   que ahora está sobre lo que la cámara está viendo en este instante y no sobre
-   un rectángulo vacío antes de sacar la foto. */
-.label-scanner--viva {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Altura explícita en vez de heredar un `flex: 1` de un padre que no la
-   garantiza (el contenedor de la página es un `grid` de alto natural, no un
-   flex a pantalla completa). `dvh` y no `vh`: en el navegador móvil `vh`
-   incluye la barra de direcciones y el visor queda tapado a medias por la
-   barra de disparo. */
-.label-scanner__viewport {
-  position: relative;
-  height: min(60vh, 60dvh, 480px);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  background: var(--ink);
-}
-
-.label-scanner__video {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* El marco de esquinas reutiliza `.label-scanner__frame-corner`, pero acá no
-   tiene aspect-ratio ni fondo propio: es un overlay transparente que cubre casi
-   todo el visor, dejando margen a los costados para que el recuadro no toque
-   el borde de la pantalla. */
-.label-scanner__frame--overlay {
-  position: absolute;
-  inset: 8% 10%;
-  aspect-ratio: auto;
-  background: none;
-  border: none;
-}
-
-.label-scanner__viva-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
+.label-scanner__aviso {
   margin: 0;
-  padding: 8px 16px;
-  border-radius: var(--radius-full);
-  background: rgb(var(--bg-deep-rgb) / 0.6);
-  backdrop-filter: blur(3px);
-  color: var(--paper);
-  font-size: var(--text-xs);
-  font-weight: 600;
+  padding: 0 24px;
   text-align: center;
-  max-width: 86%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--text-muted);
 }
 
-/* La barra de disparo: galería a la izquierda, el botón grande al centro,
-   cancelar a la derecha — la misma anatomía que cualquier app de cámara, que es
-   justamente el punto: no hay que aprender una interfaz nueva para algo que
-   todo el mundo ya sabe usar. */
-.label-scanner__viva-bar {
-  display: grid;
-  grid-template-columns: 52px 1fr 52px;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 4px 0;
-}
-
-.label-scanner__viva-secondary {
+.label-scanner__cerrar {
+  position: absolute;
+  top: calc(16px + var(--safe-area-inset-top));
+  left: 12px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  margin: 0 auto;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--glass);
-  color: var(--text-secondary);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgb(var(--ink-rgb) / 0.55);
+  color: var(--paper);
   cursor: pointer;
 }
 
-.label-scanner__viva-secondary:active {
-  transform: scale(0.94);
+.label-scanner__pie {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--pie);
+  padding: 0 20px var(--safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: 1fr 76px 1fr;
+  align-items: center;
+  justify-items: center;
+}
+
+.label-scanner__pie--columna {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.label-scanner__texto {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  cursor: pointer;
 }
 
 .label-scanner__shutter {
-  justify-self: center;
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  border: 3px solid var(--paper);
-  background: rgb(var(--paper-rgb) / 0.12);
-  cursor: pointer;
+  width: 72px;
+  height: 72px;
   padding: 0;
-}
-
-.label-scanner__shutter:active .label-scanner__shutter-ring {
-  transform: scale(0.85);
-}
-
-.label-scanner__shutter-ring {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
+  border: 4px solid var(--bg);
+  border-radius: var(--radius-full);
+  outline: 3px solid var(--paper);
   background: var(--paper);
-  transition: transform var(--transition-fast);
+  cursor: pointer;
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
 
-.label-scanner__manual-link {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  min-height: 44px;
-  padding: 4px 12px;
+.label-scanner__shutter:active {
+  transform: scale(0.94);
+}
+
+.label-scanner__shutter:disabled {
+  opacity: 0.4;
+}
+
+/* El aro blanco es el botón mismo: el foco va por afuera. */
+.label-scanner__shutter:focus-visible {
+  box-shadow: 0 0 0 6px var(--bg), 0 0 0 9px var(--focus-ring-color);
+}
+
+.label-scanner__primario {
+  width: 100%;
+  max-width: 400px;
+  height: 50px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent-fill);
+  color: var(--paper);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 
-.label-scanner__spinner--lg {
-  width: 30px;
-  height: 30px;
-  border-width: 3px;
+.label-scanner__error {
+  margin: 0;
+  max-width: 400px;
+  text-align: center;
+  font-size: var(--text-sm);
 }
 
-.label-scanner__manual-link:active,
-.label-scanner__cancel:active {
-  opacity: 0.6;
+.label-scanner__leyendo {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.label-scanner__spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgb(var(--paper-rgb) / 0.2);
+  border-top-color: var(--accent-light);
+  border-radius: 50%;
+  animation: rincon-spin 0.8s linear infinite;
+}
+
+/* Un teléfono acostado no tiene 180px para el pie. */
+@media (max-height: 480px) {
+  .label-scanner {
+    --pie: calc(112px + var(--safe-area-inset-bottom));
+  }
+}
+
+/* En escritorio el lateral sigue a mano. */
+@media (min-width: 1024px) {
+  :root:has(.label-scanner) .bottom-tabs-container {
+    visibility: visible;
+  }
+
+  .label-scanner {
+    left: var(--sidebar-width);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .label-scanner,
-  .label-scanner__failure,
-  .label-scanner__scan-line {
+  .label-scanner {
     animation: none;
   }
 }

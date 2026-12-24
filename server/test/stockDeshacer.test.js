@@ -911,3 +911,71 @@ test("6. reponer no deja crecer `lots` sin límite: con el tope de lotes lleno, 
   const consumir = await correr(lleno, { delta: -1 });
   assert.equal(consumir.error, undefined);
 });
+
+test("reponer con precio: queda en el lote nuevo de ESE vino, aporta al promedio y dice el precio de antes", async () => {
+  const llamadas = [];
+  const original = winePrices.contribute;
+  winePrices.contribute = async (a) => { llamadas.push(a); };
+  try {
+    const doc = vino([lote(1, 0)], { name: "Nicasia", winery: "Catena", varietal: "Blend", purchase: { price: 9000 } });
+    const r = await correr(doc, { delta: 2, price: 12500 });
+    assert.equal(r.error, undefined);
+    assert.equal(r.wine.quantity, 2);
+    assert.equal(r.wine.lots.length, 2);
+    assert.equal(r.wine.lots[1].price, 12500);
+    assert.equal(r.salida.precioAntes, 9000);
+    assert.equal(llamadas.length, 1);
+    assert.equal(llamadas[0].price, 12500);
+    assert.equal(llamadas[0].userId, "u1");
+
+    llamadas.length = 0;
+    const sinPrecio = await correr(doc, { delta: 1 });
+    assert.equal("precioAntes" in sinPrecio.salida, false);
+    assert.equal(llamadas.length, 0);
+  } finally {
+    winePrices.contribute = original;
+  }
+});
+
+test("el precio de antes es el de la última recompra, no sólo el cargado en el vino", async () => {
+  const original = winePrices.contribute;
+  winePrices.contribute = async () => {};
+  try {
+    const doc = vino([lote(1, 0), lote(1, 1, { anio: 24, price: 100 })], { name: "Nicasia", winery: "Catena", varietal: "Blend" });
+    const r = await correr(doc, { delta: 1, price: 200 });
+    assert.equal(r.salida.precioAntes, 100, "deshacer vuelve a la muestra de 100 en vez de retirarla");
+  } finally {
+    winePrices.contribute = original;
+  }
+});
+
+test("borrar un vino retira del promedio también el precio que vino en una recompra", async () => {
+  const o = { f: Wine.findOne, d: Wine.deleteOne, uf: User.findById, uu: User.updateOne, r: winePrices.retract };
+  const retirados = [];
+  winePrices.retract = async (a) => { retirados.push(a); };
+  User.findById = async () => ({ _id: "u1", email: "a@example.test", role: "user" });
+  User.updateOne = async () => ({});
+  Wine.deleteOne = async () => ({ deletedCount: 1 });
+  try {
+    for (const [lots, veces] of [[[lote(1, 0), lote(1, 1, { anio: 24, price: 100 })], 1], [[lote(1, 1)], 0]]) {
+      retirados.length = 0;
+      Wine.findOne = async () => vino(lots, { name: "Nicasia", winery: "Catena", varietal: "Blend" });
+      assert.equal(await winesService.deleteWine("u1", "w1"), true);
+      assert.equal(retirados.length, veces);
+    }
+  } finally {
+    Wine.findOne = o.f;
+    Wine.deleteOne = o.d;
+    User.findById = o.uf;
+    User.updateOne = o.uu;
+    winePrices.retract = o.r;
+  }
+});
+
+test("reponer con un precio que no es creíble es 400 y no escribe nada", async () => {
+  for (const price of [0, -5, "12500", Number.NaN, Number.POSITIVE_INFINITY, 100000001, { $gt: 0 }]) {
+    const r = await correr(vino([lote(1, 1)]), { delta: 1, price });
+    assert.equal(r.error?.codigo, "PARAMETROS_INVALIDOS", String(price));
+    assert.equal(r.etapas, undefined);
+  }
+});

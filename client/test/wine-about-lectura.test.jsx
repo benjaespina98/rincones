@@ -8,7 +8,8 @@ const wine = { _id: "1", name: "Nicasia", winery: "Catena Zapata", varietal: "Ma
 describe("WineAbout: la descripción se abre en el lugar", () => {
   it("el arranque es texto leíble (no un botón que lo tape) y hay un solo control", () => {
     render(<WineAbout info={{ summary: largo, body: "Pide carne.", funFact: "Nace en piedra.", known: true }} wine={wine} />);
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    // El otro botón es la «i» de «Servir».
+    expect(screen.getAllByRole("button", { name: /leer/i })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Leer más" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("dialog")).toBeNull();
   });

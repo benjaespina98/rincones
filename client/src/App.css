@@ -63,7 +63,7 @@ html {
   background: var(--surface-2);
   color: var(--text);
   font-family: var(--font-family-base);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-lg);
   text-align: center;
   text-decoration: none;
@@ -103,15 +103,9 @@ html {
   filter: none;
 }
 
-.button--block {
-  width: 100%;
-}
-
 .button--primary {
   background: var(--accent-fill);
-  border-color: rgb(var(--accent-light-rgb) / 0.16);
   color: var(--paper);
-  box-shadow: var(--shadow-accent);
 }
 
 /* El hover aclara y nada más. El halo violeta de 28px que había acá hacía que
@@ -123,22 +117,8 @@ html {
   }
 }
 
-.button--secondary {
-  background: rgb(var(--paper-rgb) / 0.06);
-  border-color: rgb(var(--paper-rgb) / 0.1);
-  color: var(--text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .button--secondary:hover {
-    background: rgb(var(--paper-rgb) / 0.12);
-    border-color: rgb(var(--paper-rgb) / 0.16);
-  }
-}
-
 .button--ghost {
-  background: rgb(var(--bg-rgb) / 0.45);
-  border-color: var(--line-strong);
+  background: transparent;
   color: var(--text-secondary);
 }
 
@@ -150,17 +130,6 @@ html {
   }
 }
 
-.button--danger {
-  background: var(--danger-fill);
-  border-color: rgb(var(--danger-rgb) / 0.3);
-  color: var(--paper);
-}
-
-/* Acá vivían `.page-header` y sus dos descendientes: una cápsula con blur para
-   el encabezado de "Explorar", pantalla que ya no existe. Ninguna página la
-   usaba —el encabezado de cada una lo pone AppLayout— y con el título grande de
-   la fase 3 ya no hay a qué volver. */
-
 /* ── Badge ── */
 .badge {
   display: inline-block;
@@ -169,7 +138,7 @@ html {
   background: var(--accent-muted);
   color: var(--text);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-transform: capitalize;
 }
 
@@ -221,7 +190,7 @@ html {
 .empty-title {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -296,7 +265,7 @@ html {
 .error-state__title {
   margin: 0;
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -338,11 +307,11 @@ html {
 }
 
 .stars--lg .stars__track {
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
 }
 
 .stars__base {
-  color: rgb(var(--paper-rgb) / 0.16);
+  color: var(--star-off);
 }
 
 .stars__fill {
@@ -351,13 +320,12 @@ html {
   left: 0;
   overflow: hidden;
   color: var(--gold);
-  filter: drop-shadow(0 1px 3px rgb(var(--gold-rgb) / 0.4));
 }
 
 .stars__value {
   font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--gold-soft);
+  font-weight: var(--weight-bold);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -380,9 +348,9 @@ select {
   width: 100%;
   min-height: 44px;
   padding: 0.875rem var(--space-md);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-rgb) / 0.98);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background-color: var(--surface-base);
   color: var(--text);
   font-size: var(--text-lg);
   font-family: var(--font-family-base);
@@ -409,8 +377,8 @@ input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
+  border-color: var(--accent-light);
+  box-shadow: none;
 }
 
 input::placeholder,
@@ -439,8 +407,8 @@ input:-webkit-autofill:active,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
   -webkit-text-fill-color: var(--text);
-  -webkit-box-shadow: 0 0 0 1000px rgb(var(--bg-rgb) / 0.98) inset;
-  box-shadow: 0 0 0 1000px rgb(var(--bg-rgb) / 0.98) inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-overlay) inset;
+  box-shadow: 0 0 0 1000px var(--surface-overlay) inset;
   caret-color: var(--text);
   transition: background-color 9999s ease-out 0s;
 }
@@ -448,8 +416,8 @@ select:-webkit-autofill {
 @media (hover: hover) and (pointer: fine) {
   input:-webkit-autofill:hover {
     -webkit-text-fill-color: var(--text);
-    -webkit-box-shadow: 0 0 0 1000px rgb(var(--bg-rgb) / 0.98) inset;
-    box-shadow: 0 0 0 1000px rgb(var(--bg-rgb) / 0.98) inset;
+    -webkit-box-shadow: 0 0 0 1000px var(--surface-overlay) inset;
+    box-shadow: 0 0 0 1000px var(--surface-overlay) inset;
     caret-color: var(--text);
     transition: background-color 9999s ease-out 0s;
   }
@@ -459,8 +427,8 @@ select:-webkit-autofill {
    propiedad, así que sin esto un campo autocompletado era el único de la app
    que no se marcaba al enfocarse. */
 input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px rgb(var(--bg-rgb) / 0.98) inset, var(--focus-ring);
-  box-shadow: 0 0 0 1000px rgb(var(--bg-rgb) / 0.98) inset, var(--focus-ring);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-overlay) inset, var(--focus-ring);
+  box-shadow: 0 0 0 1000px var(--surface-overlay) inset, var(--focus-ring);
 }
 
 input[type="checkbox"],
@@ -499,11 +467,6 @@ select:disabled {
     min-height: 48px;
     font-size: var(--text-lg);
   }
-
-  .page-header {
-    margin-bottom: var(--space-md);
-    padding: var(--space-md);
-  }
 }
 
 /* Acá había un fondo distinto para pantallas de menos de 520px: un degradado
@@ -512,29 +475,18 @@ select:disabled {
    para darle a los teléfonos, que son el caso principal, un fondo diferente al
    de todos los demás. Justo lo contrario de tener un solo fondo. */
 
-/* ── Stock stepper (used by Mi Bodega cards + Wine Detail) ── */
-.wine-qty-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* El "+"/"−" del stock: 40px, no 32.
-   Es el control que más se toca de la bodega y el que estaba más chico. 32px con
-   los dos botones a 10px de distancia es una invitación a errarle, y cuando le
-   errás no pasa nada visible —así que se siente como "no me deja sumar botellas"
-   y no como "toqué al lado"—. */
+/* El − y el + de una cantidad: 44px, sin caja. */
 .qty-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-2);
+  border-radius: var(--radius-control);
+  border: 0;
+  background: none;
   color: var(--text);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   font-size: var(--text-md);
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
@@ -542,9 +494,7 @@ select:disabled {
 
 @media (hover: hover) and (pointer: fine) {
   .qty-btn:hover:not(:disabled) {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--paper);
+    background: var(--surface-raised);
   }
 }
 
@@ -557,33 +507,6 @@ select:disabled {
   cursor: not-allowed;
 }
 
-.wine-qty {
-  min-width: 30px;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text);
-  text-align: center;
-  /* Los dígitos no cambian de ancho al pasar de 1 a 2 (ni de 9 a 10): sin esto
-     los botones + y − se corren solos mientras contás botellas. */
-  font-variant-numeric: tabular-nums;
-}
-
-/* El número rebota cuando cambia. Es la única confirmación de que el toque en
-   + o − hizo algo: el número nuevo aparecía en el mismo lugar, del mismo color
-   y del mismo tamaño que el viejo, así que en un pulgar apurado no se
-   distinguía de "no pasó nada". `inline-block` es necesario para que un span de
-   texto acepte `transform`. */
-.wine-qty__n {
-  display: inline-block;
-  animation: rincon-pop 220ms var(--ease-spring) both;
-}
-
-/* Acá vivía `.wine-qty-controls__label`, el rótulo "AJUSTÁ TU STOCK" adentro
-   del stepper. Se fue al pasar el stepper a compartir renglón con los chips de
-   estado: el rótulo empujaba a los tres controles a apilarse, y lo que decía ya
-   lo dice la línea de abajo ("Ajustá tu stock con − y +") una sola vez, para
-   los tres. El detalle de qué NO hace sigue en el aria-label de cada botón. */
-
 /* ============================================================
    Shared edit form + action buttons
    Used by Agregar (scan), Detalle del vino, and Wishlist — global
@@ -594,8 +517,7 @@ select:disabled {
   gap: 0.6rem;
 }
 
-.scan-edit-grid--two,
-.scan-edit-grid--purchase {
+.scan-edit-grid--two {
   grid-template-columns: 1fr 1fr;
 }
 
@@ -609,7 +531,7 @@ select:disabled {
 }
 
 .scan-edit-campo__etiqueta {
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   line-height: 1.2;
   color: var(--text-secondary);
 }
@@ -619,9 +541,9 @@ select:disabled {
   width: 100%;
   min-height: 46px;
   padding: 0.75rem 0.85rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: rgb(var(--surface-raised-rgb) / 0.9);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background-color: var(--surface-base);
   color: var(--text);
   font-family: var(--font-family-base);
   font-size: var(--text-lg);
@@ -637,7 +559,6 @@ select:disabled {
 .scan-edit-textarea:focus {
   outline: none;
   border-color: var(--accent-light);
-  box-shadow: var(--focus-ring);
 }
 
 .scan-section-divider {
@@ -646,12 +567,12 @@ select:disabled {
   gap: 10px;
   margin: 6px 0 2px;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-secondary);
 }
 
 .scan-section-divider small {
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-muted);
@@ -670,10 +591,6 @@ select:disabled {
   gap: 0.5rem;
 }
 
-.result-actions--column {
-  grid-template-columns: 1fr;
-}
-
 .btn-add,
 .btn-cancel {
   display: inline-flex;
@@ -683,7 +600,7 @@ select:disabled {
   min-height: 46px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--text-md);
   cursor: pointer;
   transition: transform var(--transition-fast), filter var(--transition-fast), background var(--transition-fast);
@@ -743,97 +660,16 @@ select:disabled {
    administración lo mira un puñado de gente, y lo estaban pagando todos.
    ============================================================ */
 
-/* ══ Chip de dos estados ═══════════════════════════════════════════════════
-   Un dato que además se cambia tocándolo: "Probado / Sin probar", "Favorito".
-
-   Vive acá y no en la hoja de una pantalla porque la MISMA acción aparecía con
-   dos formas distintas: en la bodega era un chip con su palabra y en la ficha
-   del vino un ícono suelto sin texto. Dos maneras de decir lo mismo obligan a
-   aprender la app dos veces, y hacen que se sienta escrita por dos personas.
-
-   Encendido es afirmativo (verde) y apagado es neutro (contorno tenue): que algo
-   no haya pasado todavía no es un error ni una alerta.
-   ═══════════════════════════════════════════════════════════════════════════ */
-.toggle-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  /* 40px: el mínimo con el que un dedo acierta. */
-  min-height: 40px;
-  padding: 0 13px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast), transform var(--transition-fast);
-}
-
-/* El ícono festeja el encendido; el chip no. Animar la pastilla entera movería
-   el texto de al lado y se leería como un salto de layout. */
-.toggle-chip.is-on .icon {
-  animation: rincon-pop 220ms var(--ease-spring) both;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .toggle-chip:hover:not(:disabled) {
-    border-color: var(--line-accent);
-    color: var(--text);
-  }
-}
-
-.toggle-chip:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.toggle-chip.is-on {
-  border-color: rgb(var(--success-rgb) / 0.4);
-  background: rgb(var(--success-rgb) / 0.16);
-  color: var(--success-text);
-}
-
-/* Favorito enciende en el color de favoritos y no en verde: son dos cosas
-   distintas y compartir color las haría parecer la misma. */
-.toggle-chip.is-on--fav {
-  border-color: rgb(var(--favorite-rgb) / 0.45);
-  background: rgb(var(--favorite-rgb) / 0.14);
-  color: var(--favorite);
-}
-
-/* ══ Segmentado ═══════════════════════════════════════════════════════════
-   Elegir UNA vista entre pocas, con su número al lado: "En stock 49 · Todos 64",
-   "Todos 12 · Favoritos 3".
-
-   Es global porque el mismo control aparecía en dos pantallas con dos aspectos
-   distintos —chips sueltos en Guardados, segmentado en la bodega— para hacer
-   exactamente lo mismo. La forma comunica la regla: al estar unidos en una
-   cápsula se lee que son excluyentes y que siempre hay uno activo, cosa que unos
-   chips sueltos no dicen.
-   ═══════════════════════════════════════════════════════════════════════════ */
-/* ── POR QUÉ PUEDE DESPLAZARSE ─────────────────────────────────────────────
-   Con tres opciones cortas entraban siempre. La cuarta de Mi Bodega —"Quiero
-   probar", que antes era una pestaña entera de la barra de abajo— no entra en
-   un teléfono de 360px sin achicar la letra hasta volverla ilegible o sin
-   sacarle los números, que son justamente lo que evita tocar para averiguar
-   qué hay del otro lado.
-
-   Entonces: los botones nunca se encogen por debajo de su texto (`flex-shrink:
-   0`) y crecen a repartirse el ancho sólo cuando sobra (`flex-grow: 1`). Si no
-   sobra, la cápsula se desplaza. La barra del sistema se oculta porque la
-   señal de que hay más es la opción cortada en el borde, no una regla gris; y
-   el botón activo se trae a la vista solo al cambiar de vista (ver
-   Segmented.jsx), así que nunca queda elegido algo que no se ve. */
+/* ══ Pestañas de texto ═════════════════════════════════════════════════════
+   Elegir UNA vista entre pocas: texto y un subrayado violeta que se desliza hasta la activa (ver Segmented.jsx).
+   Si no entran, la fila se desplaza; la activa se trae sola a la vista. */
 .segmented {
   position: relative;
   display: flex;
-  padding: 3px;
-  border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.08);
+  gap: 24px;
+  border-bottom: 1px solid var(--divider);
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -844,47 +680,38 @@ select:disabled {
 }
 
 .segmented__btn {
-  position: relative;
-  z-index: 1;
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  /* 40px como todo control tocable de la app. */
-  min-height: 40px;
-  padding: 0 8px;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-chip);
   background: none;
   color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast),
-    transform var(--transition-fast);
 }
 
 .segmented__btn.is-active {
   color: var(--text);
 }
 
-/* ── EL INDICADOR QUE SE DESLIZA ──────────────────────────────────────────
-   Ver el comentario largo en Segmented.jsx. Va detrás de los botones
-   (z-index 0 contra el 1 de ellos) y se mueve con transform, que es lo unico
-   que un navegador anima sin repintar. */
+/* El foco va por dentro: el contenedor recorta lo que se sale. */
+.segmented__btn:focus-visible {
+  outline-offset: -2px;
+}
+
 .segmented__indicador {
   position: absolute;
-  top: 3px;
   left: 0;
-  bottom: 3px;
-  z-index: 0;
-  border-radius: var(--radius-chip);
-  background: rgb(var(--paper-rgb) / 0.16);
-  box-shadow: var(--shadow-sm);
-  transition: transform 320ms var(--ease-ios), width 320ms var(--ease-ios);
-  will-change: transform, width;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent-light);
+  transition: transform 260ms var(--ease-ios), width 260ms var(--ease-ios);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -893,17 +720,10 @@ select:disabled {
   }
 }
 
-/* El número de cada opción: dice qué vas a encontrar del otro lado antes de
-   tocar, así no hay que ir a mirar para volver. */
 .segmented__n {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  color: var(--text-muted);
-}
-
-.segmented__btn.is-active .segmented__n {
   color: var(--text-secondary);
 }
 
@@ -930,38 +750,11 @@ button,
 [role="tab"],
 .app-topbar,
 .bottom-tabs-container,
-.toggle-chip,
 .chip,
 .segmented {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-}
-
-/* La fila de vino es un botón del ancho de la tarjeta. Lo que se achica es la CARD entera
-   (`.wine-row:has(...)`, ver BodyPage.css), no el botón: por eso acá no se escala. El velo
-   cubre la card de borde a borde (`inset` negativo, recortado por su `overflow: hidden`). */
-.wine-row__main {
-  position: relative;
-}
-
-.wine-row__main::before {
-  content: "";
-  position: absolute;
-  inset: -24px;
-  z-index: 1;
-  background: rgb(var(--paper-rgb) / 0.06);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms var(--ease-out);
-}
-
-.wine-row__main:not(:disabled):active {
-  transform: none;
-}
-
-.wine-row__main:not(:disabled):active::before {
-  opacity: 1;
 }
 
 @media (hover: none) and (pointer: coarse) {

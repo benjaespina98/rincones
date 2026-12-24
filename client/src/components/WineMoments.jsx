@@ -1,9 +1,8 @@
 import { forwardRef, useState } from "react";
 import Icon from "./Icon";
+import CollapsibleSection from "./CollapsibleSection";
 import Dropdown from "./Dropdown";
-import EmptyState from "./EmptyState";
 import ErrorState from "./ErrorState";
-import LoadingSkeleton from "./LoadingSkeleton";
 import StarRating from "./StarRating";
 import BottomSheet from "./BottomSheet";
 import ConfirmModal from "./ConfirmModal";
@@ -63,34 +62,14 @@ const WineMoments = forwardRef(function WineMoments(
   const [aBorrar, setABorrar] = useState(null);
 
   return (
-    <section className="wine-moments" ref={momentsRef}>
-      <div className="wine-moments__header">
-        {/* "Privado" dicho con todas las letras, y no por prolijidad: en la
-            misma pantalla, tu opinión SÍ se publica. Sin el cartel, alguien
-            que acaba de leer "Se publica" arriba tiene motivos para dudar de
-            dónde termina lo que escribe acá —y con quién comió, dónde y qué
-            sintió es lo más personal que guarda la app—. */}
-        <h3>
-          Momentos
-          <span className="wine-moments__private" title="Nadie más puede verlos">
-            <Icon name="lock" size={12} /> Sólo vos
-          </span>
-        </h3>
-        {/* El botón del encabezado sólo cuando YA hay momentos.
-            Con el diario vacío, esta acción se decía dos veces a la vez:
-            acá arriba como "+ Agregar" y ocho centímetros más abajo como
-            "Registrar un momento", los dos abriendo el mismo formulario.
-            Dos botones para una acción no dan a elegir nada, sólo hacen
-            dudar de si hacen lo mismo. Con la lista vacía manda el estado
-            vacío, que además explica qué es un momento; con la lista llena
-            el estado vacío no existe y manda éste. */}
-        {!showMomentForm && moments.length > 0 && (
-          <button type="button" className="wine-moments__add-btn" onClick={onNew}>
-            <Icon name="plus" size={14} /> Agregar
-          </button>
-        )}
-      </div>
-
+    <div className="wine-moments" ref={momentsRef}>
+      <CollapsibleSection
+        id="momento"
+        title={momentDraft._id ? "Editar el momento" : "Contar un momento"}
+        hint="Sólo vos"
+        abierto={showMomentForm}
+        onToggle={(abrir) => (abrir ? onNew() : onCancel())}
+      >
       {showMomentForm && (
         <form className="moment-form" onSubmit={handleSaveMoment}>
           <Dropdown
@@ -181,43 +160,23 @@ const WineMoments = forwardRef(function WineMoments(
             </div>
           </div>
 
-          {/* Sin estrellas acá: eran la segunda fila de cinco estrellas en
-              la misma ficha, dos secciones más abajo de "Tu opinión"
-              (WineOpinion, que ya consolidó las dos que había antes en
-              una — ver el comentario ahí). Volver a preguntar el puntaje
-              al cargar un momento se sentía como que la app ya se había
-              olvidado de lo que acababas de tocar arriba. "Tu opinión"
-              sigue siendo el único lugar de la ficha donde se puntúa. */}
-          <div className="result-actions">
-            <button type="button" className="btn-cancel" onClick={onCancel} disabled={savingMoment}>
+          {/* Sin estrellas acá: se puntúa en un solo lugar, arriba de la ficha. */}
+          <div className="ficha-botones">
+            <button type="button" className="ficha-enlace" onClick={onCancel} disabled={savingMoment}>
               Cancelar
             </button>
-            <button type="submit" className="btn-add" disabled={savingMoment}>
+            <button type="submit" className="btn btn--primary btn--md" disabled={savingMoment}>
               {savingMoment ? "Guardando…" : momentDraft._id ? "Guardar cambios" : "Guardar momento"}
             </button>
           </div>
         </form>
       )}
+      </CollapsibleSection>
 
-      {momentsLoading ? (
-        <LoadingSkeleton type="inline" count={2} />
-      ) : momentsFailed ? (
+      {/* Los que ya contaste, a la vista. */}
+      {momentsFailed ? (
         <ErrorState title="No se pudieron cargar tus momentos" onRetry={loadMoments} compact />
-      ) : moments.length === 0 ? (
-        !showMomentForm && (
-          <EmptyState
-            illustration="diario"
-            title="Sin momentos todavía"
-            // La única frase de la sección que dice qué es un momento. El
-            // encabezado dice "Momentos · Sólo vos" y con eso no alcanza:
-            // se entiende que es privado, no qué se escribe adentro.
-            hint="Con quién lo tomaste, dónde y qué te pareció."
-            actionLabel="Registrar un momento"
-            onAction={onNew}
-            compact
-          />
-        )
-      ) : (
+      ) : momentsLoading || moments.length === 0 ? null : (
         <ul className="moment-list">
           {moments.map((moment) => (
             <li key={moment._id} className="moment-item">
@@ -242,9 +201,6 @@ const WineMoments = forwardRef(function WineMoments(
                 {moment.emotion && <span>{emotionLabel(moment.emotion)}</span>}
               </div>
               {moment.notes && <p className="moment-item__notes">{moment.notes}</p>}
-              {/* Antes abrían la imagen suelta en otra pestaña: se salía de
-                  la app para ver una foto propia. Ahora el mismo visor que
-                  la foto del vino, con la fecha del momento al pie. */}
               {moment.photos?.length > 0 && (
                 <div className="moment-item__photos">
                   {moment.photos.map((src, i) => (
@@ -270,16 +226,16 @@ const WineMoments = forwardRef(function WineMoments(
         </ul>
       )}
 
-      <BottomSheet isOpen={Boolean(opciones)} onClose={() => setOpciones(null)} title="Momento">
-        <div className="moment-actions">
-          <button type="button" onClick={() => { onEdit(opciones); setOpciones(null); }}>
-            <Icon name="pencil" size={18} /> Editar
+      <BottomSheet isOpen={Boolean(opciones)} corta onClose={() => setOpciones(null)} title="Momento">
+        <div>
+          <button type="button" className="sheet-accion" onClick={() => { onEdit(opciones); setOpciones(null); }}>
+            Editar
           </button>
-          <button type="button" disabled={sharingCard} onClick={() => { shareAsCard(opciones); setOpciones(null); }}>
-            <Icon name="share" size={18} /> Compartir como imagen
+          <button type="button" className="sheet-accion" disabled={sharingCard} onClick={() => { shareAsCard(opciones); setOpciones(null); }}>
+            Compartir como imagen
           </button>
-          <button type="button" className="is-danger" onClick={() => { setABorrar(opciones); setOpciones(null); }}>
-            <Icon name="trash" size={18} /> Borrar
+          <button type="button" className="sheet-accion sheet-accion--peligro" onClick={() => { setABorrar(opciones); setOpciones(null); }}>
+            Borrar
           </button>
         </div>
       </BottomSheet>
@@ -294,7 +250,7 @@ const WineMoments = forwardRef(function WineMoments(
         onConfirm={() => { onDelete(aBorrar); setABorrar(null); }}
         onCancel={() => setABorrar(null)}
       />
-    </section>
+    </div>
   );
 });
 

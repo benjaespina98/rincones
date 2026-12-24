@@ -10,7 +10,6 @@ import EmptyIllustration, { NOMBRES_ILUSTRACION } from "../components/EmptyIllus
 import ErrorState from "../components/ErrorState";
 import LoadingSkeleton from "../components/LoadingSkeleton";
 import WineArtwork from "../components/WineArtwork";
-import BodegaResumen from "../components/BodegaResumen";
 import "./StyleguidePage.css";
 
 /**
@@ -360,20 +359,6 @@ export default function StyleguidePage() {
             </div>
           ))}
         </div>
-      </Seccion>
-
-      <Seccion
-        titulo="BodegaResumen"
-        nota="Describe lo que se esta viendo y no la coleccion entera: con un filtro puesto, un numero traido del servidor hablaria de otra cosa que la lista de abajo."
-      >
-        <BodegaResumen wines={VINOS_DEMO} />
-        <p className="sg__nota">
-          Sin nada puntuado el promedio no aparece: un cero se lee como “mis vinos
-          son malos” en vez de “todavia no puntuaste”.
-        </p>
-        <BodegaResumen wines={VINOS_DEMO.map((w) => ({ ...w, rating: 0 }))} />
-        <p className="sg__nota">Y con la bodega vacia no dibuja ningun marco.</p>
-        <BodegaResumen wines={[]} />
       </Seccion>
 
       <Seccion titulo="Estados" nota="Vacío, error y cargando, que son los que nadie mira hasta que fallan.">

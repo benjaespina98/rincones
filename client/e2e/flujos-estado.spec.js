@@ -85,10 +85,13 @@ test("un vino sin botellas y sin probar no desaparece: aparece en «Sin stock» 
   const w = await crear(request, u, { name: "Sin Stock Uno", winery: "SS", varietal: "Malbec", quantity: 2 });
   await entrar(page, u);
   await page.goto(`/vino/${w._id}`);
-  const quitar = page.getByRole("button", { name: /Quitar una sin tomarla/ });
-  await quitar.click();
-  await expect.poll(async () => (await leer(request, u, w._id)).quantity).toBe(1);
-  await quitar.click();
+  // Corregir a 0 desde la hoja: no es una toma.
+  await page.getByRole("button", { name: "2 botellas: corregir cantidad" }).click();
+  const hoja = page.getByRole("dialog");
+  await hoja.getByRole("button", { name: "Una botella menos" }).click();
+  await hoja.getByRole("button", { name: "Una botella menos" }).click();
+  expect((await leer(request, u, w._id)).quantity, "mover el número no guarda").toBe(2);
+  await hoja.getByRole("button", { name: "Dejar en 0" }).click();
   await expect.poll(async () => (await leer(request, u, w._id)).quantity).toBe(0);
   await expect(page.getByText(/sigue en «Sin stock»/)).toBeVisible();
   expect((await leer(request, u, w._id)).tasted).toBe(false);
@@ -100,26 +103,25 @@ test("un vino sin botellas y sin probar no desaparece: aparece en «Sin stock» 
   await pestania.first().click();
   const fila = page.locator(".wine-row", { hasText: "Sin Stock Uno" }).first();
   await expect(fila).toBeVisible();
-  await expect(fila.locator(".wine-row__qty")).toHaveText("0");
 
   // Sumar una: vuelve a En stock y la pestaña «Sin stock» deja de hacer falta.
-  await fila.getByRole("button", { name: "Sumar botellas" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Sumar una botella" }).click();
+  await fila.getByRole("button", { name: /^Volví a comprar/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Agregar" }).click();
   await expect.poll(async () => (await leer(request, u, w._id)).quantity).toBe(1);
   await page.goto("/bodega");
   await expect(page.locator(".wine-row", { hasText: "Sin Stock Uno" }).first()).toBeVisible();
   await expect(page.locator(".bodega-vista").getByText("Sin stock")).toHaveCount(0);
 });
 
-test("sacar de «Ya tomados» un vino sin botellas lo deja en «Sin stock» y lo dice", async ({ page, request }) => {
+test("sacar de «Tomados» un vino sin botellas lo deja en «Sin stock» y lo dice", async ({ page, request }) => {
   const u = await crearUsuarioListo(request, "des");
   const w = await crear(request, u, { name: "Desmarcar Uno", winery: "DM", varietal: "Malbec", quantity: 1 });
   await stock(request, u, w._id, { delta: -1, markTasted: true });
   await entrar(page, u);
   await page.goto("/bodega?vista=probados");
-  const fila = page.locator(".wine-row", { hasText: "Desmarcar Uno" }).first();
-  await fila.locator(".wine-row__disclosure").click();
-  await fila.getByRole("button", { name: "Sacar de tomados" }).click();
+  await page.locator(".wine-row__main", { hasText: "Desmarcar Uno" }).first().click();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sacar de Tomados" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sacarlo" }).click();
   await expect(page.getByText(/sigue en «Sin stock»/)).toBeVisible();
 

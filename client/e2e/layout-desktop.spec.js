@@ -36,42 +36,51 @@ test.describe("escritorio 1440", () => {
     const ids = await preparar(request, page);
     await page.goto(`/vino/${ids[0]}`);
     await page.locator(".wine-detail-body").waitFor();
-    const hero = await caja(page, ".wine-detail-hero");
+    const hero = await caja(page, ".ficha-foto");
     const cuerpo = await caja(page, ".wine-detail-body");
     expect(Math.abs(hero.top - cuerpo.top), "el póster arranca a la altura de los datos").toBeLessThanOrEqual(8);
-    expect(hero.left, "no pega al sidebar").toBeGreaterThanOrEqual(240 + 16);
+    expect(hero.left, "no pega al sidebar").toBeGreaterThanOrEqual(208 + 16);
     expect(cuerpo.left + cuerpo.width, "no llega al borde derecho").toBeLessThanOrEqual(1440 - 16);
   });
 
-  test("Mi Bodega: el selector de vista no se estira y las tarjetas de una hilera miden lo mismo", async ({ page, request }) => {
+  test("Mi Bodega: las filas miden lo mismo, y en fotos una hilera tiene varias del mismo alto", async ({ page, request }) => {
     await preparar(request, page);
     await page.goto("/bodega");
     await page.locator(".wine-row").first().waitFor();
     await esperarAnimaciones(page);
-    expect((await caja(page, ".segmented.bodega-vista")).width).toBeLessThanOrEqual(521);
-    const filas = await page.locator(".wines-list .wine-row").evaluateAll((els) =>
-      els.map((e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), h: Math.round(b.height) }; })
-    );
-    const primeraHilera = filas.filter((f) => f.top === filas[0].top);
-    expect(primeraHilera.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(primeraHilera.map((f) => f.h)).size, "misma altura en la hilera").toBe(1);
+    const filas = () =>
+      page.locator(".wines-list .wine-row").evaluateAll((els) =>
+        els.map((e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), h: Math.round(b.height) }; })
+      );
+    const lista = await filas();
+    expect(lista.length).toBeGreaterThanOrEqual(2);
+    // En lista van en dos columnas, todas del mismo alto.
+    expect(lista[1].top, "dos por renglón").toBe(lista[0].top);
+    expect(new Set(lista.map((f) => f.h)).size, "misma altura en la lista").toBe(1);
+
+    await page.getByRole("button", { name: "Ver como fotos" }).click();
+    await esperarAnimaciones(page);
+    const fotos = await filas();
+    const hilera = fotos.filter((f) => f.top === fotos[0].top);
+    expect(hilera.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(hilera.map((f) => f.h)).size, "misma altura en la hilera").toBe(1);
   });
 
-  test("Perfil: el título arranca donde arranca la columna", async ({ page, request }) => {
+  test("Cuenta: arranca en el mismo margen que las demás pantallas", async ({ page, request }) => {
     await preparar(request, page);
+    await page.goto("/");
+    const comun = (await caja(page, ".discover-page input[type=search]")).left;
     await page.goto("/perfil");
-    await page.locator(".profile-page").waitFor();
-    const titulo = await caja(page, "h1.app-hero-title");
-    const columna = await caja(page, ".profile-page");
-    expect(Math.abs(titulo.left - columna.left)).toBeLessThanOrEqual(24);
+    await page.locator(".cuenta__cabeza").waitFor();
+    await esperarAnimaciones(page);
+    expect(Math.abs((await caja(page, ".cuenta__avatar")).left - comun)).toBeLessThanOrEqual(24);
   });
 
   test("Descubrí no repite la marca que ya está en el sidebar, pero conserva su h1", async ({ page, request }) => {
     await preparar(request, page);
     await page.goto("/");
-    const marca = page.locator(".app-hero-title--marca");
-    await expect(marca).toHaveCount(1);
-    expect((await caja(page, ".app-hero-title--marca")).width).toBeLessThanOrEqual(1);
+    await expect(page.locator("main h1")).toHaveCount(1);
+    expect((await caja(page, "main h1")).width).toBeLessThanOrEqual(1);
   });
 });
 
@@ -81,9 +90,9 @@ test.describe("escritorio 1920", () => {
   test("el botón de volver queda sobre el borde de la columna, no a 160px de ella", async ({ page, request }) => {
     const ids = await preparar(request, page);
     await page.goto(`/vino/${ids[0]}`);
-    await page.locator(".wine-detail-hero").waitFor();
+    await page.locator(".ficha-foto").waitFor();
     const volver = await caja(page, ".app-topbar__nav-btn");
-    const hero = await caja(page, ".wine-detail-hero");
+    const hero = await caja(page, ".ficha-foto");
     expect(Math.abs(volver.left - hero.left)).toBeLessThanOrEqual(24);
   });
 });
@@ -94,25 +103,22 @@ test.describe("escritorio 1440, bordes", () => {
   test("el botón de volver queda sobre el borde del contenido también a 1440px", async ({ page, request }) => {
     const ids = await preparar(request, page);
     await page.goto(`/vino/${ids[0]}`);
-    await page.locator(".wine-detail-hero").waitFor();
+    await page.locator(".ficha-foto").waitFor();
     const volver = await caja(page, ".app-topbar__nav-btn");
-    const hero = await caja(page, ".wine-detail-hero");
+    const hero = await caja(page, ".ficha-foto");
     expect(Math.abs(volver.left - hero.left)).toBeLessThanOrEqual(24);
   });
 
-  test("al desplegar una fila, su vecina no se estira con un hueco vacío", async ({ page, request }) => {
+  test("abrir la hoja de la cantidad no mueve la lista", async ({ page, request }) => {
     await preparar(request, page);
     await page.goto("/bodega");
     await page.locator(".wines-list .wine-row").nth(1).waitFor();
     await esperarAnimaciones(page);
-    await page.locator(".wines-list .wine-row").first().locator(".wine-row__disclosure").click();
-    await esperarAnimaciones(page);
-    await page.waitForTimeout(300);
-    const filas = await page.locator(".wines-list .wine-row").evaluateAll((els) =>
-      els.map((e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), h: Math.round(b.height) }; })
-    );
-    const hilera = filas.filter((f) => f.top === filas[0].top);
-    expect(hilera.length).toBeGreaterThanOrEqual(2);
-    expect(hilera[1].h, "la vecina conserva su altura natural").toBeLessThan(hilera[0].h);
+    const cajas = () =>
+      page.locator(".wines-list .wine-row").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    const antes = await cajas();
+    await page.locator(".wine-row__qty").first().click();
+    await page.getByRole("dialog").waitFor();
+    expect(await cajas()).toEqual(antes);
   });
 });

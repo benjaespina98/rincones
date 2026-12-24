@@ -6,7 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
  * sólo con las opciones cambiadas. Un tercer lugar que necesite lo mismo ya
  * no tiene que copiarlo de nuevo.
  *
- * `options`: [{ id, label (string o nodo), count?, title? }]
+ * `options`: [{ id, label (string o nodo), count?, title? }]. Con `conteoOculto` el número lo leen sólo los lectores de
+ * pantalla.
  *
  * ── EL ACTIVO SIEMPRE SE VE ────────────────────────────────────────────────
  * Desde que Mi Bodega tiene varias vistas, la cápsula puede no entrar entera
@@ -33,7 +34,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
  * sin que cambie `value`: al cargar los conteos, al rotar el teléfono, al
  * cambiar el tamaño de fuente del sistema.
  */
-export default function Segmented({ options, value, onChange, ariaLabel, className = "" }) {
+export default function Segmented({ options, value, onChange, ariaLabel, className = "", conteoOculto = false }) {
   const contenedorRef = useRef(null);
   const activoRef = useRef(null);
   const [indicador, setIndicador] = useState(null);
@@ -128,7 +129,7 @@ export default function Segmented({ options, value, onChange, ariaLabel, classNa
             onClick={() => onChange(opt.id)}
           >
             {opt.label}
-            {opt.count > 0 && <span className="segmented__n">{opt.count}</span>}
+            {opt.count > 0 && <span className={conteoOculto ? "sr-only" : "segmented__n"}> {opt.count}</span>}
           </button>
         );
       })}

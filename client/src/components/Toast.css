@@ -1,9 +1,9 @@
 .toast-container {
   position: fixed;
   /* Abajo, sobre la barra de pestañas y el botón de escanear: donde está el pulgar. */
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--toast-offset, 28px));
-  right: 12px;
-  left: 12px;
+  bottom: calc(var(--nav-height) + var(--nav-safe-bottom) + var(--toast-offset, 16px));
+  right: 20px;
+  left: 20px;
   z-index: var(--z-toast);
   pointer-events: none;
   display: flex;
@@ -30,13 +30,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-md);
+  gap: 0 var(--space-sm);
   min-height: 52px;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-card);
+  padding: 4px 4px 4px var(--space-md);
+  border-radius: var(--radius-control);
   background: var(--surface-float);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-lg);
   pointer-events: all;
   animation: slideIn 320ms var(--ease-ios);
 }
@@ -91,17 +89,18 @@
 .toast__message {
   flex: 1 1 180px;
   min-width: 0;
-  font-size: var(--text-md);
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
   color: var(--text);
   line-height: 1.35;
   overflow-wrap: anywhere;
+  padding: 10px 0;
 }
 
 /* Las acciones van en fila, a la derecha; si no entran, bajan de renglón en vez de exprimir el mensaje. */
 .toast__actions {
   display: flex;
-  gap: var(--space-sm);
+  gap: 0;
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -109,28 +108,20 @@
 .toast__action {
   border: 0;
   background: none;
-  color: var(--accent-soft);
+  color: var(--accent-text);
   border-radius: var(--radius-sm);
   min-height: 44px;
-  padding: 0 0.5rem;
-  font-size: var(--text-md);
-  font-weight: 700;
+  padding: 0 12px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   white-space: nowrap;
   cursor: pointer;
 }
 
-/* La segunda repara algo (deshacer): no compite con la que propone seguir. */
+/* La que propone seguir va en blanco; «Deshacer», en violeta, es siempre la última. */
 .toast__action--secondary {
-  color: var(--text-muted);
-  font-weight: 600;
+  color: var(--text);
 }
-
-@media (hover: hover) and (pointer: fine) {
-  .toast__action--secondary:hover {
-    color: var(--text);
-  }
-}
-
 .toast__close {
   display: flex;
   align-items: center;

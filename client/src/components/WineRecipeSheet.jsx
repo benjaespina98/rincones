@@ -46,20 +46,14 @@ export default function WineRecipeSheet({ receta, wine, info, onClose }) {
         <div
           ref={panelRef}
           tabIndex={-1}
-          className="settings-sheet__panel settings-sheet__panel--feature wine-recipe-sheet"
+          className="settings-sheet__panel wine-recipe-sheet"
           role="dialog"
           aria-modal="true"
           aria-label={`Receta: ${receta.dish}`}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="settings-sheet__head settings-sheet__head--feature">
-            <span className="settings-sheet__icon" aria-hidden="true">
-              <Icon name="utensils" size={17} />
-            </span>
-            <div className="settings-sheet__heading">
-              <span className="settings-sheet__eyebrow">Para acompañarla</span>
-              <h2>{receta.dish}</h2>
-            </div>
+          <div className="settings-sheet__head">
+            <h2>{receta.dish}</h2>
             <button
               type="button"
               className="settings-sheet__close"

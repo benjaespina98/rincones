@@ -3,12 +3,12 @@ import { render, screen, fireEvent, waitFor, within, act, cleanup } from "@testi
 import { MemoryRouter } from "react-router-dom";
 
 /**
- * Las tres intenciones del stock en Mi Bodega y qué cuenta como métrica:
- *   Tomé una botella   → consumo (openBottle: marca probado, suma a «Tomado N veces» y «este mes»).
- *   Compré más         → una compra (lote nuevo).
- *   Corregir el número → ajuste de inventario: NO es consumo (sin markTasted) ni cuenta para la analítica
+ * Las intenciones del stock y qué cuenta como métrica:
+ *   Tomé una           → consumo (openBottle: marca probado, suma a «Tomado N veces» y «este mes»).
+ *   Corregir cantidad  → ajuste de inventario: NO es consumo (sin markTasted) ni cuenta para la analítica
  *                        si se deshace dentro de la ventana.
- * Y «Deshacer» siempre, revirtiendo también lo que las métricas contaron.
+ * Las dos viven en la misma hoja, y «Deshacer» siempre revierte también lo que las métricas contaron.
+ * «Volví a comprarlo» se prueba en volver-a-comprar.test.jsx.
  */
 const { api, toast, track } = vi.hoisted(() => ({
   api: {
@@ -41,11 +41,11 @@ vi.mock("../src/services/wishApi", async (importOriginal) => ({
 vi.mock("../src/services/analyticsApi", () => ({ trackEvent: (...a) => track(...a) }));
 
 const { default: BodyPage } = await import("../src/pages/BodyPage");
-const { default: AddStockSheet } = await import("../src/components/AddStockSheet");
+const { default: StockSheet } = await import("../src/components/StockSheet");
 const { limpiarCacheDeBodega } = await import("../src/hooks/useWineCollection");
 const { limpiarCacheDeDeseos } = await import("../src/hooks/useWishlist");
 const { diferirMetrica, deltaDeCorreccion, VENTANA_DESHACER_MS } = await import("../src/utils/stockCommit");
-const { mensajeCorregir, mensajeConfirmarUltima } = await import("../src/utils/tomados");
+const { mensajeCorregir, mensajeTomar } = await import("../src/utils/tomados");
 
 const vino = (_id, name, extra = {}) => ({ _id, name, quantity: 3, tasted: false, favorite: false, type: "red", ...extra });
 const A = vino("a", "Alfa", { consumptionCount: 2, lastConsumedAt: "2026-11-01T20:00:00.000Z", tasted: true });
@@ -77,17 +77,20 @@ const montar = async () => {
       <BodyPage />
     </MemoryRouter>
   );
-  await screen.findByRole("group", { name: /Botellas de Alfa/ });
+  await screen.findByRole("button", { name: /botellas? de Alfa$/ });
 };
-const stockDe = (nombre) => within(screen.getByRole("group", { name: new RegExp(`Botellas de ${nombre}`) }));
-const abrirHoja = (nombre) => fireEvent.click(stockDe(nombre).getByRole("button", { name: /tocá para sumar o corregir/i }));
+const abrirHoja = (nombre) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`botellas? de ${nombre}$`) }));
+/** «Tomé una» desde la hoja: abrirla y un toque. */
+const tomarUna = (nombre) => {
+  abrirHoja(nombre);
+  fireEvent.click(screen.getByRole("button", { name: "Tomé una" }));
+};
 
-describe("Corregir el número (ajuste, no consumo)", () => {
+describe("Corregir cantidad (ajuste, no consumo)", () => {
   it("corregir hacia abajo manda el TOTAL: sin markTasted, así que no suma consumo ni marca probado", async () => {
     api.corregirStock.mockResolvedValue({ wine: { ...A, quantity: 2 }, stock: { antes: 3, despues: 2, aplicado: -1 } });
     await montar();
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
     fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 2" }));
 
@@ -101,7 +104,6 @@ describe("Corregir el número (ajuste, no consumo)", () => {
     api.corregirStock.mockResolvedValue({ wine: { ...A, quantity: 2 }, stock: { antes: 3, despues: 2, aplicado: -1 } });
     await montar();
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
     fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 2" }));
 
@@ -125,7 +127,6 @@ describe("Corregir el número (ajuste, no consumo)", () => {
     api.deshacerCorreccion.mockResolvedValue({ ...A });
     await montar();
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
     fireEvent.click(screen.getByRole("button", { name: "Una botella más" }));
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 4" }));
     await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
@@ -142,7 +143,6 @@ describe("Corregir el número (ajuste, no consumo)", () => {
     api.deshacerCorreccion.mockResolvedValue({ ...A });
     await montar();
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
     fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 2" }));
     await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
@@ -160,7 +160,6 @@ describe("Corregir el número (ajuste, no consumo)", () => {
     api.deshacerCorreccion.mockResolvedValue({ ...A });
     await montar();
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
     fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 2" }));
     await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
@@ -176,18 +175,42 @@ describe("Corregir el número (ajuste, no consumo)", () => {
   });
 });
 
-describe("Tomé una botella (consumo)", () => {
+describe("Tomé una (consumo)", () => {
+  it("si falla, lo dice, no ofrece Deshacer y la hoja queda abierta", async () => {
+    api.openBottle.mockRejectedValue(new Error("sin red"));
+    await montar();
+    tomarUna("Alfa");
+    await waitFor(() => expect(toast.showError).toHaveBeenCalled());
+    expect(toast.addToast).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tomé una" })).toBeEnabled();
+  });
+
+  it("si Deshacer ya no se puede, muestra el motivo, recarga y no dice que devolvió la botella", async () => {
+    api.openBottle.mockResolvedValue({ ...A, quantity: 2, consumptionCount: 3 });
+    api.undoOpenBottle.mockRejectedValue({ response: { status: 409, data: { error: "Ya no se puede deshacer" } } });
+    await montar();
+    tomarUna("Alfa");
+    await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
+    const cargas = api.getWines.mock.calls.length;
+    await act(async () => {
+      await toast.addToast.mock.calls[0][3].onClick();
+    });
+    expect(toast.showError).toHaveBeenCalledWith("Ya no se puede deshacer");
+    expect(toast.showSuccess).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.getWines.mock.calls.length).toBeGreaterThan(cargas));
+  });
+
   it("con más de una botella toma de una y el Deshacer lleva la fecha de la última toma de antes", async () => {
     api.openBottle.mockResolvedValue({ ...A, quantity: 2, consumptionCount: 3, lastConsumedAt: "2026-11-20T20:00:00.000Z" });
     await montar();
-    fireEvent.click(stockDe("Alfa").getByRole("button", { name: "Tomé una botella" }));
+    tomarUna("Alfa");
     await waitFor(() => expect(api.openBottle).toHaveBeenCalledWith("a", 1));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     const accion = toast.addToast.mock.calls[0][3];
-    // «Deshacer» es la acción principal; contar el momento queda debajo.
     expect(accion.label).toBe("Deshacer");
-    expect(accion.secondary.label).toBe("Contá el momento");
+    expect(accion.secondary.label).toBe("Puntuar");
 
     api.undoOpenBottle.mockResolvedValue({ ...A });
     await act(async () => {
@@ -196,20 +219,33 @@ describe("Tomé una botella (consumo)", () => {
     expect(api.undoOpenBottle).toHaveBeenCalledWith("a", true, 1, 2, "2026-11-01T20:00:00.000Z", "2026-11-20T20:00:00.000Z", { desdeStock: 2, desdeConsumos: 3 });
   });
 
-  it("con la ÚLTIMA botella pide confirmar antes de consumir; «Todavía no» no toca nada", async () => {
-    api.openBottle.mockResolvedValue({ ...B, quantity: 0, tasted: true, consumptionCount: 1 });
+  it("la ÚLTIMA botella no pide un segundo diálogo: se toma, la hoja se cierra y el aviso ofrece Deshacer", async () => {
+    const vacia = { ...B, quantity: 0, tasted: true, consumptionCount: 1, lastConsumedAt: "2026-11-20T20:00:00.000Z" };
+    api.openBottle.mockResolvedValue(vacia);
+    api.undoOpenBottle.mockResolvedValue(B);
     await montar();
-    fireEvent.click(stockDe("Beta").getByRole("button", { name: "Tomé una botella" }));
-    expect(api.openBottle).not.toHaveBeenCalled();
-    const dialogo = screen.getByRole("dialog");
-    expect(dialogo).toHaveTextContent("¿Tomaste la última botella?");
-
-    fireEvent.click(within(dialogo).getByRole("button", { name: "Todavía no" }));
-    expect(api.openBottle).not.toHaveBeenCalled();
-
-    fireEvent.click(stockDe("Beta").getByRole("button", { name: "Tomé una botella" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, la tomé" }));
+    tomarUna("Beta");
     await waitFor(() => expect(api.openBottle).toHaveBeenCalledWith("b", 1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const [mensaje, , , accion] = toast.addToast.mock.calls[0];
+    // Dice a dónde pasa: salir de «En stock» sin decirlo parece un borrado.
+    expect(mensaje).toBe("Tomaste la última. Está en Tomados.");
+    await act(async () => {
+      await accion.onClick();
+    });
+    expect(api.undoOpenBottle).toHaveBeenCalledWith("b", false, 1, 0, null, "2026-11-20T20:00:00.000Z", { desdeStock: 0, desdeConsumos: 1 });
+  });
+
+  it("«Puntuar» del aviso abre las estrellas de ese vino", async () => {
+    api.openBottle.mockResolvedValue({ ...A, quantity: 2, consumptionCount: 3 });
+    await montar();
+    tomarUna("Alfa");
+    await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    act(() => toast.addToast.mock.calls[0][3].secondary.onClick());
+    const hoja = screen.getByRole("dialog");
+    expect(hoja).toHaveTextContent("Alfa");
+    expect(within(hoja).getAllByRole("button", { name: /estrella/ })).toHaveLength(5);
   });
 
   it("la analítica de la toma espera a la ventana y se cancela si se deshace", async () => {
@@ -217,7 +253,7 @@ describe("Tomé una botella (consumo)", () => {
     api.openBottle.mockResolvedValue({ ...A, quantity: 2 });
     api.undoOpenBottle.mockResolvedValue({ ...A });
     await montar();
-    fireEvent.click(stockDe("Alfa").getByRole("button", { name: "Tomé una botella" }));
+    tomarUna("Alfa");
     await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
     expect(track).not.toHaveBeenCalled();
 
@@ -234,7 +270,7 @@ describe("Tomé una botella (consumo)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.openBottle.mockResolvedValue({ ...A, quantity: 2 });
     await montar();
-    fireEvent.click(stockDe("Alfa").getByRole("button", { name: "Tomé una botella" }));
+    tomarUna("Alfa");
     await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
     expect(track).not.toHaveBeenCalled();
     await act(async () => {
@@ -244,68 +280,52 @@ describe("Tomé una botella (consumo)", () => {
   });
 });
 
-describe("Compré más (reposición)", () => {
-  it("sumar pasa por la hoja, trae Deshacer y su analítica espera a la ventana", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    api.adjustWineStock.mockResolvedValue({ ...A, quantity: 4 });
-    await montar();
-    abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Sumar una botella" }));
-    await waitFor(() => expect(api.adjustWineStock).toHaveBeenCalledWith("a", 1, undefined));
-    await waitFor(() => expect(toast.addToast).toHaveBeenCalled());
-    expect(toast.addToast.mock.calls[0][3].label).toBe("Deshacer");
-    expect(track).not.toHaveBeenCalled();
-    await act(async () => {
-      vi.advanceTimersByTime(VENTANA_DESHACER_MS + 1000);
-    });
-    expect(track).toHaveBeenCalledWith("stock_added", { cantidad: 1, eraSinStock: false });
-  });
-});
-
-describe("AddStockSheet: dos intenciones", () => {
+describe("StockSheet: una hoja, dos cosas", () => {
   const con = { _id: "1", name: "Trumpeter", quantity: 3, tasted: true };
+  const montarHoja = (wine = con, extra = {}) => {
+    const h = { onTomar: vi.fn(), onCorregir: vi.fn(), onClose: vi.fn() };
+    render(<StockSheet wine={wine} {...h} {...extra} />);
+    return h;
+  };
+  const menos = () => screen.getByRole("button", { name: "Una botella menos" });
 
-  it("sin stock no ofrece corregir (no hay nada que corregir): sólo sumar", () => {
-    render(<AddStockSheet wine={{ ...con, quantity: 0 }} onConfirm={vi.fn()} onCorregir={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Corregir el número" })).toBeNull();
+  it("«Tomé una» es la primaria y no corrige", () => {
+    const h = montarHoja();
+    fireEvent.click(screen.getByRole("button", { name: "Tomé una" }));
+    expect(h.onTomar).toHaveBeenCalledTimes(1);
+    expect(h.onCorregir).not.toHaveBeenCalled();
   });
 
-  it("corregir arranca en el stock actual, con el botón apagado hasta que cambie el número", () => {
-    const onCorregir = vi.fn();
-    render(<AddStockSheet wine={con} onConfirm={vi.fn()} onCorregir={onCorregir} onCancel={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
-    expect(screen.getByRole("button", { name: "Dejar en 3" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
-    fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
-    expect(screen.getByText(/Se quitan 2/)).toBeInTheDocument();
-    expect(screen.getByText(/no cuenta como tomada/i)).toBeInTheDocument();
+  it("mover − no guarda nada: el botón dice en cuánto queda y recién ahí se confirma, sin contar como tomada", () => {
+    const h = montarHoja();
+    fireEvent.click(menos());
+    fireEvent.click(menos());
+    expect(h.onCorregir).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Tomé una" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 1" }));
-    expect(onCorregir).toHaveBeenCalledWith(1);
+    expect(h.onCorregir).toHaveBeenCalledWith(1);
+    expect(h.onTomar).not.toHaveBeenCalled();
   });
 
-  it("corregir puede llegar a 0 y lo dice sin rodeos", () => {
-    render(<AddStockSheet wine={{ ...con, quantity: 1 }} onConfirm={vi.fn()} onCorregir={vi.fn()} onCancel={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
-    fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
-    expect(screen.getByText(/te quedás sin botellas/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Una botella menos" })).toBeDisabled();
+  it("corregir puede llegar a 0, con el botón diciéndolo, y no baja de ahí", () => {
+    const h = montarHoja({ ...con, quantity: 1 });
+    fireEvent.click(menos());
+    expect(menos()).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Dejar en 0" }));
+    expect(h.onCorregir).toHaveBeenCalledWith(0);
   });
 
-  it("volver a «Compré más» conserva el atajo de cantidad y llama a onConfirm, no a onCorregir", () => {
-    const onConfirm = vi.fn();
-    const onCorregir = vi.fn();
-    render(<AddStockSheet wine={con} onConfirm={onConfirm} onCorregir={onCorregir} onCancel={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
-    fireEvent.click(screen.getByRole("button", { name: "Compré más" }));
-    fireEvent.click(screen.getByRole("button", { name: "6" }));
-    fireEvent.click(screen.getByRole("button", { name: /sumar 6 botellas/i }));
-    expect(onConfirm).toHaveBeenCalledWith(6);
-    expect(onCorregir).not.toHaveBeenCalled();
+  it("volver al número de partida vuelve a ofrecer «Tomé una»", () => {
+    montarHoja();
+    fireEvent.click(menos());
+    fireEvent.click(screen.getByRole("button", { name: "Una botella más" }));
+    expect(screen.getByRole("button", { name: "Tomé una" })).toBeEnabled();
   });
 
-  it("los controles de la hoja miden 44px de ancho de clase (qty-btn--grande) y tienen etiqueta", () => {
-    render(<AddStockSheet wine={con} onConfirm={vi.fn()} onCorregir={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Una botella más" }).className).toContain("qty-btn--grande");
+  it("con un pedido en vuelo los controles se apagan", () => {
+    montarHoja(con, { guardando: true });
+    expect(screen.getByRole("button", { name: "Tomé una" })).toBeDisabled();
+    expect(menos()).toBeDisabled();
   });
 });
 
@@ -332,23 +352,22 @@ describe("stockCommit y mensajes", () => {
   });
 
   it("mensajeCorregir aclara que no cuenta como tomada y dice dónde queda el vino sin botellas", () => {
-    expect(mensajeCorregir({ wine: A, despues: 2, nombre: "Alfa" })).toBe("Tenés 2 botellas · número corregido, no cuenta como tomada");
-    expect(mensajeCorregir({ wine: A, despues: 1, nombre: "Alfa" })).toMatch(/Tenés 1 botella /);
-    expect(mensajeCorregir({ wine: { tasted: true }, despues: 0, nombre: "Alfa" })).toMatch(/sigue en «Ya tomados»/);
-    expect(mensajeCorregir({ wine: { tasted: false }, despues: 0, nombre: "Alfa" })).toMatch(/«Sin stock»/);
+    expect(mensajeCorregir({ wine: A, despues: 2 })).toBe("Tenés 2 botellas · no cuenta como tomada");
+    expect(mensajeCorregir({ wine: A, despues: 1 })).toMatch(/Tenés 1 botella /);
+    expect(mensajeCorregir({ wine: { tasted: true }, despues: 0 })).toMatch(/sigue en «Tomados»/);
+    expect(mensajeCorregir({ wine: { tasted: false }, despues: 0 })).toMatch(/«Sin stock»/);
   });
 
-  it("mensajeConfirmarUltima nombra el vino y manda a corregir el número si fue un error", () => {
-    const m = mensajeConfirmarUltima("Alfa");
-    expect(m).toMatch(/última botella de Alfa/);
-    expect(m).toMatch(/corregilo/);
+  it("mensajeTomar dice cuántas quedan, y con la última a dónde pasa", () => {
+    expect(mensajeTomar(2)).toBe("Tomaste una · te quedan 2");
+    expect(mensajeTomar(1)).toBe("Tomaste una · te queda 1");
+    expect(mensajeTomar(0)).toBe("Tomaste la última. Está en Tomados.");
   });
 });
 
 describe("Corregir: los bordes del pedido (handleCorregir)", () => {
   const corregirAbajo = async () => {
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
     fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
     fireEvent.click(screen.getByRole("button", { name: "Dejar en 2" }));
   };
@@ -388,11 +407,10 @@ describe("Corregir: los bordes del pedido (handleCorregir)", () => {
     expect(api.deshacerCorreccion).toHaveBeenLastCalledWith("a", -1, { desdeStock: 2, lotes: undefined });
   });
 
-  it("un delta 0 no llama a la API: el botón «Dejar en 3» está apagado", async () => {
+  it("sin mover el número no hay nada que corregir: no se ofrece «Dejar en 3»", async () => {
     await montar();
     abrirHoja("Alfa");
-    fireEvent.click(screen.getByRole("button", { name: "Corregir el número" }));
-    expect(screen.getByRole("button", { name: "Dejar en 3" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Dejar en/ })).toBeNull();
     expect(api.corregirStock).not.toHaveBeenCalled();
   });
 
@@ -430,10 +448,11 @@ describe("Corregir: los bordes del pedido (handleCorregir)", () => {
     api.openBottle.mockResolvedValue({ ...A, quantity: 2, consumptionCount: 3 });
     toast.addToast.mockReturnValueOnce("aviso-1").mockReturnValueOnce("aviso-2");
     await montar();
-    fireEvent.click(stockDe("Alfa").getByRole("button", { name: "Tomé una botella" }));
+    tomarUna("Alfa");
     await waitFor(() => expect(toast.addToast).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(toast.removeToast).not.toHaveBeenCalledWith("aviso-1");
-    fireEvent.click(stockDe("Alfa").getByRole("button", { name: "Tomé una botella" }));
+    tomarUna("Alfa");
     await waitFor(() => expect(toast.addToast).toHaveBeenCalledTimes(2));
     expect(toast.removeToast).toHaveBeenCalledWith("aviso-1");
   });

@@ -1,14 +1,4 @@
-/* ══ Término con definición ════════════════════════════════════════════════
-   Un rótulo que ya estaba, ahora tocable. Hereda TODO del texto que envuelve
-   —tamaño, peso, color, mayúsculas— y agrega dos marcas: el subrayado de acento
-   y una "i" en un círculo.
-
-   Las dos, y no una: el subrayado solo se confunde con tipografía (así estaba
-   antes, punteado, y había que descubrir de casualidad que hacía algo) y la "i"
-   sola no diría qué palabra explica. Juntas dicen las dos cosas —esto se toca,
-   y explica ESTO— sin llegar a ser un botón con fondo y borde, que al lado de
-   cada rótulo de la ficha convertiría la pantalla en un panel de controles.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* Un rótulo tocable que explica el término: hereda todo del texto que envuelve y suma una «i» chica en un aro. */
 
 .concept-term {
   display: inline;
@@ -28,22 +18,7 @@
   cursor: pointer;
 }
 
-/* Se ve tocable sin ser un botón pesado: un fondo suave del color de acento detrás del texto (como una etiqueta), con
-   el aro de la «i» al final. El subrayado solo se confundía con tipografía. `box-decoration-break: clone` mantiene el
-   fondo prolijo si el rótulo cae en dos renglones. */
-.concept-term__text {
-  padding: 2px 4px 2px 8px;
-  margin-right: -2px;
-  border-radius: var(--radius-tag);
-  background: rgb(var(--accent-rgb) / 0.14);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  transition: background var(--transition-fast);
-}
-
-/* La "i": del tamaño de la letra chica, alineada con la palabra y en el color de
-   acento. No lleva fondo lleno —serían diez lunares de color en una ficha con
-   diez conceptos—: alcanza con el aro. */
+/* La «i»: un aro sin relleno, en el gris de apoyo. */
 .concept-term__mark {
   display: inline-flex;
   align-items: center;
@@ -51,14 +26,14 @@
   width: 16px;
   height: 16px;
   margin-left: 4px;
-  border: 1px solid var(--accent-soft);
+  border: 1px solid var(--text-secondary);
   border-radius: 50%;
-  color: var(--accent-soft);
+  color: var(--text-secondary);
   /* Sin heredar: estos rótulos suelen venir en mayúsculas y con tracking, y una
      "I" con espaciado adentro de un círculo de 13px es una mancha. */
   font-family: var(--font-family-sans, inherit);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-style: normal;
   line-height: 1;
   letter-spacing: 0;
@@ -70,12 +45,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .concept-term:hover .concept-term__text {
-    background: rgb(var(--accent-rgb) / 0.24);
-  }
-
   .concept-term:hover .concept-term__mark {
-    background: var(--accent-muted);
     border-color: var(--accent-light);
     color: var(--accent-light);
   }
@@ -89,19 +59,7 @@
   border-radius: 3px;
 }
 
-/* El área de toque real: el rótulo puede medir 10px de alto y un dedo necesita
-   más. Se agranda por fuera, sin mover el texto ni empujar el layout. */
-.concept-term::after {
-  content: "";
-  position: absolute;
-  inset: -15px -8px;
-}
-
-/* ── La hoja ──────────────────────────────────────────────────────────────
-   El medallón, el rótulo y el fondo con luz propia son compartidos —ver
-   `.settings-sheet__panel--feature` y compañía en SettingsSheet.css, que
-   también usa la receta de WinePlan—. Acá sólo queda lo que es específico de
-   ESTA hoja: cuánto puede medir y cómo se separan los párrafos. */
+/* ── La hoja: cuánto puede medir y cómo se separan los párrafos ── */
 .concept-sheet {
   max-width: 460px;
 }
@@ -124,21 +82,18 @@
 }
 
 .concept-sheet__copa strong {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--accent-soft);
 }
 
-/* El renglón que la ata a tu botella. Lleva el acento porque es lo único de la
-   tarjeta que no podrías leer en cualquier otro lado. */
+/* El renglón que la ata a tu botella.  */
 .concept-sheet__anchor {
   display: flex;
   align-items: flex-start;
   gap: 9px;
   margin: 0;
-  padding: 11px 13px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line-accent);
-  background: rgb(var(--accent-light-rgb) / 0.1);
+  padding: 12px 0 0;
+  border-top: 1px solid var(--divider-sheet);
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--text);

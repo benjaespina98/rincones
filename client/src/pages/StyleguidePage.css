@@ -21,7 +21,7 @@
 .sg__h2 {
   margin: 0 0 6px;
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.01em;
 }
 
@@ -116,7 +116,7 @@
   background: var(--surface-base);
   color: var(--text-secondary);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
@@ -161,7 +161,7 @@
 .sg__demo-eyebrow {
   margin: 0 0 4px;
   font-size: var(--text-2xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--type-accent);
@@ -170,7 +170,7 @@
 .sg__demo-nombre {
   margin: 0 0 4px;
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
 }
 

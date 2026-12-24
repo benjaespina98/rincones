@@ -634,128 +634,47 @@ const TIPOS_FRESCOS = new Set(["white", "rosé", "sparkling"]);
 
 /** Lecciones que valen para cualquiera, en cualquier momento. */
 const LECCIONES_GENERALES = [
-  { id: "etiqueta", hook: "Cuanto más chico el lugar que dice la etiqueta, más dice" },
-  { id: "maridaje", hook: "Tres reglas para no errarle con la comida" },
-  { id: "temperatura", hook: "El error más común de todos, y el más fácil de arreglar" },
-  { id: "reserva", hook: "“Reserva” en Argentina no significa lo que parece" },
-  { id: "crianza", hook: "La vainilla y el tostado no vienen de la uva: los pone la madera" },
-  { id: "uvas", hook: "Las cinco uvas argentinas, en un renglón cada una" },
-  { id: "cuerpo", hook: "Qué quiere decir, en la boca, que un vino sea corpulento" },
-  { id: "anada", hook: "El año de la etiqueta no es una fecha: es un clima" },
-  { id: "corte", hook: "Un corte no es un vino rebajado (los de Burdeos lo son)" },
-  { id: "precio", hook: "Por qué dos Malbec pueden costar diez veces distinto" },
+  "etiqueta", "maridaje", "temperatura", "reserva", "crianza", "uvas", "cuerpo", "anada", "corte", "precio",
 ];
 
 const contar = (lista, prop, filtro) =>
   lista.reduce((acc, x) => (filtro(x[prop]) ? acc + (x.count || 0) : acc), 0);
 
 /**
- * Qué conviene explicarte hoy, según tu bodega.
+ * Qué concepto toca hoy, según tu bodega. Devuelve el id.
  *
- * Devuelve `{ id, hook }`: el concepto y la línea que dice por qué te toca ese.
- * `seed` sólo elige entre los candidatos que ya son verdad — igual que en
- * momentCopy, lo que rota es cuál de las cosas ciertas se cuenta, no si es
- * cierta.
+ * `seed` sólo elige entre los candidatos que aplican. Las estadísticas cuentan VINOS (también los que ya no tenés);
+ * lo único que habla de botellas es `totals.bottles`, y es lo que decide si "guarda" tiene sentido.
  */
 export const pickLesson = ({ stats, seed = 0 } = {}) => {
+  const elegir = (ids) => ids[Math.abs(seed) % ids.length];
   const total = stats?.totals?.total || 0;
-  const varietals = stats?.topVarietals || [];
-  const regions = stats?.topRegions || [];
-  const types = stats?.countsByType || [];
 
   // Bodega vacía: no hay nada tuyo que mirar, y lo que hace falta es lo básico.
-  if (total === 0) {
-    const arranque = [
-      { id: "etiqueta", hook: "Antes de la primera botella: qué dice cada palabra del papel" },
-      { id: "uvas", hook: "Las cinco uvas argentinas, para saber por dónde empezar" },
-    ];
-    return arranque[Math.abs(seed) % arranque.length];
-  }
+  if (total === 0) return elegir(["etiqueta", "uvas"]);
 
-  const tintos = contar(types, "type", (t) => TIPOS_TINTOS.has(t));
-  const frescos = contar(types, "type", (t) => TIPOS_FRESCOS.has(t));
-  const uvaTop = varietals[0];
-  const regionTop = regions[0];
-
-  // Candidatos anclados en datos verificables. Se juntan todos los que aplican
-  // y después se elige uno: así dos personas con bodegas distintas no leen lo
-  // mismo, y la misma persona no lee siempre lo mismo.
+  const types = stats?.countsByType || [];
   const propios = [];
 
-  if (tintos >= 2) {
-    propios.push(
-      { id: "taninos", hook: `Tenés ${tintos} tintos: esto es lo que les da el esqueleto` },
-      { id: "decantar", hook: "Tus tintos: cuándo airear sirve de verdad y cuándo es pose" }
-    );
-  }
+  if (contar(types, "type", (t) => TIPOS_TINTOS.has(t)) >= 2) propios.push("taninos", "decantar");
+  if (contar(types, "type", (t) => TIPOS_FRESCOS.has(t)) >= 2) propios.push("acidez");
 
-  if (frescos >= 2) {
-    propios.push({
-      id: "acidez",
-      hook: `Tenés ${frescos} blancos o espumantes: la acidez es lo que los mantiene vivos`,
-    });
-  }
+  const region = stats?.topRegions?.[0];
+  if (region?.count >= 2 && region.region) propios.push("terroir");
 
-  if (regionTop?.count >= 2 && regionTop.region) {
-    propios.push({
-      id: "terroir",
-      hook: `Repetís ${regionTop.region}: qué le da esa zona a la uva`,
-    });
-  }
+  const cosechas = stats?.vintages;
+  if (cosechas?.count >= 2 && cosechas.max > cosechas.min) propios.push("anada");
 
-  /**
-   * Los tres conceptos nuevos, anclados en datos que antes no existían.
-   *
-   * `vintages`, `blends` y `prices` los calcula la misma agregación que ya
-   * devolvía uvas, regiones y tipos (ver `getUserStats` en wine.model.js): no
-   * cuestan una consulta extra ni obligan a Descubrí a traerse la bodega entera
-   * para contar tres cosas. Si no hay datos suficientes, el candidato no se
-   * propone y quedan los generales — nunca se afirma algo que la bodega no
-   * sostenga.
-   */
-  const añadas = stats?.vintages;
-  if (añadas?.count >= 2 && añadas.max > añadas.min) {
-    propios.push({
-      id: "anada",
-      hook: `Tenés botellas de ${añadas.min} y de ${añadas.max}: qué cambia entre una añada y otra`,
-    });
-  }
+  if ((Number(stats?.blends) || 0) >= 1) propios.push("corte");
 
-  const cortes = Number(stats?.blends) || 0;
-  if (cortes >= 1) {
-    propios.push({
-      id: "corte",
-      hook:
-        cortes === 1
-          ? "Tenés un corte en la bodega: qué significa eso en la botella"
-          : `Tenés ${cortes} cortes: qué aporta cada uva a la mezcla`,
-    });
-  }
-
+  // Sólo si la diferencia es de verdad grande: con dos botellas parecidas nadie se pregunta por qué cuestan distinto.
   const precios = stats?.prices;
-  // Sólo si la diferencia es de verdad grande: con dos botellas parecidas la
-  // pregunta "por qué cuestan distinto" no se le ocurre a nadie.
-  if (precios?.count >= 2 && precios.max >= precios.min * 3) {
-    propios.push({
-      id: "precio",
-      hook: "Entre tu botella más cara y la más barata hay una diferencia grande: en qué se va esa plata",
-    });
-  }
+  if (precios?.count >= 2 && precios.max >= precios.min * 3) propios.push("precio");
 
-  if (uvaTop?.count >= 3 && uvaTop.varietal) {
-    propios.push({
-      id: "uvas",
-      hook: `Tenés mano de ${uvaTop.varietal}: cómo son las otras uvas argentinas`,
-    });
-  }
+  const uva = stats?.topVarietals?.[0];
+  if (uva?.count >= 3 && uva.varietal) propios.push("uvas");
 
-  if (total >= 3) {
-    propios.push({
-      id: "guarda",
-      hook: `Tenés ${total} botellas: cuándo conviene abrir cada una`,
-    });
-  }
+  if ((stats?.totals?.bottles || 0) >= 3) propios.push("guarda");
 
-  const pool = propios.length > 0 ? propios : LECCIONES_GENERALES;
-  return pool[Math.abs(seed) % pool.length];
+  return elegir(propios.length > 0 ? propios : LECCIONES_GENERALES);
 };

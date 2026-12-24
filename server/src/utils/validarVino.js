@@ -8,7 +8,11 @@
  * Es validación de forma y rango, no de contenido: el texto raro (comillas, "<script>") no se
  * rechaza porque la UI siempre escapa; sólo se acota el largo.
  */
-const MAX = { name: 120, line: 120, winery: 120, region: 120, varietal: 80, notes: 4000, currency: 10, text: 120 };
+const MAX = { name: 120, line: 120, winery: 120, region: 120, varietal: 80, notes: 4000, currency: 10, text: 120, rawText: 8000, type: 40 };
+// El cliente manda la foto reducida (1280 px, mucho menos de 1 MB), pero si el navegador no puede
+// decodificarla cae al archivo original, de hasta 7 MB (~9,8 M en base64).
+const MAX_FOTO = 10_000_000;
+const MAX_URL = 2048;
 
 const vacio = (v) => v === undefined || v === null || v === "";
 
@@ -49,6 +53,12 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
     }
   }
 
+  if (typeof b.rawText === "string" && b.rawText.length > MAX.rawText) return "El texto de la etiqueta es demasiado largo";
+  if (typeof b.type === "string" && b.type.length > MAX.type) return "El tipo de vino no es válido";
+  if (typeof b.image === "string" && b.image.length > (b.image.startsWith("data:") ? MAX_FOTO : MAX_URL)) {
+    return "La foto es demasiado pesada";
+  }
+
   if (!vacio(b.vintage) && b.vintage !== 0) {
     const n = Number(b.vintage);
     if (!entero(b.vintage) || n < 1900 || n > anioMax) return `La cosecha tiene que ser un año entre 1900 y ${anioMax}`;
@@ -59,8 +69,9 @@ const validarVino = (body = {}, { parcial = false, ahora = new Date() } = {}) =>
     if (!Number.isFinite(n) || n < 0 || n > 5) return "El puntaje tiene que estar entre 0 y 5";
   }
 
-  if (!vacio(b.price)) {
-    const n = Number(b.price);
+  for (const precio of [b.price, b.precioUltimaCompra]) {
+    if (vacio(precio)) continue;
+    const n = typeof precio === "object" ? Number.NaN : Number(precio);
     if (!Number.isFinite(n) || n < 0 || n > 100000000) return "El precio tiene que ser un número positivo";
   }
 
@@ -114,7 +125,7 @@ const sanearRestauracion = (body, opciones) => {
     const v = b[campo];
     if (v === undefined || !falla({ [campo]: v })) continue;
     // Los textos largos se recortan; una moneda recortada ya no es una moneda, así que ésa se descarta.
-    if (typeof v === "string" && CAMPOS_DE_TEXTO.includes(campo) && campo !== "currency") b[campo] = v.slice(0, MAX[campo] || MAX.text);
+    if (typeof v === "string" && CAMPOS_DE_TEXTO.includes(campo) && !["currency", "image", "type"].includes(campo)) b[campo] = v.slice(0, MAX[campo] || MAX.text);
     // Las cuentas se acotan: descartar `quantity` la dejaría en el 1 por defecto, una botella inventada.
     else if (campo === "quantity" || campo === "consumptionCount") b[campo] = Math.floor(Math.min(Math.max(Number(v) || 0, 0), 100000));
     // Sin nombre no hay vino que restaurar: un nombre que no es texto se sigue rechazando.

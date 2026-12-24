@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const { forgotEmailLimiter } = require("./middleware/aiLimiter");
 const { claveIpEmail } = require("./utils/rateKey");
 const { almacenCompartido } = require("./middleware/almacenRateLimit");
 const cookieParser = require("cookie-parser");
@@ -40,7 +41,9 @@ app.use(errorShape);
 // varios usuarios comparten IP, así que un límite muy bajo cortaría a gente real.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 600,
+  // La suite E2E hace más de 600 pedidos desde una sola IP: su servidor lo sube con API_RATE_LIMIT (nunca se define
+  // en producción).
+  max: Number.parseInt(process.env.API_RATE_LIMIT, 10) || 600,
   message: "Demasiadas solicitudes, intenta más tarde",
   standardHeaders: true,
   legacyHeaders: false,
@@ -198,7 +201,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth/login", loginIpLimiter, loginLimiter);
 app.use("/api/auth/google", googleAuthLimiter);
-app.use("/api/auth/forgot-password", forgotIpLimiter, forgotLimiter);
+app.use("/api/auth/forgot-password", forgotIpLimiter, forgotLimiter, forgotEmailLimiter);
 app.use("/api/auth/register", registerLimiter);
 app.use("/api/auth/resend-verification", resendVerificationLimiter);
 /**

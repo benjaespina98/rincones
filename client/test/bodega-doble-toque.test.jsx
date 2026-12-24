@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, within, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 /**
@@ -9,14 +9,13 @@ import { MemoryRouter } from "react-router-dom";
  * alcanza: los dos verían la fila libre y se descontarían dos botellas con un solo gesto. El
  * bloqueo vive en un ref por fila. Acá se dispara el doble toque de verdad (dos clicks síncronos).
  *
- * Nota: la copa es «Tomé una botella» y llama a `openBottle`; `adjustWineStock` lo llama la hoja de stock
- * (sumar o corregir) al confirmar. Los dos pasan por el mismo bloqueo y se prueban los dos.
+ * Los dos caminos de la hoja (tomar y corregir) pasan por el mismo bloqueo y se prueban los dos.
  */
 const { api, toast } = vi.hoisted(() => ({
   api: {
     getWines: vi.fn(),
     getWishes: vi.fn(),
-    adjustWineStock: vi.fn(),
+    corregirStock: vi.fn(),
     openBottle: vi.fn(),
   },
   toast: { addToast: vi.fn(), removeToast: vi.fn(), showSuccess: vi.fn(), showError: vi.fn() },
@@ -26,7 +25,7 @@ vi.mock("../src/context/ToastContext", () => ({ useToast: () => toast }));
 vi.mock("../src/services/wineApi", async (importOriginal) => ({
   ...(await importOriginal()),
   getWines: (...a) => api.getWines(...a),
-  adjustWineStock: (...a) => api.adjustWineStock(...a),
+  corregirStock: (...a) => api.corregirStock(...a),
   openBottle: (...a) => api.openBottle(...a),
 }));
 vi.mock("../src/services/wishApi", async (importOriginal) => ({
@@ -60,77 +59,83 @@ const montar = async () => {
       <BodyPage />
     </MemoryRouter>
   );
-  await screen.findByRole("group", { name: /Botellas de Alfa/ });
+  await screen.findByRole("button", { name: "3 botellas de Alfa" });
 };
 
-const stepperDe = (nombre) => within(screen.getByRole("group", { name: new RegExp(`Botellas de ${nombre}`) }));
+const abrirHoja = (nombre) => fireEvent.click(screen.getByRole("button", { name: `3 botellas de ${nombre}` }));
 
-/** Abre la hoja de stock de una fila (el número) y confirma «Sumar una botella». */
-const sumarUnaDesdeLaHoja = (nombre) => {
-  fireEvent.click(stepperDe(nombre).getByRole("button", { name: /tocá para sumar o corregir/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Sumar una botella" }));
+/** Abre la hoja, suma una con «+» y confirma el número. */
+const corregirA4 = (nombre) => {
+  abrirHoja(nombre);
+  fireEvent.click(screen.getByRole("button", { name: "Una botella más" }));
+  fireEvent.click(screen.getByRole("button", { name: "Dejar en 4" }));
 };
 
 describe("doble toque en el stock de la fila", () => {
-  it("dos clicks síncronos en «Tomé una botella» de la misma fila abren una sola botella; otra fila sí puede", async () => {
+  it("dos clicks síncronos en «Tomé una» descuentan una sola botella; otra fila sí puede", async () => {
     api.openBottle.mockReturnValue(new Promise(() => {})); // sigue en vuelo
     await montar();
 
-    const copa = stepperDe("Alfa").getByRole("button", { name: "Tomé una botella" });
-    fireEvent.click(copa);
-    fireEvent.click(copa);
+    abrirHoja("Alfa");
+    const tomar = screen.getByRole("button", { name: "Tomé una" });
+    fireEvent.click(tomar);
+    fireEvent.click(tomar);
     expect(api.openBottle).toHaveBeenCalledTimes(1);
 
     // Otra fila no está bloqueada.
-    fireEvent.click(stepperDe("Beta").getByRole("button", { name: "Tomé una botella" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    abrirHoja("Beta");
+    fireEvent.click(screen.getByRole("button", { name: "Tomé una" }));
     expect(api.openBottle).toHaveBeenCalledTimes(2);
     expect(api.openBottle.mock.calls[1][0]).toBe("b");
   });
 
   it("tocar el número NO cambia el stock: abre la hoja y hace falta confirmar", async () => {
-    api.adjustWineStock.mockReturnValue(new Promise(() => {}));
+    api.corregirStock.mockReturnValue(new Promise(() => {}));
     await montar();
 
-    fireEvent.click(stepperDe("Alfa").getByRole("button", { name: /tocá para sumar o corregir/i }));
+    abrirHoja("Alfa");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(api.adjustWineStock).not.toHaveBeenCalled();
+    expect(api.corregirStock).not.toHaveBeenCalled();
     expect(api.openBottle).not.toHaveBeenCalled();
   });
 
   it("confirmar la hoja dos veces seguidas ajusta el stock una sola vez; otra fila sí puede", async () => {
-    api.adjustWineStock.mockReturnValue(new Promise(() => {}));
+    api.corregirStock.mockReturnValue(new Promise(() => {}));
     await montar();
 
-    fireEvent.click(stepperDe("Alfa").getByRole("button", { name: /tocá para sumar o corregir/i }));
-    const confirmar = screen.getByRole("button", { name: "Sumar una botella" });
+    abrirHoja("Alfa");
+    fireEvent.click(screen.getByRole("button", { name: "Una botella más" }));
+    const confirmar = screen.getByRole("button", { name: "Dejar en 4" });
     fireEvent.click(confirmar);
     fireEvent.click(confirmar);
-    expect(api.adjustWineStock).toHaveBeenCalledTimes(1);
+    expect(api.corregirStock).toHaveBeenCalledTimes(1);
 
-    sumarUnaDesdeLaHoja("Beta");
-    expect(api.adjustWineStock).toHaveBeenCalledTimes(2);
-    expect(api.adjustWineStock.mock.calls[1][0]).toBe("b");
+    fireEvent.keyDown(document, { key: "Escape" });
+    corregirA4("Beta");
+    expect(api.corregirStock).toHaveBeenCalledTimes(2);
+    expect(api.corregirStock.mock.calls[1][0]).toBe("b");
   });
 
   it("un 409 muestra el mensaje del server, recarga y libera la fila para reintentar", async () => {
-    api.adjustWineStock.mockRejectedValueOnce({
+    api.corregirStock.mockRejectedValueOnce({
       response: { status: 409, data: { message: "El stock cambió en otro dispositivo" } },
     });
     await montar();
     expect(api.getWines).toHaveBeenCalledTimes(1);
 
-    sumarUnaDesdeLaHoja("Alfa");
+    corregirA4("Alfa");
 
     await waitFor(() => expect(toast.showError).toHaveBeenCalledWith("El stock cambió en otro dispositivo"));
     // Recarga: la fila que se veía quedó vieja.
     await waitFor(() => expect(api.getWines).toHaveBeenCalledTimes(2));
 
     // El ref se liberó: un nuevo toque llega al server.
-    api.adjustWineStock.mockResolvedValueOnce({ ...A, quantity: 4 });
-    fireEvent.click(stepperDe("Alfa").getByRole("button", { name: /tocá para sumar o corregir/i }));
+    api.corregirStock.mockResolvedValueOnce({ wine: { ...A, quantity: 4 }, stock: { antes: 3, despues: 4, aplicado: 1 } });
+    // La hoja sigue abierta, con el número elegido.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Sumar una botella" }));
+      fireEvent.click(screen.getByRole("button", { name: "Dejar en 4" }));
     });
-    expect(api.adjustWineStock).toHaveBeenCalledTimes(2);
+    expect(api.corregirStock).toHaveBeenCalledTimes(2);
   });
 });

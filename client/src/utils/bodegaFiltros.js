@@ -2,6 +2,8 @@ import { normalizeSearchText } from "./text";
 import { wineDisplayName } from "./wineIdentity";
 import { getCellarStatus } from "./cellarStatus";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
+import { esElMismoVino } from "./catalogWine";
+import { leerCosecha } from "./vintage";
 
 /**
  * Buscar, filtrar y ordenar la bodega.
@@ -97,7 +99,8 @@ export const pasaBusqueda = (wine, terms, facetas = {}) => {
  */
 export const pasaFiltros = (wine, { probado = null, soloListos = false } = {}) => {
   if (probado !== null && Boolean(wine.tasted) !== probado) return false;
-  if (soloListos && getCellarStatus(wine).status !== "peak") return false;
+  // Sin botellas no hay nada que abrir, por más que la ventana esté abierta.
+  if (soloListos && (!(Number(wine.quantity) > 0) || getCellarStatus(wine).status !== "peak")) return false;
   return true;
 };
 
@@ -257,4 +260,34 @@ export const chipsRapidosDe = (wines, dimension, { max = 10, activo = "all" } = 
     if (elActivo) visibles.push(elActivo);
   }
   return visibles;
+};
+
+/** Los favoritos que todavía no tenés que coinciden con lo que se busca (los filtros no los alcanzan). */
+export const deseosQueCoinciden = (deseos = [], terms = []) =>
+  terms.length === 0
+    ? deseos
+    : deseos.filter((w) => {
+        // Normalizado igual que los términos: «torrontes» tiene que encontrar «Torrontés».
+        const heno = [w.name, w.winery, w.region, w.varietal, w.vintage].filter(Boolean).map(normalizeSearchText).join(" ");
+        return terms.every((t) => heno.includes(t));
+      });
+
+/**
+ * Los deseos que hay que mostrar en «Favoritos» además de tus vinos con corazón: un deseo que ya es uno de ellos se
+ * veía dos veces, en «En tu bodega» y en «Para conseguir». No se borra nada, sólo no se repite.
+ *
+ * `esElMismoVino` no mira la cosecha: con años distintos son dos vinos y se muestran los dos. Si a uno le falta el
+ * año, no contradice.
+ */
+export const deseosSinRepetir = (deseos = [], wines = []) => {
+  const favoritos = wines.filter((w) => w.favorite === true);
+  return deseos.filter(
+    (d) =>
+      !favoritos.some((w) => {
+        if (!esElMismoVino(d, w)) return false;
+        const a = leerCosecha(d);
+        const b = leerCosecha(w);
+        return !a || !b || a === b;
+      })
+  );
 };

@@ -29,27 +29,3 @@ export const distribucionPorUva = (wines = [], { porBotellas = true, maximo = 5 
   if (resto > 0) visibles.push({ uva: "Otras", n: resto, tipo: "unknown", otras: true });
   return visibles;
 };
-
-/**
- * Las filas del reparto del perfil: `countsByVarietal` del server ({ varietal, type, count }) agrupado por uva, con las
- * cinco más grandes y el resto en «Otras». Cada fila lleva el tipo más frecuente de su uva para colorearla.
- */
-export const filasDeUvas = (counts, maximo = 5) => {
-  const porUva = new Map();
-  for (const r of Array.isArray(counts) ? counts : []) {
-    const uva = String(r?.varietal || "").trim();
-    const n = Number(r?.count) || 0;
-    if (!uva || n <= 0) continue;
-    const g = porUva.get(uva) || { uva, count: 0, tipos: new Map() };
-    g.count += n;
-    g.tipos.set(r.type || "unknown", (g.tipos.get(r.type || "unknown") || 0) + n);
-    porUva.set(uva, g);
-  }
-  const lista = [...porUva.values()]
-    .map((g) => ({ key: g.uva, label: g.uva, count: g.count, type: [...g.tipos.entries()].sort((a, b) => b[1] - a[1])[0][0] }))
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "es"));
-  const visibles = lista.slice(0, maximo);
-  const resto = lista.slice(maximo).reduce((acc, g) => acc + g.count, 0);
-  if (resto > 0) visibles.push({ key: "otras", label: "Otras", count: resto, type: "unknown" });
-  return visibles;
-};

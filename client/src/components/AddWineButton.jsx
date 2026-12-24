@@ -7,10 +7,8 @@ import "./AddWineButton.css";
 /**
  * ── AGREGAR: LA ACCIÓN PRINCIPAL, EN EL CENTRO DE LA BARRA ────────────────
  *
- * Un círculo de acento con un "+", sin texto visible (el nombre lo da el aria-label; en el sidebar de
- * escritorio sí se escribe "Agregar"). Es un lugar más de la fila, entre Sommelier y Mi Bodega, y no flota
- * sobre el contenido: sobresale unos píxeles de la barra (ver --nav-fab-rise en index.css, que despeja lo que
- * va pegado arriba).
+ * Un círculo de acento con un "+", adentro de la barra y sin texto visible (el nombre lo da el aria-label; en el
+ * lateral de escritorio se escribe "Agregar vino").
  *
  * Toca y la cámara se abre: si tenés la botella en la mano querés la cámara, no un menú.
  * Importar una foto que ya tenías está adentro del escáner, al lado del disparador.
@@ -42,7 +40,7 @@ export default function AddWineButton() {
         <Icon name="plus" size={26} />
       </span>
       {/* Sólo se ve en el sidebar de escritorio; en el teléfono el nombre lo da el aria-label. */}
-      <span className="add-fab__texto" aria-hidden="true">Agregar</span>
+      <span className="add-fab__texto" aria-hidden="true">Agregar vino</span>
     </button>
   );
 }

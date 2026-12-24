@@ -1,34 +1,22 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import { useWineStats } from "../hooks/useWineStats";
 import { useSpendingStats } from "../hooks/useSpendingStats";
 import { getProfile, updateProfile } from "../services/authApi";
-import { WINE_TYPE_LABELS } from "../data/wineReference";
-import { filasDeUvas } from "../utils/distribucionPorUva";
-import { calculateAge } from "../utils/age";
 import { initials, avatarColor } from "../utils/identity";
 import { errorHaptic } from "../utils/haptics";
-import Icon from "../components/Icon";
-import EmptyState from "../components/EmptyState";
+import Fila from "../components/Fila";
+import Barras from "../components/Barras";
+import { useWineCollection } from "../hooks/useWineCollection";
+import { loMasTomado } from "../utils/loMasTomado";
 import DeleteAccountModal from "../components/DeleteAccountModal";
 import { exportarMisDatos, eliminarCuenta } from "../services/accountApi";
 import { limpiarDatosLocales } from "../utils/limpiarDatosLocales";
 import ProfileEditor from "../components/ProfileEditor";
 import PreferencesEditor from "../components/PreferencesEditor";
-import TypeSplit from "../components/TypeSplit";
-import TopRanking from "../components/TopRanking";
-import Contador from "../components/Contador";
-import {
-  fraseDelMes,
-  esUva,
-  limpiarRegion,
-  agrupar,
-  conRepeticion,
-  queMostrarDeLaInversion,
-} from "../utils/perfilDatos";
-import MomentsDiary from "../components/MomentsDiary";
+import { decimal, queMostrarDeLaInversion } from "../utils/perfilDatos";
 import PieDeLaApp from "../components/PieDeLaApp";
 
 import ConfirmModal from "../components/ConfirmModal";
@@ -40,6 +28,8 @@ export default function ProfilePage() {
   const { showSuccess, showError } = useToast();
   const { stats: wineStats, loading: statsLoading } = useWineStats();
   const { spending } = useSpendingStats();
+  const { wines } = useWineCollection();
+  const { uvas, regiones } = useMemo(() => loMasTomado(wines), [wines]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,8 +48,6 @@ export default function ProfilePage() {
     avatar: user?.avatar || "",
     avatarPhoto: "",
   });
-
-  const age = calculateAge(profileData.birthDate);
 
   useEffect(() => {
     let mounted = true;
@@ -169,319 +157,123 @@ export default function ProfilePage() {
     );
   }
 
-  /* ── LO QUE SE MUESTRA, DEPURADO ───────────────────────────────────────────
-     Reglas en utils/perfilDatos.js. Un "Blend" no es una uva, "Mendoza" y
-     "Mendoza Argentina" son la misma región, y un ranking donde nada se repite
-     no es un ranking. Y un total de gasto sobre un solo vino con precio parece
-     el de toda la bodega. */
-  const uvasFrecuentes = conRepeticion(
-    agrupar((wineStats?.topVarietals || []).filter((v) => esUva(v.varietal)), "varietal")
-  );
-  const filasPorUva = filasDeUvas(wineStats?.countsByVarietal);
-  const regionesFrecuentes = conRepeticion(
-    agrupar(wineStats?.topRegions || [], "region", limpiarRegion)
-  );
-  const inversion = spending
-    ? queMostrarDeLaInversion({
-        winesWithPrice: spending.winesWithPrice,
-        totalVinos: wineStats?.totals?.total || 0,
-        avgPriceByType: spending.avgPriceByType,
-        bestValueWine: spending.bestValueWine,
-      })
-    : null;
-
-  const vinos = wineStats?.totals?.total || 0;
-  const botellas = wineStats?.totals?.bottles || 0;
-  const tomados = wineStats?.totals?.consumed || 0;
+  const totales = wineStats?.totals || {};
+  const tomados = totales.consumed || 0;
+  const sinVinos = !statsLoading && Boolean(wineStats) && !totales.total;
+  const nombre = [profileData.firstName, profileData.lastName].filter(Boolean).join(" ");
+  const lugar = [profileData.city, profileData.country].filter(Boolean).join(", ");
+  const numeros = [
+    [tomados, tomados === 1 ? "tomado" : "tomados"],
+    [wineStats?.recientes?.esteAnio || 0, `en ${new Date().getFullYear()}`],
+    ...(wineStats?.avgRating > 0 ? [[decimal(wineStats.avgRating), "promedio"]] : []),
+  ];
+  // Un total sobre pocos vinos con precio parecería el de toda la bodega (la regla está en utils/perfilDatos.js).
+  const inversion =
+    spending?.totalSpent > 0
+      ? queMostrarDeLaInversion({
+          winesWithPrice: spending.winesWithPrice,
+          totalVinos: totales.total || 0,
+          bestValueWine: spending.bestValueWine,
+        })
+      : null;
 
   return (
     <div className="profile-page">
-      <section className="profile-header">
-        {/* La foto de Google, si la tenés, manda: es la foto de perfil de
-            verdad. Sin foto, tus iniciales sobre el color que elegiste —las
-            mismas que muestra la barra de arriba—. Acá vivía un emoji elegido
-            de una fila de ocho, que era el único lugar de la app donde la
-            cuenta se dibujaba como "una persona cualquiera" en vez de como la
-            tuya, y encima no coincidía con el avatar del topbar tres
-            centímetros más arriba. Ver `AVATAR_COLORS` en utils/identity.js. */}
+      <header className="cuenta__cabeza">
         {profileData.avatarPhoto ? (
-          <img className="avatar-large avatar-large--photo" src={profileData.avatarPhoto} alt="" />
+          <img className="cuenta__avatar" src={profileData.avatarPhoto} alt="" />
         ) : (
-          <div className={`avatar-large avatar-color--${avatarColor(profileData.avatar)}`}>
+          <span className={`cuenta__avatar avatar-color--${avatarColor(profileData.avatar)}`} aria-hidden="true">
             {initials(user)}
-          </div>
+          </span>
         )}
-        <div className="profile-info">
-          {/* Sin nombre cargado, el <h2> quedaba VACÍO: el bloque más
-              importante del perfil mostraba un hueco entre el rótulo y la
-              edad. Una cuenta creada con Google o desde el panel puede no
-              tener nombre todavía, y eso no es un error que haya que dibujar
-              como un espacio en blanco — es algo que se puede completar, y la
-              fila de abajo dice cómo. */}
-          <h2>
-            {[profileData.firstName, profileData.lastName].filter(Boolean).join(" ") || (
-              <button type="button" className="profile-name-cta" onClick={() => setIsEditing(true)}>
-                Poné tu nombre
-              </button>
-            )}
-          </h2>
-          {age != null && (
-            <span className="profile-age">
-              <Icon name="cake" size={14} /> {age} años
-            </span>
+        <div className="cuenta__quien">
+          {nombre ? (
+            <h2>{nombre}</h2>
+          ) : (
+            <button type="button" className="cuenta__sin-nombre" onClick={() => setIsEditing(true)}>
+              Poné tu nombre
+            </button>
           )}
-          <p className="profile-email">
-            {/* <wbr> tras la arroba: si hay que partir, que sea ahí y no a mitad del usuario. */}
-            {(user?.email || "").split("@").flatMap((parte, i) => (i === 0 ? [parte] : ["@", <wbr key="w" />, parte]))}
-          </p>
-          {(profileData.city || profileData.country) && (
-            <p className="profile-location">
-              <Icon name="map-pin" size={13} /> {[profileData.city, profileData.country].filter(Boolean).join(", ")}
-            </p>
-          )}
-          {profileData.bio && <p className="profile-bio">{profileData.bio}</p>}
+          {lugar && <p>{lugar}</p>}
         </div>
-      </section>
+      </header>
 
-      <h2 className="profile-section-title">Tu actividad</h2>
-
-      {/* ── EL RESUMEN, EN UNA LÍNEA ───────────────────────────────────────
-          Eran tres cajas con su cifra, su rótulo y su explicación. Es el mismo dato dicho
-          como una frase corta: vinos, botellas, ya tomados y promedio. Debajo, lo único con
-          fecha (cuánto tomaste este mes y este año). */}
-      <div className="profile-resumen">
-        {statsLoading ? (
-          <span className="profile-resumen__cargando" aria-label="Cargando tus números" role="status" />
-        ) : (
-          <ul className="profile-resumen__datos">
-            <li><b><Contador valor={vinos} /></b> {vinos === 1 ? "vino" : "vinos"}</li>
-            {vinos > 0 && (
-              <li>
-                {botellas > 0 ? (
-                  <><b><Contador valor={botellas} /></b> {botellas === 1 ? "botella" : "botellas"}</>
-                ) : (
-                  "sin botellas"
-                )}
-              </li>
-            )}
-            <li><b><Contador valor={tomados} /></b> {tomados === 1 ? "ya tomado" : "ya tomados"}</li>
-            {wineStats?.avgRating > 0 && (
-              <li><b><Contador valor={wineStats.avgRating} decimales={1} /></b> de promedio</li>
-            )}
-          </ul>
-        )}
-        {!statsLoading && (wineStats?.recientes?.esteAnio || 0) > 0 && (
-          <p className="profile-recent">
-            {fraseDelMes({
-              esteMes: wineStats.recientes.esteMes,
-              esteAnio: wineStats.recientes.esteAnio,
-              anio: new Date().getFullYear(),
-            })}
-          </p>
-        )}
-      </div>
-
-      {/* Usuario nuevo: sin esto, después de los tres ceros la pantalla se
-          cortaba sin explicar que el perfil de gusto se construye solo. */}
-      {!statsLoading && (wineStats?.totals?.total || 0) === 0 && (
-        <EmptyState
-          compact
-          illustration="cava"
-          title="Todavía no hay datos suficientes"
-          hint="Cargá vinos y acá vas a ver tus uvas, tus regiones y cómo puntuás."
-          actionLabel="Escanear una etiqueta"
-          onAction={() => navigate("/agregar")}
-        />
-      )}
-
-      {/* Antes acá había SIETE tarjetas del mismo peso visual —tipo, varietales,
-          regiones, rating promedio, y tres de gastos— y una de ellas repetía el
-          rating que ya estaba tres líneas más arriba. Ahora son tres bloques con
-          jerarquía: qué tomás, qué te gusta, cuánto gastás. */}
-      {/* Antes ésta y "Tu inversión" eran dos <section> seguidas, cada una con
-          su propia caja: el gasto no es un tema distinto de qué tomás y qué
-          elegís, es el mismo perfil visto desde otro número. Una sola sección
-          con tres tarjetas adentro en vez de dos secciones con una y dos. */}
-      {((wineStats && !statsLoading && (wineStats.totals?.total || 0) > 0) ||
-        (spending && spending.totalSpent > 0 && inversion?.total)) && (
-        <section className="insights">
-          {wineStats && !statsLoading && (wineStats.totals?.total || 0) > 0 && (
-            <>
-              {wineStats.countsByType?.length > 0 && (
-                <div className="insight">
-                  <h3 className="insight__title">Qué tomás</h3>
-                  {/* Por uva (Malbec 20 · Sauvignon Blanc 3), coloreado por tipo; sin uvas cargadas, el reparto por tipo. */}
-                  <TypeSplit
-                    counts={filasPorUva.length > 0 ? filasPorUva : wineStats.countsByType}
-                    total={filasPorUva.length > 0 ? filasPorUva.reduce((n, r) => n + r.count, 0) : wineStats.totals?.total || 0}
-                  />
-                </div>
-              )}
-
-              {(uvasFrecuentes.length > 0 || regionesFrecuentes.length > 0) && (
-                <div className="insight">
-                  <h3 className="insight__title">Lo que más elegís</h3>
-                  <div className="insight__cols">
-                    <TopRanking label="Uvas" items={uvasFrecuentes} nameKey="varietal" />
-                    <TopRanking label="Regiones" items={regionesFrecuentes} nameKey="region" />
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {spending && spending.totalSpent > 0 && inversion?.total && (
-            <div className="insight">
-              <h3 className="insight__title">Tu inversión</h3>
-              <div className="spend">
-                <div className="spend__total">
-                  <span className="spend__amount">
-                    ${spending.totalSpent.toLocaleString("es-AR", { maximumFractionDigits: 0 })}
-                  </span>
-                  <span className="spend__sub">
-                    en {spending.winesWithPrice} {spending.winesWithPrice === 1 ? "vino" : "vinos"} con precio cargado
-                  </span>
-                </div>
-
-                {inversion.mejorRelacion && (
-                  <p className="spend__row">
-                    <span className="spend__row-label">Mejor relación</span>
-                    <span className="spend__row-value">
-                      {spending.bestValueWine.name} · {spending.bestValueWine.rating}★
-                    </span>
-                  </p>
-                )}
-
-                {inversion.porTipo && (
-                  <p className="spend__row">
-                    <span className="spend__row-label">Promedio por tipo</span>
-                    <span className="spend__row-value">
-                      {spending.avgPriceByType
-                        .map((t) => `${WINE_TYPE_LABELS[t.type] || t.type} $${t.avgPrice.toLocaleString("es-AR", { maximumFractionDigits: 0 })}`)
-                        .join(" · ")}
-                    </span>
-                  </p>
-                )}
+      {sinVinos ? (
+        <p className="cuenta__vacio">
+          Tus números aparecen cuando cargues vinos.
+          <button type="button" onClick={() => navigate("/agregar")}>Agregar un vino</button>
+        </p>
+      ) : (
+        <dl className="cuenta__numeros" aria-busy={statsLoading}>
+          {!statsLoading &&
+            wineStats &&
+            numeros.map(([n, rotulo]) => (
+              <div key={rotulo}>
+                <dd>{n}</dd>
+                <dt>{rotulo}</dt>
               </div>
-            </div>
+            ))}
+        </dl>
+      )}
+
+      <div className="cuenta__cuerpo">
+        <div>
+          {uvas.length > 0 && (
+            <section className="cuenta__mas">
+              <h2 className="titulo-seccion">Lo que más tomás</h2>
+              <Barras items={uvas} etiqueta="Uvas" />
+              {regiones.length > 0 && (
+                <>
+                  <h3>Regiones</h3>
+                  <Barras items={regiones} etiqueta="Regiones" />
+                </>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {/* Con poco precio cargado no se muestra un total que parezca el de toda la
-          bodega: se dice cuánto falta, que es lo único accionable. */}
-      {!statsLoading && inversion?.aviso && <p className="profile-aviso">{inversion.aviso}</p>}
-
-      {/* ── LAS VALORACIONES SON UNA PUERTA, NO UNA SECCIÓN ────────────────
-          Acá estaba la lista abierta: cuatro valoraciones y un "ver las 23".
-          Sumada a la cabecera, la lista de cuenta, el nivel, las estadísticas,
-          el gasto y el diario, el perfil era una pantalla de scroll sin fondo
-          donde nada se encontraba dos veces seguidas.
-
-          Ahora es un renglón que dice cuántas son y las lleva a su propia
-          pantalla, que es como lo resuelven las apps que ya pasaron por esto.
-          El renglón se esconde solo si no puntuaste nada: una puerta a una
-          habitación vacía es peor que ninguna puerta. */}
-      {(wineStats?.ratedCount || 0) > 0 && (
-        <div className="account-list">
-        <button
-          type="button"
-          className="account-item account-item--feature"
-          onClick={() => navigate("/valoraciones")}
-        >
-          <span className="account-item__icon"><Icon name="star" size={18} /></span>
-          <span className="account-item__label">
-            Tus valoraciones
-            <em>{wineStats.ratedCount} {wineStats.ratedCount === 1 ? "vino puntuado" : "vinos puntuados"} · públicas</em>
-          </span>
-          {/* El mismo chevron que las otras filas de la lista: acá era una
-              flecha distinta, así que dos filas que hacen lo mismo —llevarte a
-              otra pantalla— se señalaban con dos símbolos. */}
-          <Icon name="chevron-right" size={16} className="account-item__chevron" />
-        </button>
+          <div className="cuenta__filas">
+            <Fila titulo="Valoraciones" valor={wineStats?.ratedCount || undefined} to="/valoraciones" />
+            <Fila titulo="Diario" to="/diario" />
+            {totales.bottles > 0 && (
+              <p className="cuenta__dato">
+                Botellas en casa
+                <span>{totales.bottles}</span>
+              </p>
+            )}
+            {inversion?.mejorRelacion && (
+              <p className="cuenta__dato">
+                Mejor precio-calidad
+                <span>{spending.bestValueWine.name}</span>
+              </p>
+            )}
+            {inversion?.total && (
+              <p className="cuenta__dato">
+                Gastado
+                <span>
+                  ${spending.totalSpent.toLocaleString("es-AR", { maximumFractionDigits: 0 })} en {spending.winesWithPrice} vinos
+                </span>
+              </p>
+            )}
+          </div>
         </div>
-      )}
-      {/* Cuántos vinos probaste: es lo que decide si el diario vacío se muestra
-          como invitación o no se muestra en absoluto. Ver MomentsDiary. */}
-      <MomentsDiary probados={wineStats?.totals?.consumed || 0} />
 
-      {/* Cuenta: editar, admin y cerrar sesión. Va después de tu perfil de vino: lo que la persona
-          viene a mirar son sus números, no una lista de ajustes de seis filas. */}
-      <h2 className="profile-section-title">Cuenta</h2>
-      <div className="account-list">
-        <button className="account-item" type="button" onClick={() => setIsEditing(true)}>
-          <span className="account-item__icon"><Icon name="pencil" size={18} /></span>
-          <span className="account-item__label">Editar perfil</span>
-          <Icon name="chevron-right" size={16} className="account-item__chevron" />
-        </button>
-
-        <button className="account-item" type="button" onClick={() => setShowPrefs(true)}>
-          <span className="account-item__icon"><Icon name="wine-glass" size={18} /></span>
-          <span className="account-item__label">Preferencias de gusto</span>
-          <Icon name="chevron-right" size={16} className="account-item__chevron" />
-        </button>
-
-        {/* "Cambiar contraseña" vivía acá, como pantalla propia con contraseña
-            actual + nueva. Se fue: el camino de siempre es "Olvidé mi
-            contraseña" desde el login, que ya existe (ResetPasswordPage) y no
-            depende de que la persona recuerde la actual — que es justo el caso
-            en el que más se necesita cambiarla. Mantener las dos puertas para
-            la misma acción era el problema, no la solución. */}
-        {isAdmin && (
-          <button className="account-item" type="button" onClick={() => navigate("/admin")}>
-            <span className="account-item__icon"><Icon name="grid" size={18} /></span>
-            <span className="account-item__label">Panel de administración</span>
-            <Icon name="chevron-right" size={16} className="account-item__chevron" />
-          </button>
-        )}
-
-      </div>
-
-      <div className="account-list">
-        {/* ── TUS DATOS ──────────────────────────────────────────────────────
-            Llevárselos y darse de baja van juntos y en ese orden, porque son la
-            misma decisión vista de dos lados. Sin la exportación, la baja
-            obliga a elegir entre irse y conservar lo propio — y lo propio acá
-            son años de cargar botellas con lo que se pagó, dónde está guardada
-            cada una y con quién se tomó. */}
-        <button className="account-item" type="button" onClick={() => navigate("/privacidad")}>
-          <span className="account-item__icon"><Icon name="lock" size={18} /></span>
-          <span className="account-item__label">Privacidad y términos</span>
-          <Icon name="chevron-right" size={16} className="account-item__chevron" />
-        </button>
-
-        <button className="account-item" type="button" onClick={exportarDatos} disabled={exportando}>
-          <span className="account-item__icon"><Icon name="download" size={18} /></span>
-          <span className="account-item__label">
-            {exportando ? "Preparando el archivo…" : "Descargar mis datos"}
-          </span>
-        </button>
-
-      </div>
-
-      <div className="account-list">
-        <button
-          className="account-item"
-          type="button"
-          onClick={() => setShowLogoutConfirm(true)}
-        >
-          <span className="account-item__icon"><Icon name="log-out" size={18} /></span>
-          <span className="account-item__label">Cerrar sesión</span>
-        </button>
-
-      </div>
-
-      {/* La baja va última y en su propio grupo: es la única acción de esta pantalla que no
-          se puede deshacer. */}
-      <div className="account-list">
-        <button
-          className="account-item account-item--danger"
-          type="button"
-          onClick={() => setShowDeleteAccount(true)}
-        >
-          <span className="account-item__icon"><Icon name="trash" size={18} /></span>
-          <span className="account-item__label">Eliminar cuenta</span>
-        </button>
+        <section className="cuenta__ajustes">
+          <h2 className="titulo-seccion">Ajustes</h2>
+          <Fila titulo="Editar perfil" onClick={() => setIsEditing(true)} />
+          <Fila titulo="Preferencias de gusto" onClick={() => setShowPrefs(true)} />
+          {isAdmin && <Fila titulo="Panel de administración" to="/admin" />}
+          <Fila titulo="Privacidad y términos" to="/privacidad" />
+          <Fila
+            titulo={exportando ? "Preparando el archivo…" : "Descargar mis datos"}
+            onClick={exportarDatos}
+            disabled={exportando}
+          />
+          <div className="cuenta__salidas">
+            <button type="button" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
+            <button type="button" className="is-peligro" onClick={() => setShowDeleteAccount(true)}>Eliminar cuenta</button>
+          </div>
+        </section>
       </div>
 
       {/* El final de la pantalla, a propósito: la letra chica de la app. */}

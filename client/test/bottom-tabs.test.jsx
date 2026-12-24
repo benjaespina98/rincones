@@ -75,7 +75,7 @@ describe("BottomTabNavigation", () => {
   it("el orden es Descubrí, Sommelier, Agregar, Mi Bodega, Cuenta", () => {
     const { container } = enRuta("/");
     const nombres = [...container.querySelectorAll(".bottom-tabs > button")].map((b) => b.textContent.trim());
-    expect(nombres).toEqual(["Descubrí", "Sommelier", "Agregar", "Mi Bodega", expect.stringMatching(/Cuenta$/)]);
+    expect(nombres).toEqual(["Descubrí", "Sommelier", "Agregar vino", "Mi Bodega", "Cuenta"]);
   });
 
   it("Cuenta lleva al perfil y toma el estado de la ficha de valoraciones", () => {
@@ -83,16 +83,15 @@ describe("BottomTabNavigation", () => {
     expect(container.querySelector('[aria-current="page"]')).toHaveAttribute("aria-label", "Cuenta");
   });
 
-  it("Cuenta muestra el avatar (iniciales o foto) y el punto de admin sólo para administradores", () => {
+  it("Cuenta lleva un ícono como las demás, y el punto de admin sólo para administradores", () => {
     const antes = auth.user;
     auth.user = { name: "Benja", email: "b@x.com", role: "user" };
     let r = enRuta("/");
-    expect(r.container.querySelector(".tab-avatar")).not.toBeNull();
+    expect(r.container.querySelector('[aria-label="Cuenta"] .tab-icon svg')).not.toBeNull();
     expect(r.container.querySelector(".tab-avatar__admin")).toBeNull();
     r.unmount();
     auth.user = { name: "Benja", email: "b@x.com", role: "admin", avatarPhoto: "https://x.com/f.jpg" };
     r = enRuta("/");
-    expect(r.container.querySelector(".tab-avatar--photo")).not.toBeNull();
     expect(r.container.querySelector(".tab-avatar__admin")).not.toBeNull();
     auth.user = antes;
   });

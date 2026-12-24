@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within, act } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const { api, avisos } = vi.hoisted(() => ({
@@ -39,66 +39,149 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const primaria = () => screen.findByRole("button", { name: "Tomé una" });
+const abrirCantidad = async () => fireEvent.click(await screen.findByRole("button", { name: "2 botellas: corregir cantidad" }));
+const bajarUna = async () => {
+  await abrirCantidad();
+  fireEvent.click(screen.getByRole("button", { name: "Una botella menos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Dejar en 1" }));
+};
+const abrirMenu = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "Más acciones" }));
+  return within(screen.getByRole("dialog"));
+};
+
 describe("el stock de la ficha", () => {
-  it("un botón para abrir y una fila para corregir, sin un «−» que repita al primero", async () => {
+  it("con botellas: «Tomé una» y la cantidad, que abre la misma hoja que Mi Bodega", async () => {
     abrir();
-    await screen.findByRole("button", { name: "Abrí una botella" });
-    expect(screen.getByRole("button", { name: "Quitar una sin tomarla" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Abrir una botella: baja/ })).toBeNull();
+    await primaria();
+    expect(screen.queryByRole("button", { name: "Volví a comprarlo" })).toBeNull();
+    await abrirCantidad();
+    const hoja = within(screen.getByRole("dialog"));
+    expect(hoja.getByRole("button", { name: "Tomé una" })).toBeInTheDocument();
+    expect(hoja.getByText("Corregir cantidad")).toBeInTheDocument();
   });
 
-  it("quitar sin tomarla no marca nada como tomado", async () => {
+  it("«Tomé una» pega en el camino del consumo y ofrece Puntuar y Deshacer", async () => {
     abrir();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/wines/w1/stock", { delta: -1 }));
+    fireEvent.click(await primaria());
+    await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
+    expect(api.patch.mock.calls[0][0]).toBe("/wines/w1/stock");
+    expect(api.patch.mock.calls[0][1]).toMatchObject({ delta: -1, markTasted: true });
+    const accion = avisos.addToast.mock.calls[0][3];
+    expect(accion.label).toBe("Deshacer");
+    expect(accion.secondary.label).toBe("Puntuar");
+    act(() => accion.secondary.onClick());
+    expect(within(screen.getByRole("dialog")).getAllByRole("button", { name: /estrella/ })).toHaveLength(5);
   });
 
-  it("quitar sin tomarla cuando otro dispositivo ya lo dejó sin botellas (aplicado 0): NO ofrece Deshacer", async () => {
-    api.patch.mockResolvedValue({ data: { data: { ...vino, quantity: 0 }, stock: { antes: 0, despues: 0, aplicado: 0 } } });
+  // El total y nada más: sin `markTasted` no es una toma.
+  it("corregir no marca nada como tomado", async () => {
     abrir();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
+    await bajarUna();
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    const [url, cuerpo] = api.patch.mock.calls[0];
+    expect(url).toBe("/wines/w1/stock");
+    expect(cuerpo).toEqual({ quantity: 1 });
+  });
+
+  it("si otro dispositivo ya lo dejó en ese número (aplicado 0): NO ofrece Deshacer", async () => {
+    api.patch.mockResolvedValue({ data: { data: { ...vino, quantity: 1 }, stock: { antes: 1, despues: 1, aplicado: 0 } } });
+    abrir();
+    await bajarUna();
     await waitFor(() => expect(avisos.showSuccess).toHaveBeenCalled());
-    expect(avisos.showSuccess.mock.calls[0][0]).toMatch(/Ya no quedaban botellas/);
+    expect(avisos.showSuccess.mock.calls[0][0]).toMatch(/Ya tenías 1 botella/);
     expect(avisos.addToast).not.toHaveBeenCalled();
   });
 
-  it("el Deshacer de quitar devuelve lo que el servidor SACÓ (aplicado), a los lotes de los que salió, desde el stock que dejó", async () => {
+  it("el Deshacer de corregir devuelve lo que el servidor SACÓ, a sus lotes y sin tocar los consumos", async () => {
     const lotes = [{ addedAt: "2019-01-01T00:00:00.000Z", n: 1 }];
     api.patch.mockResolvedValue({ data: { data: { ...vino, quantity: 1 }, stock: { antes: 2, despues: 1, aplicado: -1, lotes } } });
     abrir();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
+    await bajarUna();
     await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
-    await avisos.addToast.mock.calls[0][3].onClick();
+    const [aviso, , , accion] = avisos.addToast.mock.calls[0];
+    expect(aviso).toMatch(/no cuenta como tomada/);
+    await act(async () => {
+      await accion.onClick();
+    });
     expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: 1, undoQuit: true, desdeStock: 1, lotes });
   });
 
-  it("quitar sin tomarla ofrece Deshacer, que devuelve la botella SIN tocar los consumos", async () => {
+  it("«Compré más» del menú suma con Deshacer sobre el último lote", async () => {
     abrir();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitar una sin tomarla" }));
-    await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
-    const [aviso, , , accion] = avisos.addToast.mock.calls[0];
-    expect(aviso).toMatch(/no cuenta como tomada|Sin botellas/);
-    expect(accion.label).toBe("Deshacer");
-    await accion.onClick();
-    expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: 1, undoQuit: true, desdeStock: 3 });
-  });
-
-  it("el «+» ofrece Deshacer y deshace sobre el último lote", async () => {
-    abrir();
-    fireEvent.click(await screen.findByRole("button", { name: "Sumar una botella al stock" }));
+    fireEvent.click((await abrirMenu()).getByRole("button", { name: "Compré más" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar" }));
     await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
     const accion = avisos.addToast.mock.calls[0][3];
     expect(accion.label).toBe("Deshacer");
-    await accion.onClick();
+    await act(async () => {
+      await accion.onClick();
+    });
     expect(api.patch).toHaveBeenLastCalledWith("/wines/w1/stock", { delta: -1, undoRestock: true, desdeStock: 3 });
   });
 });
 
-describe("lo que la ficha cuenta y lo que guarda", () => {
-  it("dice «Tomado» desde la primera toma", async () => {
+describe("las acciones de la barra", () => {
+  it("el menú ⋯ tiene editar, comprar más, sacar de Tomados y eliminar", async () => {
     abrir();
-    await screen.findByRole("button", { name: "Abrí una botella" });
-    expect(document.querySelector(".wine-detail-tomado")).toHaveTextContent(/^Tomado/);
+    const menu = await abrirMenu();
+    for (const n of ["Editar", "Compré más", "Sacar de Tomados", "Eliminar"]) {
+      expect(menu.getByRole("button", { name: n })).toBeInTheDocument();
+    }
+  });
+
+  it("el corazón marca y dice su estado", async () => {
+    api.put.mockResolvedValue({ data: { data: { ...vino, favorite: true } } });
+    abrir();
+    const corazon = await screen.findByRole("button", { name: "Marcar como favorito" });
+    expect(corazon).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(corazon);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/wines/w1", { favorite: true }));
+    expect(await screen.findByRole("button", { name: "Quitar de favoritos" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("sacar de Tomados con tomas registradas pide confirmar, y se deshace", async () => {
+    api.put.mockResolvedValue({ data: { data: { ...vino, tasted: false } } });
+    abrir();
+    fireEvent.click((await abrirMenu()).getByRole("button", { name: "Sacar de Tomados" }));
+    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sacarlo" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/wines/w1", { tasted: false }));
+    await waitFor(() => expect(avisos.addToast).toHaveBeenCalled());
+    await act(async () => {
+      await avisos.addToast.mock.calls[0][3].onClick();
+    });
+    expect(api.put).toHaveBeenLastCalledWith("/wines/w1", { tasted: true });
+  });
+
+  it("marcar como tomado es de un toque y no toca el stock", async () => {
+    const sinTomar = { ...vino, tasted: false, consumptionCount: 0 };
+    api.get.mockImplementation(async (url) => ({ data: { data: url === "/wines/w1" ? sinTomar : null } }));
+    api.put.mockResolvedValue({ data: { data: { ...sinTomar, tasted: true } } });
+    abrir();
+    fireEvent.click((await abrirMenu()).getByRole("button", { name: "Marcar como tomado" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/wines/w1", { tasted: true }));
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it("eliminar pide confirmación", async () => {
+    abrir();
+    fireEvent.click((await abrirMenu()).getByRole("button", { name: "Eliminar" }));
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Eliminar/ }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/wines/w1"));
+  });
+});
+
+describe("lo que la ficha cuenta y lo que guarda", () => {
+  it("dice cuándo lo tomaste desde la primera toma", async () => {
+    api.get.mockImplementation(async (url) => ({
+      data: { data: url === "/wines/w1" ? { ...vino, lastConsumedAt: new Date().toISOString() } : null },
+    }));
+    abrir();
+    await primaria();
+    expect(document.querySelector(".opinion__cuando")).toHaveTextContent(/^hoy$/);
   });
 
   it("guardar otro campo no reenvía una fecha de compra vieja que el servidor rechazaría", async () => {
@@ -109,7 +192,7 @@ describe("lo que la ficha cuenta y lo que guarda", () => {
     });
     api.put.mockResolvedValue({ data: { data: vino } });
     abrir();
-    fireEvent.click(await screen.findByRole("button", { name: /^Editar/ }));
+    fireEvent.click((await abrirMenu()).getByRole("button", { name: "Editar" }));
     fireEvent.click(screen.getByRole("button", { name: /^Guardar/ }));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put.mock.calls[0][1].purchasedAt).toBeUndefined();

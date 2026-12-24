@@ -15,116 +15,38 @@ import {
 import { resolveFood } from "../data/foodSynonyms";
 import { wineKey } from "../utils/text";
 import Icon from "../components/Icon";
-import Chip from "../components/Chip";
 import { recorteDeVinos } from "../utils/recorteDeVinos";
-import Logo from "../components/Logo";
 import SommelierChats from "../components/SommelierChats";
 import RespuestaAcciones from "../components/RespuestaAcciones";
 import { TopbarContext } from "../context/TopbarContext";
 import { useWineStats } from "../hooks/useWineStats";
-import { getCellarReady } from "../services/wineApi";
 import { ALTO_FOTO, fotoUrl } from "../utils/fotoUrl";
-import {
-  atajosDeArranque,
-  azarConSemilla,
-  otraComida,
-  otraPregunta,
-} from "../utils/atajosDeArranque";
-import FilaDeAtajos from "../components/FilaDeAtajos";
+import { sugerenciasDeArranque } from "../utils/atajosDeArranque";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import Fila from "../components/Fila";
+import Puntaje from "../components/Puntaje";
 import { preguntarEnVivo, SinStreaming } from "../services/sommelierStream";
-import { usePlaceholderRotativo } from "../hooks/usePlaceholderRotativo";
 import { leerSesion, guardarSesion } from "../utils/sesionSommelier";
 import { irHasta } from "../utils/scroll";
 import { vinosMostrados } from "../utils/turnosSommelier";
-import StarRating from "../components/StarRating";
 import WinePhoto from "../components/WinePhoto";
-import WineMeta from "../components/WineMeta";
 import WineRecipeSheet from "../components/WineRecipeSheet";
 import { FOOD_PAIRINGS } from "../data/wineReference";
 import { tapHaptic } from "../utils/haptics";
 import { lineaDeServicio } from "../utils/servicio";
-import { greeting, dayPart } from "../utils/momentCopy";
+import { dayPart } from "../utils/momentCopy";
 import { trackEvent } from "../services/analyticsApi";
 import "./SuggestionsPage.css";
 
 /**
- * ══ EL SOMMELIER ═══════════════════════════════════════════════════════════
+ * El Sommelier: una conversación. La respuesta va como texto de la app y sólo lo que escribe la persona lleva globo.
  *
- * Era un formulario: elegías una comida de una lista de chips y abajo aparecían
- * vinos. Funcionaba, pero contestaba UNA sola pregunta —"¿con qué acompaño
- * esto?"— y ninguna de las otras diez que uno le hace de verdad a alguien que
- * sabe de vino: en qué se diferencian dos uvas, qué hace tal bodega, qué abrir
- * en un cumpleaños, si conviene guardar una botella o tomarla ya.
- *
- * Ahora es una conversación. Y la conversación no es el fin: es la forma más
- * corta de preguntar cualquiera de esas cosas sin que la app tenga que
- * adivinar de antemano cuáles son.
- *
- * ── POR QUÉ NO PARECE UN CHAT DE IA ────────────────────────────────────────
- * Porque las decisiones visuales van todas en la dirección contraria:
- *
- *   · La respuesta NO va en una burbuja gris con un avatar de robot al lado.
- *     Va como texto de la app, del mismo tamaño y color que el resto. Lo que
- *     entra en burbuja es lo que escribe la persona, que es lo que de verdad
- *     necesita distinguirse.
- *   · No hay "escribiendo…" con puntitos animados ni "¡Hola! Soy tu asistente
- *     virtual" — la pantalla no se presenta como si fuera alguien. El "Hola,
- *     {nombre}" que sí tiene arriba es otra cosa: no es la guía saludando, es
- *     Rincones reconociendo a quien entró, lo mismo que hace cualquier pantalla
- *     de inicio. La diferencia es de quién habla, no de si hay saludo o no.
- *   · Y sobre todo: la respuesta trae BOTELLAS. Cuando la pregunta es sobre
- *     qué tomar, abajo del texto aparecen las mismas tarjetas que dibuja Mi
- *     Bodega —con su foto, su stock, su ficha— y las del catálogo para lo que
- *     no tenés. Eso no lo puede hacer un chat pegado adentro de una app: hay
- *     que ser la app.
- *
- * ── DE DÓNDE SALE CADA COSA ────────────────────────────────────────────────
- *   texto y picks   del modelo, en el server, que ve tu bodega resumida y
- *                   elige de ahí (ver services/sommelier.service.js).
- *   "Para descubrir" del catálogo, buscado acá con la comida que la tabla
- *                   local reconoció. No cuesta cuota y es lo que evita que la
- *                   respuesta se quede corta cuando tu bodega no tiene nada
- *                   que pegue.
- * ═══════════════════════════════════════════════════════════════════════════
+ * El texto y los vinos de tu bodega los elige el modelo en el server (services/sommelier.service.js). "Recomendados"
+ * sale del catálogo, buscado acá con la comida que reconoce la tabla local: no gasta cuota.
  */
 
-/**
- * ── EL ARRANQUE: DOS TIRAS CHICAS, CADA UNA CON SU TRABAJO ─────────────────
- *
- * Habían quedado fundidas en una sola tira mezclada, y ahí se perdía algo: sin
- * separación, ni "Asado" ni "¿Qué Malbec tengo?" dicen para qué sirve tocarlos
- * hasta que ya los tocaste. Ahora son dos grupos, cada uno con su lugar y una
- * frase corta que dice qué hace:
- *
- *   COMIDAS      Arriba de todo, con el "te digo qué vino le va" al lado: es
- *                maridaje, y tocar un plato (o escribir el tuyo) es la
- *                pregunta más corta que hay para eso.
- *   OTRAS_PREGUNTAS  Pegadas arriba del campo, donde se sigue la conversación:
- *                son ejemplos de todo lo demás que se le puede preguntar —tu
- *                bodega, qué abrir hoy— y viven ahí porque son la última
- *                cosa que se lee antes de escribir.
- *
- * Ninguna de las dos lleva marco, título ni ícono de sección: son la misma
- * pastilla chica (`.somm__chip`) que ya usa el resto de la pantalla.
- *
- * Y todo en PRIMERA PERSONA, porque son botones que la persona toca para
- * hablar. "¿Qué Malbec tengo?" y no "¿Qué Malbec tenés?": lo segundo pone a la
- * app preguntándole al usuario, que es al revés de lo que pasa al tocarlo.
- */
-/* Los atajos de arranque ya no son listas fijas: ver utils/atajosDeArranque.js. Las comidas
-   dependen del momento del día, el día y la estación; las preguntas, de lo que hay en tu
-   bodega de verdad. */
-
-/* El texto de ayuda del campo, rotando entre ejemplos (ver usePlaceholderRotativo.js). La
-   primera es la de siempre; las otras enseñan todo lo que se le puede preguntar. Cortas a
-   propósito: el campo es de un renglón y un texto de ayuda que no entra se corta. */
-const FRASES_DEL_CAMPO = [
-  "Preguntame lo que quieras",
-  "¿Qué va con un asado?",
-  "Preguntame qué abrir hoy",
-  "Contame qué cocinás hoy",
-  "¿Malbec o Cabernet?",
-];
+/** El renglón de apoyo de un vino: bodega, uva y cosecha. */
+const renglonDeVino = (w) => [w.winery, w.varietal, w.vintage].filter(Boolean).join(" · ");
 
 let contador = 0;
 const nuevoId = () => `m${(contador += 1)}`;
@@ -172,12 +94,6 @@ export default function SuggestionsPage() {
   // Las acciones de la charla viven en la barra superior (ver context/TopbarContext.js).
   const { izquierda: barraIzq, derecha: barraDer } = useContext(TopbarContext);
 
-  // El nombre de pila, con la misma cascada que ya usa el resto de la app para
-  // firmar algo con quien sos (ver `author.name` en catalog.controller.js): si
-  // todavía no lo pusiste, la parte del mail antes de la arroba. Sin ninguna de
-  // las dos, mejor ningún nombre que uno inventado.
-  const nombre = (user?.firstName || "").trim() || (user?.email || "").split("@")[0] || "";
-
   const [mensajes, setMensajes] = useState(() => {
     const previos = leerSesion(user?.id).mensajes;
     // El contador de ids es del módulo, no del componente (sobrevive a
@@ -193,44 +109,15 @@ export default function SuggestionsPage() {
   });
   const [texto, setTexto] = useState("");
 
-  /* ── LOS ATAJOS DE ARRANQUE ────────────────────────────────────────────────
-     Se calculan con lo que la persona tiene: los vinos listos para tomar y las
-     estadísticas de su bodega. La semilla se fija UNA vez por visita, así que cuando
-     llegan los datos sólo cambian los atajos que dependen de ellos. La fila de
-     preguntas aparece cuando se sabe qué hay en la bodega (`datosListos`), para que no
-     se vea una versión genérica que cambia a los dos segundos. */
+  // Se sortean una vez por visita. "Comprar" va primero si no hay botellas: por eso se espera a saberlo.
   const { stats, loading: statsCargando } = useWineStats();
-  const [listos, setListos] = useState(null);
-  const [semillaAtajos] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  useEffect(() => {
-    let vigente = true;
-    getCellarReady()
-      .then((d) => vigente && setListos(Array.isArray(d) ? d : []))
-      .catch(() => vigente && setListos([]));
-    return () => {
-      vigente = false;
-    };
-  }, []);
-  const datosListos = listos !== null && !statsCargando;
-
-  /* El campo y las filas de atajos conviven: mientras se escribe o el campo tiene foco no
-     se renueva nada solo (ver FilaDeAtajos.jsx y usePlaceholderRotativo.js). */
-  const [campoEnfocado, setCampoEnfocado] = useState(false);
-  const placeholder = usePlaceholderRotativo(FRASES_DEL_CAMPO, {
-    activo: !campoEnfocado && texto === "",
-  });
-  const escribiendo = campoEnfocado || texto.trim().length > 0;
-  const atajos = useMemo(
-    () =>
-      atajosDeArranque({
-        listos: listos || [],
-        hayStock: (stats?.totals?.bottles || 0) > 0 || (listos || []).length > 0,
-        probados: stats?.totals?.consumed || 0,
-        uvasFrecuentes: (stats?.topVarietals || []).map((v) => v.varietal).filter(Boolean),
-        azar: azarConSemilla(semillaAtajos),
-      }),
-    [listos, stats, semillaAtajos]
+  const [azarDeLaVisita] = useState(() => Math.random());
+  const sinStock = Boolean(stats) && !(stats.totals?.bottles > 0);
+  const sugerencias = useMemo(
+    () => sugerenciasDeArranque({ sinStock, semilla: azarDeLaVisita }),
+    [sinStock, azarDeLaVisita]
   );
+  const escritorio = useMediaQuery("(min-width: 1024px)");
   const tituloDeHoy = (() => {
     const parte = dayPart();
     if (parte === "mediodia") return "¿Qué hay para almorzar?";
@@ -385,8 +272,9 @@ export default function SuggestionsPage() {
     // para un asado devuelve también los Malbec BLANCOS. Los de tipo
     // desconocido pasan: no sabemos que estén mal.
     const tiposOk = FOOD_PAIRINGS[food]?.types || [];
+    // Para descubrir es lo que no tenés: fuera todo lo que ya está en tu bodega (`owned` lo marca el servidor).
     const sirve = (w) =>
-      tiposOk.length === 0 || !w.type || w.type === "unknown" || tiposOk.includes(w.type);
+      !w.owned && (tiposOk.length === 0 || !w.type || w.type === "unknown" || tiposOk.includes(w.type));
 
     const vistos = new Set();
     const mezcla = [];
@@ -890,93 +778,16 @@ export default function SuggestionsPage() {
 
   return (
     <div className="somm" ref={raizRef} data-chats={chatsOcultos ? "ocultos" : undefined}>
-      {chatsOcultos && (
-        <button
-          type="button"
-          className="somm__chats-abrir"
-          aria-label="Mostrar conversaciones"
-          title="Mostrar conversaciones"
-          onClick={() => alternarChats(false)}
-        >
-          <Icon name="menu" size={20} />
-        </button>
-      )}
-      {/* `aria-live="polite"` para que un lector de pantalla anuncie la
-          respuesta apenas llega, sin que la persona tenga que ir a buscarla
-          — antes sólo "Buscando…" (role="status", más abajo) hablaba, y en
-          cuanto desaparecía, silencio: nada avisaba que la respuesta ya
-          estaba. */}
+      {/* `aria-live`: un lector de pantalla anuncia la respuesta apenas llega. */}
       <div className="somm__feed" aria-live="polite">
-        {/* "Conversaciones" y "Nueva conversación" ya no viven acá: son íconos de la barra
-            superior, como en cualquier chat de IA (ver el portal más abajo). Dibujadas en el
-            cuerpo se iban con el scroll justo cuando la charla se hacía larga. */}
-
         {mensajes.length === 0 && (
-          /* ── EL ARRANQUE: EL TÍTULO YA DICE PARA QUÉ SIRVE TOCAR UN CHIP ────
-             Antes eran dos tarjetas con marco, ícono y título cada una —"Emparejar
-             con comida", "Sugerencias rápidas"— y ocupaban media pantalla antes de
-             que nadie escribiera nada. Se fue el marco, y con la última vuelta se
-             fue también el título genérico ("Preguntame de vino") y la frase
-             aparte que explicaba el gesto: las dos decían cosas parecidas en dos
-             renglones. "¿Con qué maridamos hoy?" hace las dos cosas en uno solo,
-             en el vocabulario propio de la pantalla —maridar, no "preguntar"—, y
-             ya deja claro que tocar "Asado" pide una botella, no la receta. */
           <div className="somm__intro">
-            {/* El saludo es de la APP, no de la guía: por eso va arriba y
-                aparte del título, que es el que describe qué hace esta
-                pantalla. Sin nombre (sesión sin perfil todavía) se esconde en
-                vez de saludar a nadie. */}
-            {nombre && <p className="somm__saludo">{greeting()}, {nombre}</p>}
             <h2>{tituloDeHoy}</h2>
-            <FilaDeAtajos
-              className="somm__rail"
-              inicial={atajos.comidas}
-              siguiente={(actuales) => otraComida({ excluir: actuales.map((a) => a.label) })}
-              pausado={escribiendo}
-              renderItem={(c, { entra, saliendo }) => (
-                <Chip
-                  className={`somm__chip somm__chip--entra${saliendo ? " atajo--sale" : ""}`}
-                  style={{ "--i": entra }}
-                  onClick={() => preguntar(c.pregunta)}
-                >
-                  {c.label}
-                </Chip>
-              )}
-            />
-
-            {/* Estas vivían abajo, pegadas al compositor, con la pantalla vacía
-                en el medio. Son lo mismo que las de arriba —tocar un chip
-                pregunta algo—, así que arrancar de cero es un solo bloque y no
-                dos mitades separadas por un hueco. Se mantienen como fila
-                aparte porque son otra cosa: arriba hay comidas, acá preguntas
-                sueltas. */}
-            {datosListos && (
-              <div className="somm__otras">
-                <span className="somm__otras-rotulo">O preguntame otra cosa</span>
-                {/* La `key` cambia si cambian los datos de los que depende (llegó la bodega):
-                    la fila se vuelve a armar. Las preguntas que dependen de la bodega son
-                    fijas; las demás rotan solas. */}
-                <FilaDeAtajos
-                  key={atajos.preguntas.map((p) => p.label).join("|")}
-                  className="somm__rail"
-                  inicial={atajos.preguntas}
-                  siguiente={(actuales) =>
-                    otraPregunta({
-                      excluir: actuales.map((a) => a.label),
-                      uvasFrecuentes: (stats?.topVarietals || []).map((v) => v.varietal).filter(Boolean),
-                    })
-                  }
-                  pausado={escribiendo}
-                  renderItem={(p, { entra, saliendo }) => (
-                    <Chip
-                      className={`somm__chip somm__chip--entra${saliendo ? " atajo--sale" : ""}`}
-                      style={{ "--i": entra + atajos.comidas.length }}
-                      onClick={() => preguntar(p.pregunta)}
-                    >
-                      {p.label}
-                    </Chip>
-                  )}
-                />
+            {!statsCargando && (
+              <div className="somm__sugerencias">
+                {sugerencias.map((a) => (
+                  <Fila key={a.label} titulo={a.label} onClick={() => preguntar(a.pregunta)} />
+                ))}
               </div>
             )}
           </div>
@@ -995,24 +806,6 @@ export default function SuggestionsPage() {
               // pedazo.
               aria-busy={m.escribiendo ? "true" : undefined}
             >
-              {/* ── EL MONOGRAMA, QUE NO ES UN AVATAR ──────────────────────
-                  Arriba, en el encabezado de este archivo, está escrito que la
-                  respuesta no lleva avatar al lado. Eso sigue valiendo y esto
-                  no lo contradice: lo que se descartó era un avatar de ROBOT,
-                  una carita que hace que la pantalla se presente como si fuera
-                  alguien. El monograma de Rincones es la marca de quién habla,
-                  no un personaje — la misma distinción que este archivo ya hace
-                  sobre el saludo ("no es la guía saludando, es Rincones
-                  reconociendo a quien entró").
-
-                  Y resuelve algo concreto: la respuesta es texto suelto del
-                  mismo tamaño y color que el resto de la app, así que en una
-                  conversación larga no hay forma de ver de un vistazo dónde
-                  empieza cada una. El monograma marca ese arranque sin
-                  convertir el texto en una burbuja. */}
-              <span className="somm__marca" aria-hidden="true">
-                <Logo size={34} />
-              </span>
               <p className={`somm__texto${m.escribiendo ? " is-escribiendo" : ""}`}>{m.text}</p>
 
               {!m.error && !m.escribiendo && (
@@ -1038,7 +831,6 @@ export default function SuggestionsPage() {
                   }}
                   disabled={pensando}
                 >
-                  <Icon name="refresh" size={14} />
                   Reintentar
                 </button>
               )}
@@ -1061,12 +853,12 @@ export default function SuggestionsPage() {
                     </>
                   ) : (
                     <>
-                      <Icon name="utensils" size={15} />
                       {m.receta
                         ? m.receta.dish
                         : recetaFailedId === m.id
                           ? "Reintentar la receta"
                           : "Qué cocinar para acompañarla"}
+                      <Icon name="chevron-right" size={16} />
                     </>
                   )}
                 </button>
@@ -1075,52 +867,35 @@ export default function SuggestionsPage() {
                 <p className="somm__receta-error">No se pudo armar la receta ahora.</p>
               )}
 
-              {/* ── LO QUE TENÉS ──────────────────────────────────────────
-                  Las botellas que el modelo eligió de tu bodega, dibujadas
-                  igual que en Mi Bodega y en la ficha: misma tarjeta, misma
-                  foto, mismo "×3" del stock. Que el mismo vino se vea igual en
-                  todas las pantallas es lo que hace que la app se sienta una
-                  sola cosa y no tres pantallas del mismo proyecto. */}
               {recorteDeVinos(m, verTodos.has(m.id)).bodega.length > 0 && (
                 <>
                   <p className="somm__rotulo">En tu bodega</p>
                   <ul className="somm__lista">
                     {recorteDeVinos(m, verTodos.has(m.id)).bodega.map((wine) => (
-                      <li
-                        key={wine._id}
-                        className="suggestion-card"
-                        data-wine-type={wine.type || undefined}
-                        onClick={() => navigate(`/vino/${wine._id}`, { state: { wine } })}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) =>
-                          e.key === "Enter" && navigate(`/vino/${wine._id}`, { state: { wine } })
-                        }
-                      >
-                        <div className="suggestion-card__image">
-                          <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.rail)} type={wine.type} alt={wine.name} artSize={92} fit="auto" marca={wine.winery || wine.name} />
-                        </div>
-                        <div className="suggestion-card__body">
-                          <p className="suggestion-card__name">{wine.name}</p>
-                          {wine.winery && <p className="suggestion-card__winery">{wine.winery}</p>}
-                          <div className="suggestion-card__meta">
-                            <WineMeta type={wine.type} varietal={wine.varietal} vintage={wine.vintage} />
-                            {wine.quantity > 0 && (
-                              <span className="suggestion-card__stock">×{wine.quantity}</span>
-                            )}
-                          </div>
-                          {wine.rating > 0 && <StarRating value={wine.rating} size="sm" />}
-                          {lineaDeServicio(wine) && <p className="suggestion-card__servicio">{lineaDeServicio(wine)}</p>}
-                        </div>
+                      <li key={wine._id} className="somm-vino">
+                        <button
+                          type="button"
+                          className="somm-vino__abrir"
+                          onClick={() => navigate(`/vino/${wine._id}`, { state: { wine } })}
+                        >
+                          <span className="somm-vino__foto">
+                            <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.fila)} type={wine.type} alt="" artSize={56} fit="auto" marca={wine.winery || wine.name} />
+                          </span>
+                          <span className="somm-vino__texto">
+                            <span className="somm-vino__nombre">{wine.name}</span>
+                            <span className="somm-vino__sub">{renglonDeVino(wine)}</span>
+                            {lineaDeServicio(wine) && <span className="somm-vino__sub">{lineaDeServicio(wine)}</span>}
+                          </span>
+                          {wine.rating > 0 && <Puntaje valor={wine.rating} />}
+                          {wine.quantity > 0 && <span className="somm-vino__stock">×{wine.quantity}</span>}
+                        </button>
                       </li>
                     ))}
                   </ul>
                 </>
               )}
 
-              {/* Las tarjetas llegan después del texto, así que el lugar donde
-                  van se anuncia en vez de aparecer de golpe y empujar lo que se
-                  está leyendo. Dos barras y no un spinner: dicen QUÉ viene. */}
+              {/* Los vinos llegan después del texto: se les guarda el lugar para que no empujen lo que se está leyendo. */}
               {m.buscandoVinos && (
                 <div className="somm__vinos-cargando" aria-hidden="true">
                   <span />
@@ -1128,51 +903,31 @@ export default function SuggestionsPage() {
                 </div>
               )}
 
-              {/* ── LO QUE NO ────────────────────────────────────────────── */}
               {recorteDeVinos(m, verTodos.has(m.id)).nuevos.length > 0 && (
                 <>
                   <p className="somm__rotulo">Recomendados</p>
                   <ul className="somm__lista">
                     {recorteDeVinos(m, verTodos.has(m.id)).nuevos.map((wine) => (
-                      <li
-                        key={wine.id}
-                        className="discover-card"
-                        data-wine-type={wine.type || undefined}
-                      >
-                        <div className="discover-card__row">
-                          <button
-                            type="button"
-                            className="discover-card__main"
-                            onClick={() => openCatalog(wine)}
-                          >
-                            <span className="discover-card__thumb">
-                              <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.fila)} type={wine.type} alt={wine.name} artSize={48} fit="auto" marca={wine.winery || wine.name} />
-                            </span>
-                            <span className="discover-card__body">
-                              <span className="discover-card__name">{wine.name}</span>
-                              <span className="discover-card__winery">{wine.winery}</span>
-                              <WineMeta
-                                className="discover-card__meta"
-                                type={wine.type}
-                                varietal={wine.varietal}
-                                vintage={wine.vintage}
-                                region={wine.region}
-                              />
-                            </span>
-                            <Icon name="chevron-right" size={18} className="discover-card__caret" />
-                          </button>
-
-                          <button
-                            type="button"
-                            className={`discover-card__add ${addedIds.has(wine.id) ? "is-added" : ""}`}
-                            onClick={() => handleWant(wine)}
-                            disabled={addingId === wine.id || addedIds.has(wine.id)}
-                            aria-label={`Marcar ${wine.name} como favorito`}
-                            title="Marcar como favorito"
-                          >
-                            {addedIds.has(wine.id) ? <Icon name="check" size={16} /> : <Icon name="heart" size={16} />}
-                          </button>
-                        </div>
+                      <li key={wine.id} className="somm-vino">
+                        <button type="button" className="somm-vino__abrir" onClick={() => openCatalog(wine)}>
+                          <span className="somm-vino__foto">
+                            <WinePhoto src={fotoUrl(wine.image, ALTO_FOTO.fila)} type={wine.type} alt="" artSize={56} fit="auto" marca={wine.winery || wine.name} />
+                          </span>
+                          <span className="somm-vino__texto">
+                            <span className="somm-vino__nombre">{wine.name}</span>
+                            <span className="somm-vino__sub">{renglonDeVino(wine)}</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`somm-vino__fav${addedIds.has(wine.id) ? " is-added" : ""}`}
+                          onClick={() => handleWant(wine)}
+                          disabled={addingId === wine.id || addedIds.has(wine.id)}
+                          aria-label={`Marcar ${wine.name} como favorito`}
+                          title="Marcar como favorito"
+                        >
+                          <Icon name="heart" size={20} filled={addedIds.has(wine.id)} />
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -1193,96 +948,41 @@ export default function SuggestionsPage() {
           )
         )}
 
-        {/* Pensando. Una línea con el ritmo de una respiración y sin puntitos
-            de chat: dice que hay algo en camino sin imitar a nadie escribiendo.
-            Cambia de frase pasados PENSANDO_LARGO_MS: "Buscando…" quieto por
-            más de cuatro segundos deja de leerse como "está pensando" y
-            empieza a leerse como "se colgó", aunque adentro (ver
-            sommelier.service.js) todavía esté dentro de lo esperado. */}
+        {/* Pasados PENSANDO_LARGO_MS cambia la frase: quieta tanto tiempo se lee como colgada. */}
         {pensando && !mensajes.some((m) => m.escribiendo) && (
           <p className="somm__pensando" role="status">
-            <span className="somm__pensando-punto" aria-hidden="true" />
             {pensandoLargo ? "Armando la recomendación…" : "Buscando…"}
           </p>
+        )}
+
+        {/* Sólo las de la última respuesta. */}
+        {!pensando && repreguntas?.length > 0 && (
+          <div className="somm__sugerencias">
+            {repreguntas.map((r) => (
+              <Fila
+                key={r}
+                titulo={r}
+                onClick={() => {
+                  trackEvent("sommelier_followup_click");
+                  preguntar(r);
+                }}
+              />
+            ))}
+          </div>
         )}
 
         <div ref={finRef} aria-hidden="true" />
       </div>
 
-      {/* ══ EL COMPOSITOR, ABAJO ═════════════════════════════════════════════
-          Donde está el pulgar y donde lo espera cualquiera que haya usado un
-          teléfono. Arriba —donde estaba— obligaba a subir la vista para
-          escribir y bajarla para leer, en cada turno.
-
-          Antes de tener conversación de verdad no lleva las repreguntas que
-          proponía el modelo turno a turno —eso era "una fila de pastillas
-          nueva debajo de otra que ya se acababa de leer", y se sacó por
-          amontonarse—, pero sí conserva una tira FIJA, sólo en el arranque:
-          ejemplos de todo lo que NO es maridaje —tu bodega, el clima de hoy,
-          un regalo— pegados arriba del campo, que es lo último que se lee
-          antes de escribir. Se esconde apenas arranca la conversación.
-
-          Adentro de la conversación, en cambio, SÍ vuelven las repreguntas —
-          pero UNA fila, la de la última respuesta, en el mismo lugar fijo de
-          siempre en vez de una nueva cada vez: eso resuelve el amontonamiento
-          sin tirar lo que el modelo ya pensó (ver `repreguntas` más arriba). */}
+      {/* Sin <form> a propósito: Safari en iOS le agrega arriba del teclado su barra de formulario. Enter manda y
+          Shift+Enter baja de renglón. */}
       <div className="somm__pie" ref={pieRef}>
-
-        {mensajes.length > 0 && !pensando && repreguntas?.length > 0 && (
-          <div className="somm__rail">
-            {repreguntas.map((r) => (
-              <Chip
-                key={r}
-                className="somm__chip"
-                onClick={() => {
-                  trackEvent("sommelier_followup_click");
-                  preguntar(r);
-                }}
-              >
-                {r}
-              </Chip>
-            ))}
-          </div>
-        )}
-
-        {/* ── SIN <form> A PROPÓSITO ────────────────────────────────────────
-            Era un <form onSubmit>, y ESE es el motivo de la barra rara arriba
-            del teclado que se reportó ("ese tilde que no tiene sentido"): Safari
-            en iOS le agrega a cualquier campo adentro de un <form> su propia
-            barra de navegación de formulario —flechas para saltar de campo en
-            campo y un botón de "Listo"—, pensada para loguearse o completar una
-            dirección, no para escribir en un chat. Ningún chat "de verdad"
-            (WhatsApp, Instagram, y los otros asistentes de IA) mete el campo
-            adentro de un form, y por eso el suyo se siente nativo y el nuestro
-            no.
-            Enviar sigue andando igual: el botón dispara `enviar()` directo, y
-            Enter en el teclado lo hace vía `onKeyDown` — sin necesitar un
-            submit de formulario para ninguno de los dos caminos. */}
         <div className="somm__campo">
-          {/* Sin cámara ni adjuntos: el Sommelier sólo recibe texto. Una imagen por consulta se comía los tokens. */}
-          {/* `<textarea>` y no `<input>`: una pregunta de más de un renglón
-              se escribía scrolleando horizontalmente, invisible mientras se
-              tipea (ver el efecto de auto-alto más arriba). `rows={1}` es
-              sólo el punto de partida — el efecto la estira sola.
-              Enter manda, Shift+Enter mete un salto de línea: la misma
-              convención que Slack, Gmail y cualquier chat con más de un
-              renglón para escribir. */}
           <textarea
             ref={inputRef}
             className="somm__input"
             rows={1}
-            /* Nombra la consulta más frecuente ANTES que la genérica: un campo
-               que sólo dice "preguntá lo que quieras" no le hace pensar a nadie
-               en escribir "milanesas", que es justo lo que mejor contesta.
-
-               Terminaba en "saber", y esa palabra sola lo pasaba de renglón: a
-               375px el campo mide 41px de alto y el texto pedía 62, así que lo
-               primero que se veía al entrar era un placeholder cortado al
-               medio. "Lo que quieras" ya dice lo mismo y entra. Medido, no
-               estimado. */
-            placeholder={placeholder}
-            onFocus={() => setCampoEnfocado(true)}
-            onBlur={() => setCampoEnfocado(false)}
+            placeholder="Preguntá"
             aria-label="Tu consulta"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -1306,7 +1006,7 @@ export default function SuggestionsPage() {
             {pensando ? (
               <span className="somm__spin" aria-hidden="true" />
             ) : (
-              <Icon name="send" size={18} />
+              <Icon name="arrow-right" size={22} />
             )}
           </button>
         </div>
@@ -1327,34 +1027,30 @@ export default function SuggestionsPage() {
           ) : null;
         })()}
 
-      {/* En la barra superior: el menú de conversaciones a la izquierda y "nueva" a la
-          derecha, antes del avatar. Sólo en el teléfono: en escritorio las conversaciones
-          son una columna fija y esos controles viven adentro de ella. */}
-      {barraIzq &&
-        createPortal(
-          <button
-            type="button"
-            className="somm-icono"
-            aria-label="Ver conversaciones"
-            onClick={() => setHistorialAbierto(true)}
-          >
-            <Icon name="menu" size={22} />
-          </button>,
-          barraIzq
-        )}
+      {/* En la barra superior: las conversaciones y, con una empezada, "nueva". En escritorio la columna de
+          conversaciones ya tiene las dos; el ícono queda para volver a mostrarla. */}
       {barraDer &&
+        (!escritorio || chatsOcultos) &&
         createPortal(
-          <button
-            type="button"
-            className="somm-icono"
-            aria-label="Nueva conversación"
-            disabled={mensajes.length === 0}
-            onClick={nuevaConversacion}
-          >
-            <Icon name="compose" size={21} />
-          </button>,
+          <>
+            {mensajes.length > 0 && (
+              <button type="button" className="somm-icono" aria-label="Nueva conversación" onClick={nuevaConversacion}>
+                <Icon name="compose" size={21} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="somm-icono"
+              aria-label={escritorio ? "Mostrar conversaciones" : "Ver conversaciones"}
+              onClick={() => (escritorio ? alternarChats(false) : setHistorialAbierto(true))}
+            >
+              <Icon name="menu" size={22} />
+            </button>
+          </>,
           barraDer
         )}
+      {/* Con la charla empezada la barra ocupa su renglón: transparente, el texto pasaría por detrás de los íconos. */}
+      {barraIzq && !escritorio && mensajes.length > 0 && createPortal(<span aria-hidden="true" />, barraIzq)}
 
       <SommelierChats
         oculto={chatsOcultos}

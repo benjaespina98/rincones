@@ -1,75 +1,36 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import Icon from "./Icon";
 import "./CollapsibleSection.css";
 
 /**
- * Una sección que se abre.
- *
- * ── POR QUÉ ES UN COMPONENTE Y NO UN <details> ──────────────────────────────
- * Porque hacía falta el `hint`: el renglón que dice qué hay adentro sin abrirlo
- * ("3 opiniones", "Promedio de 12 personas"). Sin eso, plegar información es
- * esconderla — la persona tiene que abrir cada sección para averiguar si le
- * interesa, y termina abriendo todas, que es peor que no haber plegado nada.
- *
- * ── DÓNDE SE USA Y DÓNDE NO ─────────────────────────────────────────────────
- * En la ficha del vino, para lo que es MATERIAL DE CONSULTA: lo que opinan otros
- * y el precio de referencia. Son cosas ciertas y útiles que casi nadie mira en
- * los primeros cinco segundos, y que estiraban la ficha a tres pantallas.
- *
- * No se usa para nada que sea del usuario ni accionable. Tu puntuación, tus
- * notas y tus momentos quedan a la vista: plegar lo propio comunica que es
- * secundario, y en esta app es exactamente al revés.
+ * Una fila que se abre en el lugar: título, un dato (`hint`) que dice qué hay adentro sin abrirla, y un chevron.
+ * Con `abierto` y `onToggle` la maneja quien la usa.
  */
-export default function CollapsibleSection({
-  title,
-  icon,
-  hint,
-  children,
-  defaultOpen = false,
-  id,
-}) {
-  const [abierto, setAbierto] = useState(defaultOpen);
-  const panelId = id ? `${id}-panel` : undefined;
+export default function CollapsibleSection({ title, hint, children, defaultOpen = false, id, abierto, onToggle }) {
+  const [propio, setPropio] = useState(defaultOpen);
+  const estaAbierto = abierto ?? propio;
+  const auto = useId();
+  const panelId = `${id || auto}-panel`;
 
   return (
-    <section className={`collapsible ${abierto ? "is-open" : ""}`}>
+    <section className={`collapsible ${estaAbierto ? "is-open" : ""}`} id={id}>
       <button
         type="button"
         className="collapsible__head"
-        onClick={() => setAbierto((v) => !v)}
-        aria-expanded={abierto}
+        onClick={() => (onToggle ? onToggle(!estaAbierto) : setPropio(!estaAbierto))}
+        aria-expanded={estaAbierto}
         aria-controls={panelId}
       >
-        <span className="collapsible__title">
-          {icon && <Icon name={icon} size={16} />}
-          {title}
-        </span>
-        {/* El resumen sigue visible con la sección cerrada: es lo que permite
-            decidir si vale la pena abrirla. */}
+        <span className="collapsible__title">{title}</span>
         {hint && <span className="collapsible__hint">{hint}</span>}
-        <Icon
-          name="chevron-down"
-          size={18}
-          className="collapsible__caret"
-        />
+        <Icon name="chevron-right" size={18} strokeWidth="1.75" className="collapsible__caret" />
       </button>
 
-      {/* Se anima con grid-template-rows (0fr → 1fr) en vez de aparecer de
-          golpe: es el mismo gesto de abrir/cerrar en toda la app (ver también
-          WineAbout), y sin él plegar una sección se sentía como un salto, no
-          como un movimiento. El contenido queda siempre montado —no cuesta
-          nada, lo que hay adentro ya se pidió antes de llegar acá— así que la
-          altura real existe para que el navegador la pueda animar. */}
-      {/* Tres capas y no dos, y la del medio no es decorativa: `__panel` es lo
-          que el grid encoge a cero y por eso tiene que ser una caja vacía —el
-          relleno va en `__panel-inner`, o queda asomando por debajo del
-          encabezado cuando la sección está cerrada. Ver CollapsibleSection.css. */}
-      {/* `inert` además de `aria-hidden`: cerrado, lo de adentro tampoco puede recibir el foco. */}
-      <div className="collapsible__panel-wrap" aria-hidden={!abierto} inert={!abierto}>
+      {/* El alto se anima con grid (0fr a 1fr). Lo que se encoge es `__panel`, sin relleno: el relleno va en
+          `__panel-inner`, o asoma con la fila cerrada. `inert`: cerrada, lo de adentro no recibe el foco. */}
+      <div className="collapsible__panel-wrap" aria-hidden={!estaAbierto} inert={!estaAbierto}>
         <div className="collapsible__panel" id={panelId}>
-          <div className="collapsible__panel-inner">
-          {children}
-          </div>
+          <div className="collapsible__panel-inner">{children}</div>
         </div>
       </div>
     </section>

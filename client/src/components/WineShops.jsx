@@ -1,4 +1,5 @@
 import TrackedCard from "./TrackedCard";
+import "./Fila.css";
 import "../styles/shared/DiscoverSections.css";
 
 /**
@@ -33,9 +34,7 @@ export default function WineShops({ shops = [] }) {
           una opinión de la app sobre su propio contenido, y salía en las cuatro
           secciones de Descubrí: cuatro renglones de relleno en la pantalla que
           más se abre. */}
-      <div className="dsec__head">
-        <h2 className="dsec__title">Dónde conseguirlo</h2>
-      </div>
+      <h2 className="titulo-seccion">Dónde conseguirlo</h2>
 
       {/* Grilla: en celular una columna, en pantalla ancha dos. Es la única
           sección con grilla porque es la única cuyas tarjetas son chicas por

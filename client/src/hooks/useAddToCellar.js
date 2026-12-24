@@ -163,12 +163,26 @@ export function useAddToCellar({ alAgregar, source = "busqueda" } = {}) {
   const cerrar = useCallback(() => setVino(null), []);
 
   const confirmar = useCallback(
-    async (cantidad) => {
+    async (cantidad, puntaje = 0) => {
       if (!vino || guardando) return;
       const elegido = vino;
       setGuardando(true);
       try {
-        const { wine: creado, merged, added, previo } = await createWine(catalogWineToPayload(elegido, cantidad));
+        const { wine: creado, merged, added, previo } = await createWine({
+          ...catalogWineToPayload(elegido, cantidad),
+          ...(puntaje > 0 ? { rating: puntaje } : {}),
+        });
+        // Si ya lo tenías, el alta sólo suma y no toca tu puntaje: el que acabás de poner se guarda aparte.
+        const puntajeAntes = Number(creado.rating) || 0;
+        let cambioPuntaje = false;
+        if (merged && puntaje > 0 && puntaje !== puntajeAntes) {
+          try {
+            await updateWine(creado._id, { rating: puntaje });
+            cambioPuntaje = true;
+          } catch {
+            showError("El vino se guardó, pero no el puntaje. Ponelo desde la ficha.");
+          }
+        }
         successHaptic();
         // La analítica espera a que cierre la ventana de «Deshacer»: un alta deshecha no deja rastro.
         const cancelarMetrica = diferirMetrica(() =>
@@ -203,7 +217,9 @@ export function useAddToCellar({ alAgregar, source = "busqueda" } = {}) {
                     removeToast(idFusion);
                     cancelarMetrica();
                     try {
+                      // Primero la toma: si ya no se puede deshacer, el puntaje queda como está y no a medias.
                       await deshacerFusion(creado, { added: n, previo });
+                      if (cambioPuntaje) await updateWine(creado._id, { rating: puntajeAntes });
                       alAgregar?.(elegido, { quantity: 0, merged: true, deshecho: true });
                     } catch (err) {
                       showError(mensajeDelServidor(err, "No se pudo deshacer"));

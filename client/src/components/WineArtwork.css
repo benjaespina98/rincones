@@ -4,13 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(var(--accent-light-rgb) / 0.18), transparent 62%),
-    linear-gradient(160deg, rgb(var(--surface-raised-rgb) / 0.7), rgb(var(--bg-rgb) / 0.9));
-}
-
-.wine-artwork svg {
-  filter: drop-shadow(0 8px 16px rgb(var(--ink-rgb) / 0.4));
+  background: var(--surface-overlay);
 }
 
 /* ── LAS PARTES DE LA BOTELLA ─────────────────────────────────────────────────
@@ -25,14 +19,9 @@
   stroke-width: 1.4;
 }
 
-/* El líquido va del acento (arriba, donde da la luz) al profundo (abajo). Sin
-   degradado el vino se ve plano, como un color de relleno. */
 .wine-artwork__liquido {
   fill: var(--type-accent);
-  /* El profundo entra como sombra interior barata: un degradado de verdad
-     obligaría a un <linearGradient> con id único por instancia, y en una lista
-     de sesenta botellas eso son sesenta defs repetidos en el DOM. */
-  filter: hue-rotate(var(--tono, 0deg)) drop-shadow(0 6px 6px rgb(var(--type-rgb) / 0.5));
+  filter: hue-rotate(var(--tono, 0deg));
 }
 
 .wine-artwork__bozal rect {
@@ -70,7 +59,7 @@
 .wine-artwork__inicial {
   fill: var(--bg);
   font-family: var(--font-family-sans);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
 }
 
 .wine-artwork__renglon {

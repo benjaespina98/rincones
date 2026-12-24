@@ -15,13 +15,9 @@
   inset: 0;
   border: 0;
   padding: 0;
-  background: rgb(var(--ink-rgb) / 0.55);
+  background: rgb(var(--ink-rgb) / 0.6);
   /* El velo no se hunde al tocarlo: es el fondo, no un botón. */
   transform: none !important;
-  /* El desenfoque es lo que separa "hay algo encima" de "la pantalla se
-     oscureció". Sin él, el velo se lee como un bajón de brillo. */
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   animation: rincon-fade var(--transition-smooth) both;
 }
 
@@ -35,11 +31,8 @@
   /* Nunca más alto que la pantalla menos un respiro: si la hoja llega al borde
      de arriba deja de leerse como una hoja y pasa a ser otra pantalla. */
   max-height: min(88vh, 100% - 40px);
-  border-radius: 20px 20px 0 0;
-  border: 1px solid var(--border-base);
-  border-bottom: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--surface-overlay);
-  box-shadow: var(--shadow-modal);
   /* El safe-area va acá y no en el cuerpo: el fondo de la hoja tiene que llegar
      hasta el borde del teléfono, y el contenido quedar por encima de la barra
      del sistema. */
@@ -71,8 +64,8 @@
 .sheet__asa-zona {
   display: grid;
   place-items: center;
-  min-height: 28px;
-  padding: 10px 0 6px;
+  min-height: 24px;
+  padding: 8px 0;
   cursor: grab;
   touch-action: none;
 }
@@ -82,7 +75,7 @@
 }
 
 .sheet__asa {
-  width: 38px;
+  width: 36px;
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--border-strong);
@@ -95,16 +88,16 @@
 .sheet__titulo {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 
 .sheet__desc {
   margin: 4px 0 0;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-secondary);
 }
 
 .sheet__cuerpo {
@@ -117,7 +110,7 @@
 
 .sheet__pie {
   padding: var(--space-md) var(--card-pad-hero);
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--divider-sheet);
   background: var(--surface-overlay);
 }
 
@@ -126,18 +119,7 @@
   padding-right: 54px;
 }
 
-/* El círculo gris de iOS, dibujado de 30 px y tocable en 44. */
-.sheet__cerrar::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  z-index: -1;
-  border-radius: var(--radius-full);
-  background: rgb(var(--paper-rgb) / 0.1);
-}
-
 .sheet__cerrar {
-  isolation: isolate;
   position: absolute;
   top: 10px;
   right: 10px;
@@ -151,6 +133,109 @@
   color: var(--text-secondary);
   transition: background var(--transition-fast), color var(--transition-fast),
     transform 300ms var(--ease-ios);
+}
+
+/* En una hoja corta la ✕ sobra a la vista; con el teclado aparece al llegar a ella. */
+.sheet__panel--corta .sheet__cerrar:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sheet__panel--corta .sheet__head {
+  padding-right: var(--card-pad-hero);
+}
+
+/* Filas de una hoja: rótulo a la izquierda, valor o control a la derecha, separadas por un divisor. */
+.sheet-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 54px;
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+.sheet-fila + .sheet-fila {
+  border-top: 1px solid var(--divider-sheet);
+}
+
+.sheet-fila__input,
+.sheet-fila__input:focus {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  /* 16px: con menos, iOS hace zoom al tocar el campo. */
+  font-size: var(--text-md);
+  text-align: right;
+}
+
+.sheet-fila__input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+/* El foco se ve en la fila entera: el campo no tiene caja propia. */
+.sheet-fila:has(.sheet-fila__input:focus-visible) {
+  box-shadow: inset 0 -2px 0 var(--accent-light);
+}
+
+.comprar {
+  display: block;
+}
+
+.comprar__aviso {
+  min-height: 20px;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--divider-sheet);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* Una acción a todo el ancho dentro de una hoja (menú ⋯, atajos). */
+.sheet-accion {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-accion + .sheet-accion {
+  border-top: 1px solid var(--divider-sheet);
+}
+
+.sheet-accion:disabled {
+  opacity: 0.5;
+}
+
+.sheet-accion--peligro {
+  color: var(--danger-text);
+}
+
+/* − n + sin cajas. */
+.sheet-pasos {
+  display: flex;
+  align-items: center;
+  margin-right: -11px;
+}
+
+.sheet-pasos__n {
+  min-width: 32px;
+  text-align: center;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {

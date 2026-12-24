@@ -51,15 +51,8 @@ export const TABS = [
   { id: "descubri", label: "Descubrí", path: "/", icon: "compass" },
   { id: "sommelier", label: "Sommelier", path: "/sommelier", icon: "wine-glass" },
   { id: "bodega", label: "Mi Bodega", path: "/bodega", icon: "bottle" },
-  { id: "cuenta", label: "Cuenta", path: "/perfil", icon: "user" },
+  { id: "cuenta", label: "Cuenta", path: "/perfil", icon: "user-solid" },
 ];
-
-/** Una línea que dice qué se hace en cada pestaña, debajo del título grande. Descubrí y Cuenta ya lo dicen con su
-    contenido (saludo, buscador, datos); acá van las que abren con un panel o un chat vacío. */
-export const SUBTITULOS = {
-  "/bodega": "Tus botellas, lo que ya tomaste y lo que querés probar.",
-  "/sommelier": "Preguntale qué abrir, qué comprar o con qué acompañar una comida.",
-};
 
 /** Adónde lleva la acción de escanear. Fuera de TABS: no es una sección. */
 export const ADD_PATH = "/agregar";
@@ -77,6 +70,7 @@ const SUB_SCREENS = [
   { prefix: "/vino", tab: "bodega" },
   // Las valoraciones se llegan desde el perfil.
   { prefix: "/valoraciones", tab: "cuenta" },
+  { prefix: "/diario", tab: "cuenta" },
 ];
 
 export const tabForPath = (pathname) => {

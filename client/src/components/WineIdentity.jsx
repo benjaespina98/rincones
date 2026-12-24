@@ -1,10 +1,8 @@
-import Icon from "./Icon";
 import ConceptTerm from "./ConceptTerm";
 import { grapeConceptId } from "../data/wineConcepts";
 import { WINE_TYPE_LABELS } from "../data/wineReference";
 import { getCellarStatus, cellarSourceNote } from "../utils/cellarStatus";
 import { enCavaDesde, tiempoEnCava, nuncaEstuvoEnTuCava } from "../utils/cellarTime";
-import "./WineIdentity.css";
 
 /**
  * La identidad del vino: quién lo hace, de dónde es, de qué uva y de qué año.
@@ -18,8 +16,6 @@ import "./WineIdentity.css";
  * bodega y la cosecha: ahí el hueco es información —son los dos que hacen que
  * la ficha entera se lea distinto— y se ofrece el atajo para completarlos.
  */
-
-const SIN_DATO = "Sin dato";
 
 const FECHA_LARGA = { day: "2-digit", month: "short", year: "numeric" };
 
@@ -66,7 +62,7 @@ function tenencia(wine) {
   };
 }
 
-export default function WineIdentity({ wine, onEdit }) {
+export default function WineIdentity({ wine, onEdit, extra = [] }) {
   if (!wine) return null;
 
   const tipo = WINE_TYPE_LABELS[wine.type] || WINE_TYPE_LABELS.unknown;
@@ -147,61 +143,54 @@ export default function WineIdentity({ wine, onEdit }) {
   ].filter((f) => f.valor || (f.obligatorio && onEdit));
 
   return (
-    <section className="wine-id" aria-label="Datos del vino">
-      <div className="wine-group wine-id__card">
-      <dl className="wine-id__grid">
+    <section className="ficha-seccion wine-id">
+      <h3>Datos</h3>
+      <dl className="ficha-filas">
         {filas.map((f) => (
-          <div key={f.rotulo} className="wine-id__row">
+          <div key={f.rotulo}>
             <dt>{f.rotulo}</dt>
-            <dd className={f.valor ? "" : "is-empty"}>
+            <dd>
               {f.valor && f.concepto ? (
                 <ConceptTerm id={f.concepto} ctx={{ wine, propio: Boolean(onEdit) }}>{f.valor}</ConceptTerm>
               ) : (
-                f.valor
-              )}
-              {!f.valor && (
-                <>
-                  {SIN_DATO}
-                  {onEdit && (
-                    <button type="button" className="wine-id__add" onClick={onEdit}>
-                      Completar
-                    </button>
-                  )}
-                </>
+                f.valor || (
+                  <button type="button" className="ficha-enlace" onClick={onEdit}>
+                    Completar
+                  </button>
+                )
               )}
             </dd>
           </div>
         ))}
+
+        {/* Una recomendación: veredicto y ventana. De dónde sale está en el title. */}
+        {guarda.label && (
+          <div title={cellarSourceNote(guarda)}>
+            <dt>Guarda</dt>
+            <dd>
+              <ConceptTerm id="guarda" ctx={{ wine, guarda }}>{guarda.label}</ConceptTerm>
+              {guarda.detail && <span className="wine-id__ventana">{guarda.detail}</span>}
+            </dd>
+          </div>
+        )}
+
+        {tengo && (
+          <div className="wine-id__since">
+            <dt>{tengo.rotulo}</dt>
+            <dd>
+              {tengo.fecha && <strong>{tengo.fecha}</strong>}
+              {tengo.hace && `, hace ${tengo.hace}`}
+            </dd>
+          </div>
+        )}
+
+        {extra.filter((f) => f.valor).map((f) => (
+          <div key={f.rotulo}>
+            <dt>{f.rotulo}</dt>
+            <dd>{f.valor}</dd>
+          </div>
+        ))}
       </dl>
-
-      {/* La guarda va aparte: es una recomendación, no un dato de la etiqueta.
-          Una línea: veredicto y ventana. De dónde sale la ventana está en el
-          title —importa una sola vez, no cada vez que se abre la ficha—. */}
-      {guarda.label && (
-        <div
-          className={`wine-id__cellar wine-id__cellar--${guarda.status}`}
-          title={cellarSourceNote(guarda)}
-        >
-          <span className="wine-id__dot" aria-hidden="true" />
-          {/* El veredicto abre "Guarda": por qué un vino mejora, cuándo deja de
-              hacerlo, y en qué punto de esa curva está el tuyo. */}
-          <strong>
-            <ConceptTerm id="guarda" ctx={{ wine, guarda }}>{guarda.label}</ConceptTerm>
-          </strong>
-          <span className="wine-id__cellar-detail">{guarda.detail}</span>
-        </div>
-      )}
-
-      {tengo && (
-        <p className="wine-id__since">
-          <Icon name="calendar" size={13} />
-          <span>
-            {tengo.rotulo} {tengo.fecha && <strong>{tengo.fecha}</strong>}
-          </span>
-          {tengo.hace && <span className="wine-id__since-ago">hace {tengo.hace}</span>}
-        </p>
-      )}
-      </div>
     </section>
   );
 }

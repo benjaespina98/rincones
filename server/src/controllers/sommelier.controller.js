@@ -2,6 +2,7 @@ const Wine = require("../models/wine.model");
 const WineWish = require("../models/wineWish.model");
 const User = require("../models/user.model");
 const SommelierAnswer = require("../models/sommelierAnswer.model");
+const { textoSeguro } = require("../utils/promptSeguro");
 const historial = require("../services/sommelierHistory.service");
 const sommelier = require("../services/sommelier.service");
 const {
@@ -11,6 +12,7 @@ const {
   esPreguntaDeUltimoTomado,
   filtroDeInventario,
   normalizarPregunta,
+  preguntaCompartible,
 } = require("../data/sommelierDomain");
 const { fold } = require("../data/argentineWines");
 const { limpiarDato } = require("../utils/promptSeguro");
@@ -326,12 +328,18 @@ const armarRespuesta = async ({
   const recipeWine = recipeWineDe(resultado.recipeFor, wines, wishes);
   if (recipeWine) data.recipeWine = recipeWine;
 
-  if (cacheKey) {
+  // Lo que se comparte con otras personas va sin links, mails ni marcas.
+  const compartida = cacheKey ? textoSeguro(data.answer, 4000) : "";
+  if (compartida) {
     try {
       await SommelierAnswer.updateOne(
         { key: cacheKey },
         {
-          $set: { key: cacheKey, answer: data.answer, followups: data.followups },
+          $set: {
+            key: cacheKey,
+            answer: compartida,
+            followups: (data.followups || []).map((f) => textoSeguro(f, 200)).filter(Boolean),
+          },
           $setOnInsert: { createdAt: new Date() },
         },
         { upsert: true }
@@ -412,15 +420,16 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
      * cosa distinta según lo anterior, así que su texto normalizado no alcanza
      * como clave.
      */
-    const cacheable = !personal && history.length === 0 && !regenerar;
+    const cacheable = !personal && history.length === 0 && !regenerar && preguntaCompartible(question);
     if (cacheable) {
       try {
         const guardada = await SommelierAnswer.findOne({ key }).lean();
         if (guardada?.answer) {
+          // También al leer: lo guardado antes de sanear sigue en la base hasta 60 días.
           const deCache = {
-            answer: guardada.answer,
+            answer: textoSeguro(guardada.answer, 4000),
             wines: [],
-            followups: guardada.followups || [],
+            followups: (guardada.followups || []).map((f) => textoSeguro(f, 200)).filter(Boolean),
             offTopic: false,
           };
           /**

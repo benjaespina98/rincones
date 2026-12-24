@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor, configure } from "@testing-library/react";
+import { render, screen, cleanup, waitFor, configure, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MomentsDiary from "../src/components/MomentsDiary";
 import { getAllMoments } from "../src/services/wineApi";
@@ -10,23 +10,12 @@ vi.mock("../src/services/wineApi", () => ({ getAllMoments: vi.fn() }));
 // segundo por defecto en aparecer y el test fallaba sin que nada estuviera roto.
 configure({ asyncUtilTimeout: 5000 });
 
-/**
- * El diario vacío: cuándo invita y cuándo se calla.
- *
- * El diario es lo que distingue a Rincones de una planilla de inventario, y era
- * invisible hasta que alguien lo usaba por primera vez — o sea que sólo lo
- * descubría quien ya lo conocía. Pero tampoco corresponde ofrecerlo en un perfil
- * recién creado, donde no hay ninguna noche que anotar todavía.
- *
- * La regla que fija este test: se invita SÓLO a quien ya tomó vinos y no
- * escribió ninguno. Ahí la ausencia no es "todavía no empecé", es "no sabía que
- * podía".
- */
+/** El diario: vacío invita y dice que es privado; con momentos, los lista. */
 
-const montar = (props) =>
+const montar = () =>
   render(
     <MemoryRouter>
-      <MomentsDiary {...props} />
+      <MomentsDiary />
     </MemoryRouter>
   );
 
@@ -34,39 +23,41 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe("el diario sin momentos", () => {
-  it("no ocupa lugar en un perfil que todavía no probó ningún vino", async () => {
+  it("invita a anotar, dice que es privado y lleva a los vinos tomados", async () => {
     getAllMoments.mockResolvedValue([]);
-    const { container } = montar({ probados: 0 });
+    const { container } = montar();
 
-    await waitFor(() => expect(getAllMoments).toHaveBeenCalled());
-    expect(container.querySelector(".diary")).toBeNull();
+    expect(await screen.findByText(/todavía no anotaste ninguna noche/i)).toBeTruthy();
+    expect(screen.getByText(/sólo lo ves vos/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /ver los que ya tomaste/i })).toBeTruthy();
+    expect(container.querySelector(".diary__list")).toBeNull();
   });
 
-  it("invita a quien ya tomó vinos y no anotó ninguna noche", async () => {
-    getAllMoments.mockResolvedValue([]);
-    montar({ probados: 3 });
+  it("si no carga no dice que está vacío: ofrece reintentar", async () => {
+    getAllMoments.mockRejectedValueOnce(new Error("red")).mockResolvedValue([momento({})]);
+    montar();
+    const boton = await screen.findByRole("button", { name: /reintentar/i });
+    expect(screen.queryByText(/todavía no anotaste/i)).toBeNull();
+    fireEvent.click(boton);
+    expect(await screen.findByText("Saint Felicien")).toBeTruthy();
+  });
+});
 
-    await waitFor(() => expect(screen.getByText(/tu diario/i)).toBeTruthy(), { timeout: 5000 });
-    // El número sale de lo que la persona realmente hizo, no de una frase
-    // genérica: es lo que hace que la invitación hable de su bodega.
-    expect(screen.getByText(/3 vinos/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /vino que ya tomaste/i })).toBeTruthy();
+describe("el diario con momentos", () => {
+  it("dice que es privado y muestra vino, con quién, dónde y la nota", async () => {
+    getAllMoments.mockResolvedValue([momento({ companions: "Sofi", place: "Casa", notes: "Con asado." })]);
+    montar();
+    expect(await screen.findByText("Sofi · Casa")).toBeTruthy();
+    expect(screen.getByText("Con asado.")).toBeTruthy();
+    expect(screen.getByText(/sólo lo ves vos/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Saint Felicien/ })).not.toBeDisabled();
   });
 
-  it("con un solo vino probado habla en singular", async () => {
-    getAllMoments.mockResolvedValue([]);
-    montar({ probados: 1 });
-
-    // Con el texto completo: "un vino" suelto aparece también en el botón de
-    // abajo, y el test tiene que apuntar a la frase que cambia de número.
-    await waitFor(() => expect(screen.getByText(/Ya probaste un vino/i)).toBeTruthy());
-  });
-
-  it("y dice que es privado, igual que el diario con contenido", async () => {
-    getAllMoments.mockResolvedValue([]);
-    montar({ probados: 2 });
-
-    await waitFor(() => expect(screen.getByText(/sólo vos/i)).toBeTruthy());
+  it("un vino que ya no está en la bodega se lee igual, sin llevar a ninguna ficha", async () => {
+    getAllMoments.mockResolvedValue([momento({ enBodega: false, wine: { name: "Uno Viejo", type: "red" } })]);
+    montar();
+    expect(await screen.findByText(/ya no está en tu bodega/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Uno Viejo/ })).toBeDisabled();
   });
 });
 
@@ -87,7 +78,7 @@ const momento = (props) => ({
 describe("el resumen del diario", () => {
   it("con menos de tres momentos no saca conclusiones", async () => {
     getAllMoments.mockResolvedValue([momento({}), momento({})]);
-    const { container } = montar({ probados: 4 });
+    const { container } = montar();
 
     await waitFor(() => expect(container.querySelector(".diary__list")).toBeTruthy());
     expect(container.querySelector(".diary__resumen")).toBeNull();
@@ -99,7 +90,7 @@ describe("el resumen del diario", () => {
       momento({ companions: "Sofi" }),
       momento({ wine: { _id: "w2", name: "Pispi", type: "red" }, companions: "" }),
     ]);
-    montar({ probados: 4 });
+    montar();
 
     await waitFor(() =>
       expect(screen.getByText(/3 noches anotadas en 2026/i)).toBeTruthy()
@@ -116,7 +107,7 @@ describe("el resumen del diario", () => {
       momento({ wine: { _id: "b", name: "Dos" }, companions: "Beto" }),
       momento({ wine: { _id: "c", name: "Tres" }, companions: "Cami" }),
     ]);
-    montar({ probados: 4 });
+    montar();
 
     await waitFor(() => expect(screen.getByText(/3 noches anotadas/i)).toBeTruthy());
     expect(screen.queryByText(/el que más repetiste/i)).toBeNull();

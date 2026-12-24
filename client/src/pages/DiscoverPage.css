@@ -1,115 +1,53 @@
-/* Los tokens de página, no valores propios. La Home era la ÚNICA pantalla con
-   padding horizontal de 14px contra los 16px del resto: el contenido se corría
-   2px al costado cada vez que cambiabas de tab. Es el mismo salto que el resto
-   de la app ya había resuelto con --page-pad-x, y esta pantalla había quedado
-   afuera.
-
-   El fondo NO se declara acá: lo pone `.app-content` una sola vez (ver la nota
-   de --page-pad-bottom en index.css). Declararlo en los dos lados era lo que
-   dejaba 230px de vacío al final de Descubrí. */
+/* Descubrí. El aire de arriba lo pone el layout y el de abajo también (--page-pad-bottom en index.css). */
 .discover-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 8px var(--page-pad-x) 0;
+  gap: 28px;
+  padding: 0 var(--page-pad-x);
 }
 
-/* ── Hero + búsqueda ──
-   Es lo primero que se ve al abrir la app, así que tiene que ganarle al resto
-   de la pantalla de un vistazo: el saludo pasa a ser el protagonista tipográfico
-   (antes iba más chico que el buscador de abajo). Sin resplandor detrás: fondo liso. */
-.discover-hero {
-  display: grid;
-  gap: 6px;
-  padding-top: 4px;
+.discover-top {
+  margin-bottom: -4px;
 }
 
-.discover-hero__greeting {
-  margin: 0;
-  font-size: clamp(1.5rem, 6.5vw, 2.1rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--text);
-}
-
-.discover-hero__title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--text-secondary);
-  line-height: 1.3;
-}
-
-/* Alto fijo, haya dato o no: es un botón (44px) y el hueco se reserva igual. */
-.discover-hero__title {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-
-.discover-hero__estado {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.discover-hero__estado:active {
-  transform: scale(0.98);
-}
-
+/* ── El buscador ── */
 .discover-search {
   position: relative;
   display: flex;
   align-items: center;
-  margin-top: 4px;
 }
 
 .discover-search__icon {
   position: absolute;
   left: 14px;
-  display: flex;
   color: var(--text-muted);
   pointer-events: none;
 }
 
-/* Prefijado con .discover-search para ganarle a la regla global
-   input[type="search"] de App.css (si no, le pisa el padding y el ícono
-   se monta sobre el placeholder). */
+/* Prefijado con .discover-search para ganarle a la regla global input[type="search"] de App.css. */
 .discover-search .discover-search__input {
   width: 100%;
   height: 44px;
   min-height: 44px;
-  padding: 0 48px 0 42px;
-  border: 1px solid transparent;
+  padding: 0 48px 0 44px;
+  border: 0;
   border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.09);
+  background: var(--surface-overlay);
   color: var(--text);
-  /* 16px: abajo de eso iOS hace zoom al enfocar. */
   font-size: 16px;
 }
 
 .discover-search .discover-search__input::placeholder {
-  color: var(--text-subtle);
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 .discover-search .discover-search__input:focus {
   outline: none;
-  border-color: var(--accent-light);
   box-shadow: var(--focus-ring);
 }
 
-/* Ocultar la X nativa del type=search para no chocar con nuestro botón. */
+/* La X nativa de type=search chocaría con la nuestra. */
 .discover-search__input::-webkit-search-decoration,
 .discover-search__input::-webkit-search-cancel-button {
   -webkit-appearance: none;
@@ -123,486 +61,229 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-/* ── Vino del día / Sorpresa ── */
-.spotlight {
+/* Los atajos por uva: una fila que se desliza hasta el borde de la pantalla. */
+.discover-atajos {
+  display: flex;
+  gap: 8px;
+  margin: 8px calc(var(--page-pad-x) * -1) 0;
+  padding: 2px var(--page-pad-x);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.discover-atajos::-webkit-scrollbar {
+  display: none;
+}
+
+.discover-atajos .chip {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+/* ── La recomendación: la botella a la izquierda, el texto apoyado abajo a la derecha. Sin caja ── */
+.discover-page .spotlight {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  border-radius: 0;
+  animation: rincon-fade 220ms var(--ease-out) both;
+}
+
+.spotlight__open {
+  flex-shrink: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-photo);
+  background: none;
+  cursor: pointer;
+}
+
+.spotlight__open:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 4px;
+}
+
+/* WinePhoto elige sola: una botella recortada (muy vertical) va entera y alta; cualquier otra foto, 3:4 recortada. */
+.spotlight__open .wine-photo {
+  --alto-botella: 317px;
+  width: 124px;
+  height: 165px;
+  border-radius: var(--radius-photo);
+}
+
+.spotlight__open .wine-photo--contain {
+  width: auto;
+  height: auto;
+  min-width: 64px;
+  border-radius: 0;
+}
+
+.spotlight__open .wine-photo--contain .wine-photo__img {
+  position: static;
+  display: block;
+  width: auto;
+  height: var(--alto-botella);
+  max-width: 128px;
+  padding: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.spotlight__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.spotlight__meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.spotlight__name {
+  margin: 4px 0 8px;
+  font-size: 1.5rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.spotlight__actions {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: var(--card-pad-hero);
-  border-radius: var(--radius-xl);
-  /* Superficie neutra, sin borde ni sombra: el color del tipo vive en el punto de `WineMeta`. */
-  background: var(--surface-base);
-  overflow: hidden;
-  animation: rincon-enter-up var(--transition-smooth) both;
+  margin-top: 20px;
 }
 
-/* Placeholder del vino del día mientras carga.
-   Reserva el alto de la tarjeta armada —botella (176) + padding (20×2) + acciones (40) + gaps
-   (14×2), con margen para el texto de dos renglones— así la home casi no salta cuando llegan los datos. Y
-   dibuja SU FORMA: la silueta de la botella y los renglones del texto. Antes era
-   un rectángulo vacío del alto correcto, que resolvía el salto pero se leía como
-   un error, no como una espera. Las piezas usan la clase `.skeleton` compartida
-   (LoadingSkeleton.css) para que el brillo sea el mismo de toda la app. */
-.spotlight--skeleton {
-  min-height: 324px;
+.spotlight__add {
+  height: 50px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent-fill);
+  color: var(--paper);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.spotlight__add.is-added {
+  background: var(--surface-float);
+}
+
+.spotlight__surprise {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight__add:hover:not(.is-added):not(:disabled) {
+    background: var(--accent-fill-hover);
+  }
+
+  .spotlight__surprise:hover {
+    color: var(--text);
+  }
+}
+
+/* El esqueleto mide lo mismo que la recomendación armada. */
+.discover-page .spotlight--skeleton {
   animation: none;
-  background: var(--surface-base);
 }
 
-.spotlight--skeleton .spotlight__art {
-  border-radius: var(--radius-lg);
+.spotlight__silueta {
+  flex-shrink: 0;
+  width: 80px;
+  height: 317px;
+  border-radius: var(--radius-photo);
 }
 
 .spotlight--skeleton .sk-line {
   display: block;
-  height: 11px;
+  height: 14px;
   border-radius: var(--radius-sm);
 }
 
-.spotlight--skeleton .sk-line--eyebrow { width: 42%; }
-.spotlight--skeleton .sk-line--kicker  { width: 78%; margin-top: 6px; }
-/* El nombre del vino: más alto, porque en la tarjeta real es el texto grande. */
-.spotlight--skeleton .sk-line--title   { width: 66%; height: 19px; margin-top: 8px; }
-.spotlight--skeleton .sk-line--meta    { width: 52%; margin-top: 6px; }
-
-.spotlight--skeleton .sk-chip {
-  display: inline-block;
-  width: 62px;
-  height: 22px;
-  border-radius: var(--radius-full);
+.spotlight--skeleton .sk-line--meta {
+  width: 60%;
 }
 
-/* 18px de texto centrados en los 28px del renglón (lo que mide con el «+N»). */
-.spotlight--skeleton .sk-line--motivo { width: 58%; height: 18px; margin-block: 5px; }
+.spotlight--skeleton .sk-line--title {
+  width: 90%;
+  height: 48px;
+  margin: 8px 0;
+}
 
-/* Los dos botones miden lo que los reales (Guardar ~127, Recomendame otro ~215) y se parten igual: apilados en
-   360-420 px, en un renglón desde 430. Si el esqueleto los apilara siempre, la tarjeta saltaría ~50px al llegar. */
 .spotlight--skeleton .sk-btn {
-  flex: 1 1 auto;
-  min-width: 127px;
-  height: 44px;
+  display: block;
+  height: 50px;
+  margin: 20px 0 44px;
   border-radius: var(--radius-control);
 }
 
-.spotlight--skeleton .sk-btn + .sk-btn {
-  min-width: 215px;
-}
-
-/* La zona foto+texto es un botón que abre la ficha del vino. */
-.spotlight__open {
-  display: flex;
-  gap: 14px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  width: 100%;
-}
-
-.spotlight__tags {
-  margin-top: 4px;
-}
-
-/* Más grande y sin marco. El borde de 1px convertía la botella en "una foto
-   dentro de una cajita": con la botella entera (fit="contain") y su sombra
-   propia, el marco sobra y lo que corresponde es dejarla apoyada sobre el
-   degradado de la tarjeta. La proporción 3:4 es la de una botella de pie. */
-.spotlight__art {
-  position: relative;
-  flex-shrink: 0;
-  width: 120px;
-  /* Alta, como la botella: las fotos de producto son verticales (~1:3,5) y en 128 px quedaban chicas,
-     con el vidrio a un costado y aire de sobra arriba y abajo. */
-  height: 176px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  /* Un escenario: la botella, fina y alta, flotaba sola a la izquierda de una tarjeta ancha. Con un
-     panel propio (la luz del tipo de vino detrás, borde de tarjeta) se lee como la foto del producto
-     y no como un recorte pegado. */
-  display: grid;
-  place-items: center;
-  background: rgb(var(--ink-rgb) / 0.4);
-}
-
-.spotlight__art > * {
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.spotlight__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  justify-content: center;
-}
-
-/* Rótulo del bloque. Va en versales y en el violeta de marca, no en dorado: es
-   el nivel MÁS bajo de la jerarquía —sólo dice qué estás mirando— y no puede
-   competir con el motivo, que es lo que aporta. La chispa es el signo con el
-   que todas las apps marcan "esto se eligió para vos"; cuesta 12px y ahorra
-   explicarlo. */
-.spotlight__eyebrow {
-  display: inline-flex;
-  align-items: flex-start;
-  min-width: 0;
-  line-height: 1.35;
-  gap: 5px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--text-secondary);
-}
-
-/* Sin ícono delante: el texto en acento alcanza para decir que es el motivo de la recomendación. */
-
-/* La línea de maridaje: una frase corta debajo de los datos del vino. */
-.spotlight__pairing {
-  margin: 4px 0 0;
-  font-size: var(--text-meta);
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
-/* La tarjeta entra completa, con un fade corto, una vez que la foto está lista. */
-.spotlight--entra {
-  animation: rincon-fade 220ms var(--ease-out) both;
-}
-
-/* El motivo: la frase que explica por qué te tocó ESTE vino. En versales una
-   frase ocupa dos renglones y se lee peor, así que va en caja normal. Sube de
-   var(--text-xs) a var(--text-sm) porque ahora es una oración para leer, no una
-   etiqueta para reconocer, y con 12.8px se leía como letra chica legal. */
-.spotlight__kicker {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0;
-  color: var(--text-secondary);
-}
-
-/* Si no hubo ningún motivo verdadero que dar, el renglón no deja un hueco.
-   (Hoy momentCopy siempre devuelve algo, pero el layout no depende de eso.) */
-.spotlight__kicker:empty {
-  display: none;
-}
-
-.spotlight__name {
-  margin: 2px 0 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--text);
-}
-
-.spotlight__meta {
-  margin: 0 0 6px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.spotlight__actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* ── LA FORMA DICE QUÉ ES ──────────────────────────────────────────────────
-   Estos dos eran cápsulas (`--radius-full`), igual que los chips de tipo y
-   uva que están tres centímetros más arriba en la misma tarjeta, igual que el
-   segmentado de la bodega e igual que las pastillas de filtro. Cinco cosas
-   distintas con la misma silueta: la forma no distinguía nada y había que leer
-   cada una para saber si era un dato, un filtro o un botón.
-
-   Ahora la app tiene dos siluetas y una regla: **cápsula = estado** (chip,
-   filtro, segmentado — algo que describe o alterna) y **rectángulo redondeado
-   = acción** (algo que pasa cuando lo tocás). Es lo que hace Vivino, y es la
-   razón por la que ahí nunca dudás de qué es tocable.
-   ─────────────────────────────────────────────────────────────────────────── */
-.spotlight__add {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--control-md);
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--accent-fill);
-  color: var(--paper);
-  font-size: var(--text-md);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background var(--transition-fast), transform var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .spotlight__add:hover:not(:disabled) { background: var(--accent-fill-hover); }
-}
-.spotlight__add.is-added {
-  background: rgb(var(--success-rgb) / 0.18);
-  color: var(--success-text);
-}
-
-.spotlight__surprise {
-  display: inline-flex;
-  align-items: center;
-  /* El ícono reemplazó al emoji del dado: como es un SVG y no un glifo, el aire
-     entre ícono y texto hay que ponerlo acá (el emoji lo traía puesto). */
-  gap: 7px;
-  min-height: var(--control-md);
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: rgb(var(--paper-rgb) / 0.08);
-  color: var(--text-secondary);
-  font-size: var(--text-md);
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color var(--transition-fast), color var(--transition-fast),
-    background var(--transition-fast), transform var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .spotlight__surprise:hover {
-    color: var(--text);
-    background: rgb(var(--paper-rgb) / 0.13);
-  }
-}
-
-/* Acá vivía `.discover-section` (y su `__head`, `__hint` y `--promos`): el
-   encabezado genérico de las secciones de esta pantalla. Lo reemplazó `.dsec`
-   en styles/components/DiscoverSections.css, que hace lo mismo pero lo comparten
-   "Dónde comprar" y "Para agendar" — antes cada sección traía su propio tamaño
-   de título y su propio aire, que es la mitad de por qué la pantalla se leía
-   como cinco pantallas apiladas.
-
-   Acá vivían `.discover-rail` y las quince reglas de `.discover-wine`: la fila
-   horizontal de "Más para descubrir". Esa sección se sacó de la home porque
-   recomendaba vinos por segunda vez, del mismo set que el vino del día y unos
-   píxeles más abajo. Sin JSX que las use, las reglas eran peso muerto. */
-
-/* ── Contenido (aprendé/explorá) ── */
-/* Qué es el recurso: la línea que decide si vale la pena el clic. */
-/* Procedencia (lugar · fecha · fuente): el dato de menor jerarquía. */
-/* ── Web / desktop ── */
-@media (min-width: 768px) {
-  .discover-page {
-    max-width: 900px;
-    margin: 0 auto;
-  }
-}
-
-/* Toda la tarjeta es un botón: sin feedback, no se lee como tal.
-   (Había además un :hover que animaba `border-color` sobre un elemento
-   declarado con `border: 0`. No hacía nada.) */
-.spotlight__open:active {
-  transform: scale(0.985);
-}
-
-/* ── Aprendé y explorá ───────────────────────────────────────────────────────
-   Composición editorial. Antes las nueve tarjetas tenían exactamente el mismo
-   peso visual: la sección se leía como una lista de enlaces, no como algo
-   curado. Ahora hay un protagonista y las secciones respiran. */
-/* 26px estaban calculados para tres grupos de enlaces uno abajo del otro. Con
-   la tarjeta de la lección arriba, ese mismo aire la dejaba flotando lejos de
-   los grupos a los que encabeza. 18px la ata al resto sin apretarla. */
-/* 24px entre grupos y no 18: Videos, Cursos y Música son bloques
-   independientes —distinto tema, distinta fuente, distinto color de rótulo— y
-   con 18 la última fila de uno quedaba casi tan cerca del rótulo del siguiente
-   como de su propio grupo, así que los tres se leían como una sola lista larga
-   de nueve filas. El aire es lo único que agrupa acá: los rótulos son chiquitos
-   y no hay cajas. */
-.explore {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-/* La lección respira un poco más del primer grupo: es de otra jerarquía. */
-.lesson-card + .explore__group {
-  margin-top: 4px;
-}
-
-.explore__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.explore__title {
-  margin: 0;
-  /* Baja de --text-2xl (21px) a --text-xl (18): es un encabezado de sección
-     como los otros dos de esta pantalla, no un nivel por encima. A 21 competía
-     con el nombre del vino destacado, que también mide 21 y sí es lo más
-     importante de la pantalla. */
-  font-size: var(--text-xl);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-
-/* ── Secciones ── */
-.explore__group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.explore__items {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* Acá vivían las once reglas de `.explore__item`: la fila del directorio de
-   enlaces, con su ícono, su texto, su meta y su flecha. Las reemplazó
-   `.ccard--row` (styles/components/ContentCard.css), que dibuja exactamente lo
-   mismo pero también las vinotecas, el evento destacado y cualquier tipo que se
-   sume. Eran la quinta copia de "una fila con ícono, título y bajada". */
-
-
-/* ── Buscar en el catálogo ──────────────────────────────────────────────────
-   Vivía en la pantalla de Agregar, donde el buscador no podía sumar nada a la
-   bodega: todo resultado terminaba en Guardados. Buscar es descubrir, así que
-   vive acá. Agregar quedó con las dos puertas reales: escanear y cargar a mano. */
-/* ── Buscar vino conocido ──
-   Un solo contenedor limpio (antes el input vivía dentro de otro card con
-   borde, y el ícono pisaba el placeholder). */
-.wine-search {
-  width: 100%;
-  display: grid;
-  gap: 12px;
-}
-
-/* (Acá vivían .wine-search__input-wrap/__icon/__input/__clear/__empty: ~60
-   líneas del buscador viejo, cuando vivía en la pantalla de Agregar. El
-   buscador se mudó a esta pantalla con las clases .discover-search__*, y estas
-   quedaron sin un solo uso en el JSX.) */
-
-/* Atajos por varietal (búsqueda vacía). */
-.wine-search__chips {
-  display: grid;
-  gap: 8px;
-}
-
-
-.wine-search__chips-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  /* Una sola fila que se desliza, no varias que se envuelven: con seis atajos
-     envolver ocupaba dos renglones y empujaba el vino del día. Llega a los bordes
-     de la pantalla al deslizar, para que el último no se vea cortado por el margen. */
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  margin-inline: calc(var(--page-pad-x) * -1);
-  padding: 2px var(--page-pad-x);
-}
-
-.wine-search__chips-row::-webkit-scrollbar {
-  display: none;
-}
-
-/* La forma, el color del activo y el foco los pone Chip.css. Acá sólo queda
-   que estos son atajos de busqueda y no filtros puestos: se leen un punto mas
-   chicos que las fichas de Mi Bodega. */
-.wine-search__chip {
-  font-size: var(--text-sm);
-}
-
+/* ── Los resultados de búsqueda: filas con divisor ── */
 .wine-search__results {
-  list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  list-style: none;
 }
 
-.wine-result-card {
-  position: relative;
+.wine-search__results .wine-result-card {
   display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--elevated);
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
-  animation: rincon-enter-up var(--transition-smooth) both;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .wine-result-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--line-accent);
-    box-shadow: var(--shadow-glow);
-  }
-}
-
-/* La zona foto+texto es un botón que abre la ficha del vino. */
 .wine-result-card__open {
-  display: flex;
-  flex-direction: column;
   flex: 1;
-  padding: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
   border: 0;
   background: none;
+  color: var(--text);
   text-align: left;
   cursor: pointer;
-  width: 100%;
 }
 
 .wine-result-card__media {
-  position: relative;
-  aspect-ratio: 1 / 1.05;
-  display: grid;
-  place-items: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 72px;
+  border-radius: var(--radius-photo);
   overflow: hidden;
-  background: rgb(var(--paper-rgb) / 0.04);
 }
-
-.wine-result-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--transition-slow);
-}
-
-/* Sin zoom al pasar el mouse: reescalar la foto la remuestrea y la deja borrosa. */
-
 
 .wine-result-card__body {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: var(--card-pad-compact);
-  flex: 1;
+  gap: 2px;
 }
 
-/* Alto reservado para dos líneas siempre. Con nombres de una sola línea la
-   tarjeta se acortaba y, en la grilla de dos columnas, el botón "Quiero probar"
-   quedaba a distinta altura que el de al lado. */
 .wine-result-card__name {
-  margin: 0;
-  min-height: calc(2 * 1.25 * 0.92rem);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.25;
-  color: var(--text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -610,533 +291,164 @@
   overflow: hidden;
 }
 
-.wine-result-card__winery {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  white-space: nowrap;
+.wine-result-card__datos,
+.wine-result-card__rating,
+.wine-result-card__owned {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.wine-result-card__datos {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* El layout lo pone `.wine-meta` (index.css), que es el mismo en las cinco
-   pantallas donde se escribe un vino. Acá sólo el aire con lo de arriba. */
-.wine-result-card__meta {
-  margin-top: 3px;
+.wine-result-card__datos:empty {
+  display: none;
 }
 
-
-/* Acción: "Quiero probar" (guarda en Guardados, no en la bodega). */
-.wine-result-card__actions {
-  display: flex;
-  margin-top: auto;
-  padding: 0 12px 12px;
-}
-
-.wine-result-card__want {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid rgb(var(--accent-light-rgb) / 0.3);
-  border-radius: var(--radius-md);
-  background: var(--accent-fill);
-  color: var(--paper);
-  font-size: var(--text-base);
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--transition-fast), filter var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-result-card__want:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
-}
-
-.wine-result-card__want:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.wine-result-card__want.is-wished {
-  background: rgb(var(--success-rgb) / 0.16);
-  border-color: rgb(var(--success-rgb) / 0.4);
-  color: var(--success-text);
-  box-shadow: none;
-  filter: none;
-  cursor: default;
-}
-
-/* Ya es tuyo: un estado, no un botón. Nada que tocar acá —la acción es entrar a
-   la ficha, y para eso ya se toca la tarjeta entera—, así que se dibuja plano y
-   sin sombra para no competir con el "Quiero probar" de las tarjetas vecinas,
-   que sí son una invitación a hacer algo. */
-.wine-result-card__owned {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid rgb(var(--success-rgb) / 0.28);
-  border-radius: var(--radius-md);
-  background: rgb(var(--success-rgb) / 0.1);
-  color: var(--success-text);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-/* Promedio de reseñas de la comunidad junto a las estrellas.
-   (Estaba declarada dos veces, a 100 líneas de distancia: una con el margen y
-   otra con el display. Unificadas acá.) */
 .wine-result-card__rating {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 2px;
 }
 
-.wine-result-card__reviews {
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-/* Nota del vino: dos líneas como máximo. Es un complemento, no puede empujar
-   al rating ni desalinear las tarjetas vecinas de la grilla. */
-.wine-result-card__note {
-  margin: 4px 0 0;
-  font-size: var(--text-2xs);
-  line-height: 1.4;
-  color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* ── MOVIMIENTO ──────────────────────────────────────────────────────────────
-   Descubrí es lo primero que se ve y estaba quieta: todo aparecía junto y se
-   quedaba ahí. Tres cosas, todas con transform/opacity y todas apagadas por
-   `prefers-reduced-motion` (ver el bloque global de index.css):
-
-   1. Los bloques de la pantalla entran de a uno, en el orden en que se leen.
-   2.  "Ver otro" da una vuelta al ícono y la tarjeta nueva entra con más cuerpo. */
-.discover-page > * {
-  animation: rincon-enter-up 480ms var(--ease-out) both;
-  animation-delay: calc(var(--orden, 0) * 70ms);
-}
-.discover-page > :nth-child(1) { --orden: 0; }
-.discover-page > :nth-child(2) { --orden: 1; }
-.discover-page > :nth-child(3) { --orden: 2; }
-.discover-page > :nth-child(4) { --orden: 3; }
-.discover-page > :nth-child(5) { --orden: 4; }
-.discover-page > :nth-child(n + 6) { --orden: 5; }
-
-.spotlight {
-  animation-duration: 520ms;
-}
-
-/* La recomendación aparece al terminar de cargar y se vuelve a montar cada vez que
-   se toca "Ver otro": con retraso, la tarjeta nueva tardaba en aparecer y el toque
-   parecía no haber hecho nada. Entra de inmediato. */
-.discover-page > .spotlight {
-  animation-delay: 0ms;
-}
-
-.spotlight__surprise:active .icon {
-  animation: rincon-vuelta 420ms var(--ease-out);
-}
-
-/* ── LOS ATAJOS CON VIDA ─────────────────────────────────────────────────────
-   Cada atajo entra de a uno, desde la derecha y un poco más tarde que el
-   anterior (--i), y después se renuevan solos, de a uno (FilaDeAtajos.jsx). Sólo
-   transform y opacity; reduced-motion lo apaga desde index.css. */
-.wine-search__chip {
-  flex: 0 0 auto;
-  min-height: 44px;
-  animation: rincon-entra-lado 420ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 55ms + 120ms);
-}
-
-/* ═══ Resultados de búsqueda: una lista agrupada ═══════════════════════════════
-   Una sola superficie con filas separadas por una línea que arranca donde arranca el texto, como en
-   iOS. Cada fila: miniatura, nombre y datos, y las acciones a la derecha. */
-.wine-search__results {
-  grid-template-columns: 1fr;
-  gap: 0;
-  border-radius: var(--radius-card);
-  background: var(--surface-base);
-  overflow: hidden;
-}
-
-.wine-result-card {
-  flex-direction: row;
-  align-items: center;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.wine-result-card + .wine-result-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 78px;
-  height: 1px;
-  background: var(--line);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wine-result-card:hover {
-    transform: none;
-    box-shadow: none;
-  }
-}
-
-.wine-result-card__open {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 10px 0 10px 10px;
-}
-
-.wine-result-card__media {
-  flex-shrink: 0;
-  width: 56px;
-  height: 72px;
-  aspect-ratio: auto;
-  border-radius: var(--radius-photo);
-  background: rgb(var(--paper-rgb) / 0.04);
-}
-
-.wine-result-card__media img {
-  object-fit: contain;
-}
-
-.wine-result-card__body {
-  min-width: 0;
-  gap: 2px;
-  padding: 0;
-}
-
-.wine-result-card__name {
-  min-height: 0;
-  font-size: 15px;
-  line-height: 1.25;
-}
-
-.wine-result-card__meta {
-  margin-top: 1px;
-}
-
-.wine-result-card__note {
-  margin-top: 2px;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
+.wine-result-card__owned {
+  font-weight: var(--weight-medium);
+  color: var(--text);
 }
 
 .wine-result-card__actions {
   flex-shrink: 0;
-  align-self: center;
-  margin: 0;
-  padding: 0 10px 0 4px;
-}
-
-.wine-result-card__want,
-.wine-result-card__owned {
-  flex: none;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.wine-result-card__owned {
-  max-width: 116px;
-  text-align: center;
-  line-height: 1.2;
-}
-
-/* ── El vino del día, más contenido ───────────────────────────────────────── */
-.spotlight__name {
-  font-size: var(--text-xl);
-}
-
-/* En una lista de resultados, "Guardar" es una acción secundaria: con borde y sin relleno, para que
-   veinte filas no sean veinte botones violeta. El violeta queda para el vino del día. */
-.wine-result-card__want {
-  background: transparent;
-  border: 0;
-  color: var(--accent-light);
-}
-
-.wine-result-card__want.is-wished {
-  background: transparent;
-  border-color: rgb(var(--success-rgb) / 0.4);
-  color: var(--success-text);
-}
-
-/* ══ El porqué de la recomendación ══════════════════════════════════════════
-   Motivos cortos y verificables, uno por chip. Antes había un porcentaje de «coincidencia» que no era una
-   probabilidad (un puntaje normalizado que con poco historial llegaba al 99%) y una frase en primera persona
-   que ocupaba el rótulo. Los chips se pueden señalar en la bodega de la persona. */
-.spotlight__motivos {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
 }
 
-.spotlight__motivo {
-  font-size: var(--text-meta);
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
-/* ══ Agregar a la bodega desde la búsqueda ══════════════════════════════════
-   Dos acciones apiladas a la derecha de cada resultado: "Agregar" (principal, violeta) y "Guardar"
-   (secundaria, con borde). El violeta es de la acción que más se hace, no de las dos. */
-.wine-result-card__actions {
-  flex-direction: column;
-  gap: 6px;
-}
-
-.wine-result-card__actions .wine-result-card__add,
-.wine-result-card__actions .wine-result-card__want {
-  width: 100%;
-  padding: 0 10px;
+.wine-result-card__add,
+.wine-result-card__want {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
 .wine-result-card__add {
-  min-height: 44px;
+  padding: 0 8px;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.wine-result-card__want {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--accent-fill);
-  color: var(--paper);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--transition-fast), filter var(--transition-fast);
+  /* El ícono, no la caja de 44, queda sobre el margen. */
+  margin-right: -12px;
+  color: var(--text-muted);
 }
 
-.wine-result-card__add:active {
-  transform: scale(0.96);
+.wine-result-card__want .icon:is([fill="currentColor"]) {
+  color: var(--favorite);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .wine-result-card__add:hover {
-    filter: brightness(1.08);
+.para-repetir__uva {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.para-repetir__cosecha {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .discover-search {
+    max-width: 400px;
   }
 }
 
-/* Las dos acciones apiladas necesitan aire arriba y abajo: sin esto tocaban los bordes de la tarjeta (en un
-   teléfono la tarjeta mide lo que mide la foto, un poco menos que las dos acciones juntas). */
-.wine-result-card__actions {
-  padding: 8px 10px 8px 4px;
-}
-
-/* ══ ESCRITORIO: EL VINO DEL DÍA ════════════════════════════════════════════
-   En 860px de ancho la tarjeta del celular dejaba la botella de 120px y la mitad derecha vacía.
-   Acá la foto crece (como la ficha de producto de Vivino: la botella manda), el nombre sube de
-   tamaño y el motivo y los botones quedan alineados con el texto, no debajo de la foto. */
+/* ── Escritorio: la recomendación y "Aprender" lado a lado, el resto debajo a lo ancho ── */
 @media (min-width: 1024px) {
-  .spotlight {
-    --spotlight-art-w: 148px;
-    --spotlight-gap: 28px;
-    padding: 28px 32px;
-    gap: 18px;
+  .discover-page {
+    display: grid;
+    grid-template-columns: 540px minmax(0, 1fr);
+    column-gap: 64px;
+    row-gap: 40px;
+    align-items: start;
+    /* 976 de contenido más los márgenes. */
+    max-width: calc(976px + 2 * var(--page-pad-x));
   }
 
-  .spotlight__open {
-    gap: var(--spotlight-gap);
+  .discover-page > * {
+    grid-column: 1 / -1;
   }
 
-  .spotlight__art {
-    width: var(--spotlight-art-w);
-    height: 208px;
+  .discover-top {
+    margin-bottom: -8px;
   }
 
-  .spotlight__body {
-    gap: 6px;
+  .discover-page > :is(.spotlight, .empty-state, .error-state) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .discover-page > .explore {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .discover-page .spotlight {
+    gap: 40px;
+  }
+
+  .spotlight__open .wine-photo {
+    --alto-botella: 389px;
+  }
+
+  .spotlight__open .wine-photo:not(.wine-photo--contain) {
+    width: 180px;
+    height: 240px;
+  }
+
+  .spotlight__open .wine-photo--contain .wine-photo__img {
+    max-width: 160px;
+  }
+
+  .spotlight__silueta {
+    width: 98px;
+    height: 389px;
+  }
+
+  .spotlight__texto {
+    padding-bottom: 8px;
   }
 
   .spotlight__name {
-    font-size: var(--text-3xl);
-    line-height: 1.1;
+    font-size: 2rem;
   }
 
-  .spotlight__meta {
-    font-size: var(--text-base);
-  }
-
-  /* Alineados con la columna del texto: foto + separación. */
-  .spotlight__motivos,
   .spotlight__actions {
-    padding-left: calc(var(--spotlight-art-w) + var(--spotlight-gap));
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+    margin-top: 28px;
   }
 
-  .spotlight--skeleton .sk-line--motivo {
-    margin-left: calc(var(--spotlight-art-w) + var(--spotlight-gap));
+  .spotlight__add {
+    width: 160px;
   }
 
-  /* Las dos acciones ya no se parten en dos renglones por falta de ancho. */
-  .spotlight__actions {
-    flex-wrap: nowrap;
+  .spotlight--skeleton .sk-btn {
+    width: 160px;
+    margin: 28px 0 0;
   }
 
-  .spotlight--skeleton {
-    min-height: 300px;
+  .para-repetir__cosecha {
+    display: inline;
   }
-}
-
-/* ══ LOS MOTIVOS, EN DOS VERSIONES ══════════════════════════════════════════
-   Tres fichas apiladas se llevaban media tarjeta en el celular. Por defecto: el motivo principal y un «+2»
-   que abre el resto; abierto, quedan apilados y alineados a la izquierda. */
-.spotlight__motivos {
-  gap: 6px;
-  align-items: center;
-  min-height: 28px;
-}
-
-.spotlight__motivos.is-abierto {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.spotlight__mas {
-  min-height: 28px;
-  position: relative;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: rgb(var(--paper-rgb) / 0.08);
-  color: var(--accent-light);
-  font-size: var(--text-meta);
-  font-weight: 600;
-  line-height: 1.3;
-  cursor: pointer;
-}
-
-/* Se dibuja de 28 y se toca de 44. */
-.spotlight__mas::after {
-  content: "";
-  position: absolute;
-  inset: -8px;
-}
-
-.spotlight__mas:active {
-  transform: scale(0.96);
-}
-
-/* Al abrir «+N» los motivos entran de a uno. */
-.spotlight__motivos.is-abierto .spotlight__motivo {
-  animation: rincon-enter-up 260ms var(--ease-out) both;
-}
-
-.spotlight__motivos.is-abierto .spotlight__motivo:nth-child(2) {
-  animation-delay: 60ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spotlight__motivos.is-abierto .spotlight__motivo {
-    animation: none;
-  }
-}
-
-/* ══ EL VINO ES EL PROTAGONISTA ═════════════════════════════════════════════
-   Los botones ocupaban más lugar que la botella. Ahora la foto crece (136×224 en el celular), vive sobre un fondo
-   casi negro —la botella resalta— y las dos acciones comparten un solo renglón, más bajo.
-   En escritorio mandan las medidas del bloque de arriba (148×208 y más). */
-.spotlight__art .wine-photo--contain .wine-photo__img,
-.spotlight__art .wine-photo--contain.is-loaded .wine-photo__img {
-  filter: none;
-  padding: 3%;
-  animation: none;
-}
-
-/* Sin halo ni flote: la luz difusa detrás y el movimiento lento hacían ver la botella borrosa. Quieta y nítida. */
-.spotlight__art .wine-photo--contain::after,
-.spotlight__art .wine-photo--contain.is-loaded::after {
-  display: none;
-  animation: none;
-}
-
-.spotlight__actions {
-  flex-wrap: wrap;
-}
-
-.spotlight__actions .spotlight__add,
-.spotlight__actions .spotlight__surprise {
-  min-height: var(--control-md);
-  padding-top: 0;
-  padding-bottom: 0;
-  white-space: nowrap;
-}
-
-.spotlight__actions .spotlight__add {
-  flex: 1 1 auto;
-}
-
-@media (max-width: 1023px) {
-  .spotlight__art {
-    width: 136px;
-    height: 224px;
-  }
-
-  .spotlight--skeleton {
-    min-height: 330px;
-  }
-}
-
-/* «✓ 2 en tu bodega»: un solo renglón, compacto. Antes «En tu bodega · 2 botellas» se partía en tres. */
-.wine-result-card__owned {
-  max-width: none;
-  white-space: nowrap;
-  padding: 0 10px;
-  gap: 5px;
-}
-
-/* Las dos acciones nunca se pisan: cada una pide el ancho de su texto (`min-width: max-content`) y, si no entran juntas
-   en un renglón (360 px con «Recomendame otro»), la segunda baja a su propia fila a todo el ancho en vez de montarse. */
-.spotlight__actions .spotlight__add {
-  flex: 1 1 auto;
-  min-width: max-content;
-  justify-content: center;
-}
-
-.spotlight__actions .spotlight__surprise {
-  flex: 1 1 auto;
-  min-width: max-content;
-  justify-content: center;
-  padding-left: 14px;
-  padding-right: 14px;
-}
-
-.spotlight__actions .spotlight__add {
-  padding-left: 14px;
-  padding-right: 14px;
-}
-
-/* La foto, en un panel liso y oscuro (el negro de las fotos de producto se funde con él). Sin halos
-   ni degradados. */
-.spotlight__art {
-  background: rgb(var(--ink-rgb) / 0.45);
 }

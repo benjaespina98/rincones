@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
 }
 
@@ -55,7 +55,7 @@
   background: var(--accent-fill);
   color: var(--paper);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -70,7 +70,7 @@
 
 .guest__ingresar {
   color: var(--accent-soft);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .guest__titulo {
@@ -164,7 +164,7 @@
   border: 0;
   background: none;
   color: var(--accent-soft);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* ── Lista agrupada: una superficie con separadores que no llegan al borde izquierdo ── */
@@ -456,7 +456,7 @@
   border-radius: var(--radius-control);
   background: var(--surface-raised);
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .guest__opcion[aria-pressed="true"] {
@@ -538,7 +538,7 @@
   background: none;
   color: var(--text-muted);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .guest__tabs button[aria-current="page"] {
@@ -555,7 +555,7 @@
   border-radius: var(--radius-control);
   background: var(--accent-fill);
   color: var(--paper);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-decoration: none;
 }
 

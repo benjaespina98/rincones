@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   decimal,
-  fraseDelMes,
-  esUva,
   limpiarRegion,
   agrupar,
   conRepeticion,
@@ -18,42 +16,6 @@ describe("decimal", () => {
   it("escribe con coma, como el resto de la app", () => {
     expect(decimal(4.4)).toBe("4,4");
     expect(decimal(5)).toBe("5,0");
-  });
-});
-
-describe("fraseDelMes", () => {
-  it("con cero no festeja un cero", () => {
-    expect(fraseDelMes({ esteMes: 0, esteAnio: 9, anio: 2026 })).toBe(
-      "Este mes todavía no tomaste ninguno · 9 en 2026"
-    );
-  });
-
-  it("singular y plural bien dichos", () => {
-    expect(fraseDelMes({ esteMes: 1, esteAnio: 9, anio: 2026 })).toBe(
-      "Tomaste 1 vino distinto este mes · 9 en 2026"
-    );
-    expect(fraseDelMes({ esteMes: 3, esteAnio: 9, anio: 2026 })).toBe(
-      "Tomaste 3 vinos distintos este mes · 9 en 2026"
-    );
-  });
-});
-
-describe("esUva", () => {
-  it("un corte no es una uva", () => {
-    for (const v of ["Blend", "blend", "Corte", "Assemblage", "Cuvée", "Ensamble"]) {
-      expect(esUva(v)).toBe(false);
-    }
-  });
-
-  it("las uvas de verdad pasan, incluida una que contiene 'blend' en el nombre", () => {
-    expect(esUva("Malbec")).toBe(true);
-    expect(esUva("Cabernet Sauvignon")).toBe(true);
-    expect(esUva("Blend de Malbec")).toBe(true);
-  });
-
-  it("vacío o sin dato no es una uva", () => {
-    expect(esUva("")).toBe(false);
-    expect(esUva(null)).toBe(false);
   });
 });
 

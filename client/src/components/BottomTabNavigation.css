@@ -1,22 +1,11 @@
-/* ── GLASS, NO UN RECTANGULO OSCURO ──────────────────────────────────────────
-   Estaba al 92-98% de opacidad, o sea practicamente una barra solida pegada
-   abajo: el contenido desaparecia detras de ella y la barra se leia como otra
-   pantalla apoyada encima. Con el desenfoque, lo que pasa por debajo se
-   insinua, y eso es lo que dice "hay mas lista ahi abajo" sin escribirlo.
-
-   El respaldo importa: el desenfoque de fondo no esta en todos lados, asi que
-   el fondo base queda al 88% y solo baja al 62% donde hay soporte (ver el
-   @supports). Sin esa distincion, donde no hay blur la barra queda translucida
-   y el texto de atras se mezcla con las etiquetas. */
+/* La barra de abajo: superficie lisa del color del fondo y un divisor arriba. La activa se dice con color. */
 .bottom-tabs-container {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  /* Sin soporte de blur queda un fondo casi sólido (ver el @supports de abajo): un vidrio
-     sin desenfoque deja ver las letras de atrás y se mezcla con las etiquetas. */
-  background: rgb(var(--bg-rgb) / 0.96);
-  border-top: 0.5px solid var(--border-strong);
+  background: var(--bg);
+  border-top: 1px solid var(--divider);
   z-index: var(--z-nav);
   /* La zona segura entera: la barra llega al borde y el indicador de inicio queda adentro. */
   padding-bottom: var(--nav-safe-bottom);
@@ -26,34 +15,17 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .bottom-tabs-container {
-    /* El material de iOS: desenfoque grande para que lo de atrás sea color y no forma,
-       saturación levantada para que ese color no se apague al difuminarse, y una
-       opacidad (.72) que deja pasar el contenido pero mantiene legibles las etiquetas.
-       Es el contenido el que pasa POR DEBAJO: por eso las listas llevan padding inferior. */
-    background: rgb(var(--bg-rgb) / 0.72);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-  }
-}
-
 .bottom-tabs {
-  position: relative;
   display: flex;
-  justify-content: space-around;
-  align-items: center;
-  height: var(--nav-height);
-  gap: 2px;
+  align-items: stretch;
+  height: calc(var(--nav-height) - 1px);
   max-width: 760px;
   margin: 0 auto;
-  padding: 0 4px;
+  padding: 4px 8px;
 }
 
 .tab-button {
-  /* Cinco lugares iguales: `flex: 1 1 0` (base 0) los reparte parejo aunque una etiqueta sea más
-     larga, y `min-width: 0` deja que el botón se achique en vez de empujar a los vecinos. Así
-     Escanear queda en el centro exacto de la pantalla. */
+  /* Cinco lugares iguales: base 0 los reparte parejo aunque una etiqueta sea más larga. */
   flex: 1 1 0;
   min-width: 0;
   display: flex;
@@ -61,268 +33,118 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 8px 2px;
+  padding: 0;
   background: none;
   border: none;
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  /* Solo color: el resto de esta fila no cambia, y "all" obliga al navegador
-     a vigilar cada propiedad por las dudas. */
-  transition: color var(--transition-fast), transform 300ms var(--ease-ios);
-  position: relative;
+  font-weight: var(--weight-medium);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-/* Al tocar, la pestaña se achica un pelo (`button:active`, index.css). */
-
-/* La activa lleva el acento (en su tono más claro: el violeta pleno queda por debajo del
-   gris de las inactivas en luminancia) y la etiqueta en 700. */
 .tab-button.active {
-  color: var(--accent-soft);
+  color: var(--accent-text);
 }
 
-.tab-button.active .tab-label {
-  font-weight: 700;
-}
-
-/* La pestaña activa se dice con color y peso, como en iOS: sin barrita ni caja. */
-
-/* 22px y no 20: con tres pestañas en vez de cinco hay ancho de sobra, y el
-   ícono es lo que se reconoce antes de leer nada. */
 .tab-icon {
   position: relative;
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
-  opacity: 0.94;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
 }
 
 .tab-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-/* La activa se marca también con una pastilla suave detrás del ícono (no sólo con color): sigue
-   siendo clara con el + del medio sin etiqueta. No ocupa lugar: va absoluta detrás. */
-.tab-icon::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: 50%;
-  width: 52px;
-  height: 30px;
-  margin: -15px 0 0 -26px;
-  border-radius: var(--radius-full);
-  background: rgb(var(--accent-rgb) / 0.3);
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-ios);
-}
-
-.tab-button.active .tab-icon::before {
-  opacity: 1;
-  transform: none;
-}
-
-/* Toque: el ícono se hunde un pelo, sin mover la fila. */
-.tab-button:active .tab-icon {
-  transform: scale(0.88);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab-icon::before {
-    transition: none;
-    transform: none;
-  }
-
-  .tab-button:active .tab-icon {
-    transform: none;
-  }
+  width: 23px;
+  height: 23px;
 }
 
 .tab-label {
-  font-size: var(--text-2xs);
+  font-size: var(--text-nav);
+  line-height: 1.35;
   white-space: nowrap;
 }
 
-/* A 320px cada lugar mide ~60px: con 11px "Mi Bodega" no toca a sus vecinos. */
-@media (max-width: 359px) {
-  .tab-label {
-    font-size: 11px;
-  }
-}
-
+/* Tablet: la fila va centrada y el + queda en el medio, con dos pestañas de cada lado. */
 @media (min-width: 768px) {
-  /* Tablet: la fila va centrada y el + queda en el medio, con dos pestañas de cada lado. */
   .bottom-tabs {
-    gap: 8px;
-    padding: 0 40px;
     justify-content: center;
   }
 
   .tab-button {
     flex: 0 0 104px;
-    gap: 5px;
-    padding: 12px 8px;
-    border-radius: var(--radius-md);
-  }
-
-  .tab-icon {
-    font-size: 19px;
-  }
-
-  .tab-icon svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .tab-label {
-    font-size: var(--text-2xs);
   }
 }
 
-/* Brand only visible in desktop sidebar */
+/* La marca se ve sólo en el lateral de escritorio. */
 .sidebar-brand {
   display: none;
 }
 
-/* ── Desktop: bottom bar becomes a left sidebar ── */
+/* ── Escritorio: la barra es un lateral a la izquierda ── */
 @media (min-width: 1024px) {
   .bottom-tabs-container {
     top: 0;
-    bottom: 0;
-    left: 0;
     right: auto;
-    width: 240px;
+    width: var(--sidebar-width);
     border-top: none;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--divider);
     padding-bottom: 0;
-    background: rgb(var(--bg-rgb) / 0.98);
   }
 
   .bottom-tabs {
     flex-direction: column;
     justify-content: flex-start;
-    align-items: stretch;
     height: 100%;
     max-width: none;
     gap: 4px;
-    padding: 22px 14px;
-  }
-
-  /* En el sidebar no hay pastilla detrás del ícono: ahí la activa ya lleva fondo propio. */
-  .tab-icon::before {
-    display: none;
+    padding: 28px 16px;
   }
 
   .sidebar-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 12px 22px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .sidebar-brand__mark {
-    width: 26px;
-    height: 26px;
-    border-radius: var(--radius-sm);
-    display: block;
+    gap: 8px;
+    padding: 0 12px;
+    margin-bottom: 24px;
   }
 
   .sidebar-brand__name {
-    font-family: var(--font-family-serif);
-    font-size: var(--text-3xl);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.02em;
     color: var(--text);
   }
 
   .tab-button {
-    flex: 0 0 auto;
+    flex: 0 0 44px;
     flex-direction: row;
     justify-content: flex-start;
-    gap: 14px;
-    padding: 12px 16px;
-    border-radius: var(--radius-md);
-    font-size: 14px;
-    color: var(--text-secondary);
+    gap: 12px;
+    padding: 0 12px;
+    border-radius: var(--radius-control);
   }
 
   @media (hover: hover) and (pointer: fine) {
-  .tab-button:hover {
-      background: rgb(var(--paper-rgb) / 0.05);
+    .tab-button:not(.active):hover {
       color: var(--text);
     }
-}
+  }
 
   .tab-icon,
   .tab-icon svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
   }
 
   .tab-label {
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-size: var(--text-sm);
   }
-
-  .tab-button.active {
-    background: rgb(var(--paper-rgb) / 0.1);
-    color: var(--paper);
-  }
-
-  .tab-button.active .tab-icon {
-    color: var(--accent-light);
-  }
-
 }
 
-/* ── La pestaña "Cuenta": el avatar hace de ícono ─────────────────────────────
-   El mismo círculo de antes, ahora de 22px (como los demás íconos) y en la barra de abajo. El color lo pone
-   `.avatar-color--*` (index.css) con lo que la persona eligió en su perfil. */
-.tab-icon--cuenta {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-}
-
-.tab-avatar {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-full);
-  border: 1px solid rgb(var(--paper-rgb) / 0.18);
-  color: var(--paper);
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tab-avatar--photo {
-  background: var(--surface-2);
-  object-fit: cover;
-}
-
-/* Activa: el aro del avatar toma el acento (el color de la persona se conserva). */
-.tab-button.active .tab-avatar {
-  border-color: var(--accent-soft);
-  box-shadow: 0 0 0 1px var(--accent-soft);
-}
-
+/* Un punto y no la palabra "Admin": con qué cuenta entraste. */
 .tab-avatar__admin {
   position: absolute;
   right: -3px;

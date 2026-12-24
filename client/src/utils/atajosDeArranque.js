@@ -1,32 +1,8 @@
 import { estacionDe } from "./sugerenciasBusqueda";
 
 /**
- * Los atajos con los que arranca la pantalla del Sommelier.
- *
- * ── QUÉ ESTABA MAL ──────────────────────────────────────────────────────────
- * Eran los mismos nueve botones para todas las personas, a toda hora y con
- * cualquier bodega: "Asado, Pasta, Pizza, Milanesas" un martes al mediodía y un
- * domingo a la noche, y "¿Qué vinos tengo?" para alguien con la bodega vacía.
- * Un atajo que no mira quién sos ni cuándo es, es un adorno.
- *
- * ── QUÉ HACE AHORA ──────────────────────────────────────────────────────────
- *   COMIDAS     Cuatro platos sorteados con peso por momento del día (mediodía,
- *               tarde, noche), por día (el fin de semana pide asado y picada) y
- *               por estación (en verano, pescado y ensalada).
- *   PREGUNTAS   Cinco, de las cuales las PERSONALES salen de lo que la persona
- *               tiene de verdad: "¿Qué abro hoy?" sólo si hay botellas, "¿Qué le
- *               va a mi Cabernet Franc?" con el vino que está listo para tomar,
- *               "¿Qué tomé antes?" sólo si ya probó algo. Sin bodega, nada de eso
- *               aparece: ofrecer "¿Qué vinos tengo?" a quien no tiene ninguno es
- *               prometer una pregunta que se contesta con un "nada".
- *
- * Las preguntas se escriben en PRIMERA PERSONA (son botones que la persona toca
- * para hablar) y las que dependen de su bodega se verificaron contra el portero
- * del servidor: tienen que mandarle el inventario al modelo, o la respuesta sería
- * genérica y el atajo mentiría.
- *
- * Es una función pura con el azar y la hora inyectables: así se prueba sin
- * relojes ni sorteos reales.
+ * Las sugerencias con las que arranca el Sommelier. Las comidas se sortean con peso por momento del día, día y estación.
+ * Función pura: la hora y la semilla se pasan, así se prueba sin relojes ni sorteos reales.
  */
 
 /** Platos que la pantalla reconoce (ver FOOD_PAIRINGS en data/wineReference.js). */
@@ -44,31 +20,12 @@ const COMIDAS = [
   { label: "Postre", pregunta: "¿Qué tomo con un postre?", momentos: ["noche"], finde: 0.5, clima: "todo" },
 ];
 
-/** Comparaciones entre uvas: la primera es la que ya se tiene en cuenta si coincide. */
-const COMPARACIONES = [
-  { label: "Malbec o Cabernet", pregunta: "Malbec o Cabernet", uvas: ["malbec", "cabernet"] },
-  { label: "Malbec o Bonarda", pregunta: "Malbec o Bonarda", uvas: ["malbec", "bonarda"] },
-  { label: "Syrah o Merlot", pregunta: "Syrah o Merlot", uvas: ["syrah", "merlot"] },
-  { label: "Torrontés o Chardonnay", pregunta: "Torrontés o Chardonnay", uvas: ["torrontés", "chardonnay"] },
-  { label: "Pinot Noir o Malbec", pregunta: "Pinot Noir o Malbec", uvas: ["pinot noir", "malbec"] },
-];
+/** La cuarta sugerencia, siempre. Sin botellas va primera: es lo que esa persona necesita. */
+const COMPRAR = { label: "¿Qué me recomendás comprar?", pregunta: "¿Qué me recomendás comprar?" };
 
-/** Preguntas que sirven a cualquiera, con o sin bodega. */
-const GENERALES = [
-  { label: "¿Qué tomo con este clima?", pregunta: "¿Qué tomo hoy con este clima?" },
-  { label: "¿Qué me recomendás comprar?", pregunta: "¿Qué me recomendás comprar?" },
-  { label: "Un tinto para regalar", pregunta: "Un tinto para regalar" },
-];
-
-const norm = (v) => String(v || "").trim().toLowerCase();
-
-/**
- * Un azar reproducible (mulberry32). La pantalla lo siembra UNA vez por visita: así los
- * atajos no se re-sortean cada vez que llega un dato nuevo (la bodega, las estadísticas)
- * y los que ya estaban a la vista no cambian de lugar.
- */
-export const azarConSemilla = (semilla) => {
-  let a = semilla | 0;
+/** Azar repetible a partir de una semilla (mulberry32): la lista no cambia mientras se mira. */
+const azarConSemilla = (semilla) => {
+  let a = Math.floor(semilla * 2 ** 31) | 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -115,12 +72,6 @@ const muestrear = (items, peso, cantidad, azar) => {
   return elegidos;
 };
 
-/** Cómo llamar a un vino en un botón: la uva si la tiene, si no el nombre; corto. */
-const nombreCorto = (vino) => {
-  const base = String(vino?.varietal || vino?.name || "").trim();
-  return base.length > 22 ? `${base.slice(0, 21).trimEnd()}…` : base;
-};
-
 /** Cuánto encaja un plato con este momento: la hora, el día y la estación. */
 const pesoDeComida = (c, { momento, finde, estacion }) => {
   let p = 1;
@@ -139,94 +90,11 @@ const contexto = (ahora) => ({
   estacion: estacionDe(ahora.getMonth()),
 });
 
-/**
- * "Una comida más": para ir renovando la fila de a una, sin repetir las que están a
- * la vista. Devuelve null si no queda ninguna distinta.
- */
-export const otraComida = ({ ahora = new Date(), excluir = [], azar = Math.random } = {}) => {
-  const fuera = new Set(excluir.map(norm));
+/** Las cuatro sugerencias del Sommelier: tres comidas de este momento y qué comprar. */
+export const sugerenciasDeArranque = ({ ahora = new Date(), sinStock = false, semilla = Math.random() } = {}) => {
   const ctx = contexto(ahora);
-  const [elegida] = muestrear(
-    COMIDAS.filter((c) => !fuera.has(norm(c.label))),
-    (c) => pesoDeComida(c, ctx),
-    1,
-    azar
-  );
-  return elegida ? { label: elegida.label, pregunta: elegida.pregunta } : null;
-};
-
-/**
- * "Una pregunta más": sólo de las que NO dependen de la bodega (comparaciones y
- * generales). Las personales no rotan: son las que hacen que la fila sea de esta
- * persona, y que "¿Qué abro hoy?" desaparezca y vuelva sería ruido.
- */
-export const otraPregunta = ({ excluir = [], uvasFrecuentes = [], azar = Math.random } = {}) => {
-  const fuera = new Set(excluir.map(norm));
-  const frecuentes = new Set(uvasFrecuentes.map(norm));
-  const candidatas = [...COMPARACIONES, ...GENERALES].filter((p) => !fuera.has(norm(p.label)));
-  const [elegida] = muestrear(
-    candidatas,
-    (p) => 1 + (p.uvas && p.uvas.some((u) => frecuentes.has(u)) ? 1.5 : 0),
-    1,
-    azar
-  );
-  return elegida ? { label: elegida.label, pregunta: elegida.pregunta } : null;
-};
-
-export const atajosDeArranque = ({
-  ahora = new Date(),
-  listos = [],
-  hayStock = false,
-  probados = 0,
-  uvasFrecuentes = [],
-  azar = Math.random,
-  cantidadComidas = 4,
-  cantidadPreguntas = 5,
-} = {}) => {
-  const ctx = contexto(ahora);
-
-  const comidas = muestrear(COMIDAS, (c) => pesoDeComida(c, ctx), cantidadComidas, azar).map(
+  const comidas = muestrear(COMIDAS, (c) => pesoDeComida(c, ctx), 3, azarConSemilla(semilla)).map(
     ({ label, pregunta }) => ({ label, pregunta })
   );
-
-  // ── Las preguntas: primero las personales, que dependen de lo que hay ──────
-  const personales = [];
-  if (hayStock || listos.length > 0) {
-    personales.push({ label: "¿Qué abro hoy?", pregunta: "¿Qué abro hoy?", fijo: true });
-  }
-  const listo = listos.find((v) => nombreCorto(v));
-  if (listo) {
-    const nombre = nombreCorto(listo);
-    personales.push({
-      label: `¿Qué le va a mi ${nombre}?`,
-      pregunta: `¿Qué plato le va a mi ${nombre}?`,
-      fijo: true,
-    });
-  }
-  if (probados > 0) {
-    personales.push({ label: "¿Qué tomé antes?", pregunta: "¿Qué tomé antes?", fijo: true });
-  }
-  if (hayStock) {
-    personales.push({ label: "¿Qué vinos tengo?", pregunta: "¿Qué vinos tengo?", fijo: true });
-  }
-
-  // ── El resto se completa al azar, favoreciendo la comparación con SUS uvas ──
-  const frecuentes = new Set(uvasFrecuentes.map(norm));
-  const comparacion = muestrear(
-    COMPARACIONES,
-    (c) => 1 + (c.uvas.some((u) => frecuentes.has(u)) ? 1.5 : 0),
-    1,
-    azar
-  );
-  const generales = muestrear(GENERALES, () => 1, GENERALES.length, azar);
-  const relleno = [...comparacion, ...generales].map(({ label, pregunta }) => ({ label, pregunta }));
-
-  // Las personales mandan, pero no ocupan toda la fila: siempre queda lugar para
-  // que algo cambie de una visita a otra.
-  // Hasta DOS personales y el resto rota. Con más fijos, la fila casi no se movería y perdería lo que la
-  // hace parecer viva. (No hay chip de foto: el Sommelier sólo recibe texto.)
-  const maxPersonales = Math.max(cantidadPreguntas - 3, 0);
-  const preguntas = [...personales.slice(0, maxPersonales), ...relleno].slice(0, cantidadPreguntas);
-
-  return { comidas, preguntas };
+  return sinStock ? [COMPRAR, ...comidas] : [...comidas, COMPRAR];
 };

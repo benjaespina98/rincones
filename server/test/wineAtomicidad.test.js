@@ -224,3 +224,52 @@ test("convertir deseo ya no existe: ni ruta ni servicio", () => {
   const rutas = wishesRoutes.stack.map((l) => `${Object.keys(l.route.methods)[0]} ${l.route.path}`);
   assert.ok(!rutas.some((r) => r.includes("convert")), rutas.join(", "));
 });
+
+test("corregir el precio de una recompra escribe sólo ese lote y actualiza el aporte; vaciarlo lo retira", async () => {
+  const contribuir = winePrices.contribute;
+  try {
+    for (const [mandado, esperado] of [[12500, 12500], ["", null]]) {
+      await conEntorno(async () => {
+        const cuando = new Date("2026-02-01");
+        const vino = Wine.hydrate({
+          _id: new mongoose.Types.ObjectId(),
+          userId: USER_ID,
+          name: "Nicasia",
+          winery: "Catena",
+          varietal: "Blend",
+          quantity: 1,
+          lots: [
+            { quantity: 1, remaining: 0, addedAt: new Date("2024-01-01") },
+            { quantity: 1, remaining: 1, addedAt: cuando, price: 125000 },
+          ],
+        });
+        const llamadas = [];
+        winePrices.contribute = async (a) => { llamadas.push(["aporta", a.price]); };
+        winePrices.retract = async () => { llamadas.push(["retira"]); };
+        Wine.findOne = async () => vino;
+        Wine.prototype.save = async function save() { return this; };
+        let pedido = null;
+        Wine.findOneAndUpdate = async (filtro, cambio) => {
+          pedido = { filtro, cambio };
+          vino.lots[1].price = esperado ?? undefined;
+          return vino;
+        };
+        await winesService.updateWine(USER_ID, vino._id, { precioUltimaCompra: mandado });
+        assert.equal(String(pedido.filtro.userId), String(USER_ID));
+        assert.equal(pedido.filtro["lots.1.addedAt"].getTime(), cuando.getTime());
+        assert.deepEqual(pedido.cambio, esperado ? { $set: { "lots.1.price": 12500 } } : { $unset: { "lots.1.price": 1 } });
+        assert.deepEqual(llamadas, esperado ? [["aporta", 12500]] : [["retira"]]);
+      });
+    }
+  } finally {
+    winePrices.contribute = contribuir;
+  }
+});
+
+test("validarVino rechaza un `precioUltimaCompra` que no es un precio", () => {
+  const { validarVino } = require("../src/utils/validarVino");
+  for (const malo of [-1, "caro", 100000001, { $gt: 0 }, [5]]) {
+    assert.match(validarVino({ precioUltimaCompra: malo }, { parcial: true }) || "", /precio/i);
+  }
+  for (const bueno of ["", 0, 12500, undefined]) assert.equal(validarVino({ precioUltimaCompra: bueno }, { parcial: true }), null);
+});

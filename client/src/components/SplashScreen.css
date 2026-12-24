@@ -47,7 +47,7 @@
   margin: 14px 0 0;
   font-family: var(--font-family-serif);
   font-size: 2rem;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   color: var(--text);
   animation: rincon-enter-up 520ms var(--ease-out) both;

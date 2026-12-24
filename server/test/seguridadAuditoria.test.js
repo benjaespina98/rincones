@@ -67,6 +67,7 @@ test("las reseñas ajenas no llevan userId ni el prefijo del email", async () =>
   let camposPedidos = null;
   const restores = [
     stub(WineReview, "find", () => ({ sort: () => ({ limit: () => ({ lean: async () => docs.map((d) => ({ ...d })) }) }) })),
+    stub(WineReview, "findOne", () => ({ lean: async () => ({ ...docs[1] }) })),
     stub(WineReview, "aggregate", async () => [{ _id: 5, n: 1 }, { _id: 4, n: 1 }]),
     stub(User, "find", () => ({
       select: (campos) => {

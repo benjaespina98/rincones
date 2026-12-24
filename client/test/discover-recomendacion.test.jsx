@@ -6,7 +6,11 @@ import { MemoryRouter } from "react-router-dom";
  * La recomendación de Descubrí es SÓLO de vinos con foto de botella confiable: un vino sin foto no se recomienda.
  * Si ninguno la tiene, la sección dice que no hay recomendaciones ahora (nunca muestra uno sin foto).
  */
-const { featured, navigate } = vi.hoisted(() => ({ featured: { lista: [], llamadas: [] }, navigate: vi.fn() }));
+const { featured, navigate, deseos } = vi.hoisted(() => ({
+  featured: { lista: [], llamadas: [] },
+  navigate: vi.fn(),
+  deseos: { wishes: [], addWish: vi.fn(async () => ({})), removeWish: vi.fn(async () => ({})) },
+}));
 
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -14,7 +18,7 @@ vi.mock("react-router-dom", async (importOriginal) => ({
 }));
 vi.mock("../src/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u-qa", name: "QA", email: "qa@x.com" } }) }));
 vi.mock("../src/hooks/useWineStats", () => ({ useWineStats: () => ({ stats: { totals: { total: 5, stock: 0 } } }) }));
-vi.mock("../src/hooks/useWishlist", () => ({ useWishlist: () => ({ addWish: vi.fn() }) }));
+vi.mock("../src/hooks/useWishlist", () => ({ useWishlist: () => deseos }));
 vi.mock("../src/context/ToastContext", () => ({
   useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn(), addToast: vi.fn(), removeToast: vi.fn() }),
 }));
@@ -27,12 +31,10 @@ vi.mock("../src/services/wineSearchApi", () => ({
 }));
 vi.mock("../src/services/promotionsApi", () => ({ getPromotions: () => Promise.resolve([]) }));
 vi.mock("../src/services/analyticsApi", () => ({ trackEvent: vi.fn() }));
-vi.mock("../src/hooks/useRotacionAutomatica", () => ({ default: () => ({}) }));
 vi.mock("../src/components/CellarReady", () => ({ default: () => null }));
 vi.mock("../src/components/WineShops", () => ({ default: () => null }));
 vi.mock("../src/components/FeaturedEvent", () => ({ default: () => null }));
 vi.mock("../src/components/ExploreFeed", () => ({ default: () => null }));
-vi.mock("../src/components/FilaDeAtajos", () => ({ default: () => null }));
 
 const { default: DiscoverPage } = await import("../src/pages/DiscoverPage");
 
@@ -61,6 +63,9 @@ beforeEach(() => {
   vi.stubGlobal("Image", ImagenFalsa);
   navigate.mockReset();
   featured.llamadas = [];
+  deseos.wishes = [];
+  deseos.addWish.mockClear();
+  deseos.removeWish.mockClear();
   sessionStorage.clear();
   localStorage.clear();
 });
@@ -98,12 +103,12 @@ describe("Descubrí: recomienda sólo con foto", () => {
     expect(screen.queryByRole("button", { name: "Sumá una foto" })).toBeNull();
   });
 
-  it("'Recomendame otro' recorre los vinos del set, sin repetir el mismo seguido", async () => {
+  it("'Ver otro' recorre los vinos del set, sin repetir el mismo seguido", async () => {
     await montar([vino("a"), vino("b", FOTO("b")), vino("c", FOTO("c"))]);
     let actual = await nombreRecomendado();
     const vistos = new Set([actual]);
     for (let i = 0; i < 6; i += 1) {
-      fireEvent.click(screen.getByRole("button", { name: /recomendame otro/i }));
+      fireEvent.click(screen.getByRole("button", { name: /ver otro/i }));
       const siguiente = await waitFor(() => {
         const n = screen.getByRole("heading", { level: 2, name: /^Vino [a-z]$/ }).textContent;
         expect(n).not.toBe(actual);
@@ -115,10 +120,10 @@ describe("Descubrí: recomienda sólo con foto", () => {
     expect(vistos.size).toBeGreaterThan(1);
   });
 
-  it("con un solo vino no hay 'Recomendame otro'", async () => {
+  it("con un solo vino no hay 'Ver otro'", async () => {
     await montar([vino("a")]);
     expect(await nombreRecomendado()).toBe("Vino a");
-    expect(screen.queryByRole("button", { name: /recomendame otro/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /ver otro/i })).toBeNull();
   });
 
   it("si el set viene vacío dice que no hay recomendaciones ahora", async () => {
@@ -190,13 +195,46 @@ describe("Descubrí: la tarjeta aparece entera (espera la foto, con tope de 1,5 
     expect(screen.queryByRole("status", { name: /cargando la recomendación/i })).toBeNull();
   });
 
-  it("sin ícono delante del rótulo, sin maridaje y con el botón 'Favorito'", async () => {
+  it("sin rótulo ni maridaje, con «Guardar» como única acción primaria", async () => {
     await montar([vino("b", FOTO("b"))]);
     await nombreRecomendado();
-    expect(document.querySelector(".spotlight__eyebrow .icon")).toBeNull();
-    expect(document.querySelector(".spotlight__pairing")).toBeNull();
-    expect(screen.getByRole("button", { name: "Favorito" })).toBeInTheDocument();
+    expect(document.querySelector(".spotlight__eyebrow, .spotlight__pairing")).toBeNull();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
     expect(screen.queryByText(/quiero probar/i)).toBeNull();
+  });
+});
+
+describe("Descubrí: Guardar", () => {
+  it("agrega a Favoritos el vino que se está viendo", async () => {
+    await montar([vino("b")]);
+    await nombreRecomendado();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(deseos.addWish).toHaveBeenCalledTimes(1));
+    expect(deseos.addWish.mock.calls[0][0]).toMatchObject({ name: "Vino b", winery: "Bodega", image: FOTO("b") });
+    expect(deseos.removeWish).not.toHaveBeenCalled();
+  });
+
+  it("si ya está dice «Guardado», y tocarlo lo saca", async () => {
+    deseos.wishes = [{ _id: "d9", name: "Vino b", winery: "Bodega", varietal: "Malbec" }];
+    await montar([vino("b")]);
+    await nombreRecomendado();
+    fireEvent.click(screen.getByRole("button", { name: "Guardado" }));
+    await waitFor(() => expect(deseos.removeWish).toHaveBeenCalledWith("d9"));
+    expect(deseos.addWish).not.toHaveBeenCalled();
+  });
+});
+
+describe("Descubrí: buscar por uva", () => {
+  it("los atajos aparecen al enfocar el buscador vacío y se van al escribir", async () => {
+    await montar([vino("b")]);
+    await nombreRecomendado();
+    const grupo = () => screen.queryByRole("group", { name: "Buscar por uva" });
+    expect(grupo()).toBeNull();
+    const campo = screen.getByRole("searchbox");
+    fireEvent.focus(campo);
+    expect(grupo()).not.toBeNull();
+    fireEvent.change(campo, { target: { value: "mal" } });
+    expect(grupo()).toBeNull();
   });
 });
 
@@ -209,41 +247,16 @@ describe("Descubrí: el set de la tarjeta es de una persona", () => {
   });
 });
 
-describe("Descubrí: el porqué de la recomendación", () => {
-  const conMotivo = (motivo) => ({ ...vino("a"), motivo });
-
-  it("el rótulo dice para quién es y los motivos salen como chips, sin porcentaje", async () => {
-    await montar([
-      conMotivo({ modo: "afinidad", coincidencia: 92, razones: ["Como tomás Malbec, te recomiendo este vino"], motivos: ["Tomaste Malbec", "Región que tomás seguido: Mendoza"] }),
-    ]);
-    await nombreRecomendado();
-    expect(document.querySelector(".spotlight__eyebrow").textContent).toBe("Recomendado para vos");
-    // Compacto: el motivo principal y un «+1» que abre el resto.
-    const chips = () => [...document.querySelectorAll(".spotlight__motivo")].map((c) => c.textContent);
-    expect(chips()).toEqual(["Tomaste Malbec"]);
-    fireEvent.click(screen.getByRole("button", { name: "+1" }));
-    expect(chips()).toEqual(["Tomaste Malbec", "Región que tomás seguido: Mendoza"]);
-    fireEvent.click(screen.getByRole("button", { name: "Ver menos" }));
-    expect(chips()).toEqual(["Tomaste Malbec"]);
-    expect(screen.getByRole("list", { name: /por qué te lo sugerimos/i })).toBeInTheDocument();
-    // El porcentaje no era una probabilidad: no se muestra aunque el server lo mande.
-    expect(document.querySelector(".spotlight__match")).toBeNull();
-    expect(screen.queryByText(/92/)).toBeNull();
-    expect(screen.queryByRole("img", { name: /coincide/i })).toBeNull();
-  });
-
-  it("un descubrimiento se rotula como tal", async () => {
-    await montar([conMotivo({ modo: "descubrimiento", coincidencia: null, razones: [], motivos: ["Uva que no tenés: Tannat"] })]);
-    await nombreRecomendado();
-    expect(document.querySelector(".spotlight__eyebrow").textContent).toBe("Recomendado para vos");
-    expect([...document.querySelectorAll(".spotlight__motivo")].map((c) => c.textContent)).toEqual(["Uva que no tenés: Tannat"]);
-  });
-
-  it("un set viejo en caché (de antes de los motivos) no rompe y tampoco muestra el porcentaje", async () => {
-    await montar([conMotivo({ modo: "afinidad", coincidencia: 92, razones: ["Tomás Malbec (3 en tu bodega)"] })]);
-    await nombreRecomendado();
-    expect(document.querySelector(".spotlight__eyebrow").textContent).toBe("Recomendado para vos");
-    expect(document.querySelector(".spotlight__match")).toBeNull();
-    expect(screen.queryByText(/92/)).toBeNull();
+describe("Descubrí: la recomendación no se justifica", () => {
+  it.each([
+    ["afinidad", { modo: "afinidad", coincidencia: 92, razones: ["Como tomás Malbec, te recomiendo este vino"], motivos: ["Tomaste Malbec"] }],
+    ["descubrimiento", { modo: "descubrimiento", coincidencia: null, razones: [], motivos: ["Sumá tu primer Tannat"] }],
+    ["un set viejo, sin motivos", { modo: "afinidad", coincidencia: 92, razones: ["Tomás Malbec (3 en tu bodega)"] }],
+  ])("%s: ni motivos ni porcentaje, aunque el server los mande", async (_caso, motivo) => {
+    await montar([{ ...vino("a"), motivo }]);
+    expect(await nombreRecomendado()).toBe("Vino a");
+    const tarjeta = document.querySelector(".spotlight").textContent;
+    expect(tarjeta).toMatch(/Bodega/);
+    expect(tarjeta).not.toMatch(/92|%|Tomaste|Tomás|Como tomás|primer Tannat/);
   });
 });

@@ -1,12 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   haceCuanto,
-  mensajeAbrir,
+  cuandoTomado,
   mensajeConfirmarSacar,
   mensajeSumar,
   requiereConfirmarSacar,
   dondeQueda,
-  mensajeSinBotellas,
   resumenTomado,
   vecesTomado,
 } from "../src/utils/tomados";
@@ -92,31 +91,28 @@ describe("requiereConfirmarSacar", () => {
 });
 
 describe("mensajeSumar", () => {
-  it("si ya estaba tomado aclara que sigue entre los tomados", () => {
-    expect(mensajeSumar({ tasted: true }, 1, "Malbec")).toBe("1 botella sumada al stock · Malbec · sigue entre los ya tomados");
-  });
-
-  it("si no estaba tomado no dice nada de los tomados, y pluraliza", () => {
-    expect(mensajeSumar({ tasted: false }, 3, "Malbec")).toBe("3 botellas sumadas al stock · Malbec");
+  it("dice cuántas, en singular y en plural", () => {
+    expect(mensajeSumar(1)).toBe("Sumaste una botella");
+    expect(mensajeSumar(3)).toBe("Sumaste 3 botellas");
   });
 });
 
-describe("mensajeAbrir", () => {
-  it("la primera vez no cuenta veces; desde la segunda sí", () => {
-    expect(mensajeAbrir({ cantidad: 1, quedan: 2, veces: 1, nombre: "Malbec" })).toBe("Botella abierta · te quedan 2");
-    expect(mensajeAbrir({ cantidad: 1, quedan: 1, veces: 2, nombre: "Malbec" })).toBe("Botella abierta · te queda 1 · lo tomaste 2 veces");
+describe("cuandoTomado", () => {
+  it("la fecha corta, con las veces desde la segunda", () => {
+    expect(cuandoTomado({ tasted: true, consumptionCount: 1, lastConsumedAt: hace(1) }, AHORA)).toBe("ayer");
+    expect(cuandoTomado({ tasted: true, consumptionCount: 2, lastConsumedAt: hace(0) }, AHORA)).toBe("2 veces · hoy");
   });
 
-  it("al agotarse dice que se terminó, y no rompe sin contador", () => {
-    expect(mensajeAbrir({ cantidad: 1, quedan: 0, veces: 2, nombre: "Malbec" })).toBe("Se terminó tu Malbec · lo tomaste 2 veces · sigue en «Ya tomados»");
-    expect(mensajeAbrir({ cantidad: 2, quedan: 0, veces: 0, nombre: "Malbec" })).toBe("Se terminó tu Malbec · sigue en «Ya tomados»");
+  it("sin fecha o sin tomar no dice nada", () => {
+    expect(cuandoTomado({ tasted: true }, AHORA)).toBe("");
+    expect(cuandoTomado({ tasted: false, consumptionCount: 2, lastConsumedAt: hace(0) }, AHORA)).toBe("");
   });
 });
 
 describe("dónde queda un vino sin botellas", () => {
   it.each([
-    [{ tasted: true, favorite: false }, "Ya tomados"],
-    [{ tasted: true, favorite: true }, "Ya tomados"],
+    [{ tasted: true, favorite: false }, "Tomados"],
+    [{ tasted: true, favorite: true }, "Tomados"],
     [{ tasted: false, favorite: true }, "Favoritos"],
     [{ tasted: false, favorite: false }, "Sin stock"],
     [undefined, "Sin stock"],
@@ -124,7 +120,4 @@ describe("dónde queda un vino sin botellas", () => {
     expect(dondeQueda(wine)).toBe(esperado);
   });
 
-  it("el aviso dice en qué pestaña sigue", () => {
-    expect(mensajeSinBotellas({ tasted: false }, "Malbec")).toBe("Sin botellas: Malbec sigue en «Sin stock»");
-  });
 });

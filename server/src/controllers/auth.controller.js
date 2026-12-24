@@ -327,9 +327,14 @@ const logout = async (req, res, next) => {
   }
 };
 
+// Piso de duración de forgot-password, en ms. Es un objeto para que los tests puedan bajarlo.
+const esperaRecuperacion = { ms: 2500 };
+
 const forgotPassword = async (req, res, next) => {
   try {
-    const email = String(req.body.email || "").trim().toLowerCase();
+    const inicio = Date.now();
+    // Sólo texto: una lista `["a@b.com"]` se convertía en el mismo email y salteaba el cupo por casilla.
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
 
     if (!email) {
       return res.status(400).json({ message: "Email es obligatorio" });
@@ -337,7 +342,11 @@ const forgotPassword = async (req, res, next) => {
 
     const user = await User.findOne({ email });
 
+    const emparejar = () =>
+      new Promise((r) => setTimeout(r, Math.max(0, esperaRecuperacion.ms - (Date.now() - inicio))));
+
     if (!user) {
+      await emparejar();
       // No revelar que el email no existe
       return res.status(200).json({ message: "Si el email existe, recibirás instrucciones para restablecer la contraseña" });
     }
@@ -364,6 +373,7 @@ const forgotPassword = async (req, res, next) => {
     if (mailService.isMailConfigured()) {
       try {
         await mailService.sendPasswordResetEmail({ to: email, resetUrl });
+        await emparejar();
         return res.status(200).json({ message: genericMessage });
       } catch (mailError) {
         console.error("Error enviando email de recuperación:", mailError.message);
@@ -372,6 +382,7 @@ const forgotPassword = async (req, res, next) => {
             .status(200)
             .json({ message: "No se pudo enviar el email (dev). Usá el enlace directo.", resetUrl });
         }
+        await emparejar();
         return res.status(200).json({ message: genericMessage });
       }
     }
@@ -381,6 +392,7 @@ const forgotPassword = async (req, res, next) => {
     if (isDev) {
       return res.status(200).json({ message: "Instrucciones registradas (dev)", resetUrl });
     }
+    await emparejar();
     return res.status(200).json({ message: genericMessage });
   } catch (error) {
     return next(error);
@@ -652,6 +664,7 @@ module.exports = {
   me,
   logout,
   forgotPassword,
+  esperaRecuperacion,
   resetPassword,
   verifyEmail,
   resendVerification,

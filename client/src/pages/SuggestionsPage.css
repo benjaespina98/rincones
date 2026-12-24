@@ -1,849 +1,79 @@
-/* ══ EL SOMMELIER ══════════════════════════════════════════════════════════
-   Una conversación, con el campo abajo.
-
-   ── QUÉ SE FUE DE ESTA HOJA ─────────────────────────────────────────────
-   Trescientas líneas de cromo de formulario: el encabezado de pantalla, el
-   campo de "¿qué vas a comer?" arriba de todo, el rail de chips de comida, el
-   renglón de "así lo entendimos", el botón de "empezar de nuevo" y los dos
-   rótulos de sección con su tipografía propia. Todo eso existía para hacer UNA
-   pregunta —con qué acompaño esto— y para explicar cómo hacerla.
-
-   Ahora la pregunta se escribe. Lo que queda es lo que de verdad era propio de
-   esta pantalla: cómo se dibuja un vino que tenés y cómo se dibuja uno que no.
-   Esas dos tarjetas están intactas más abajo, y a propósito: son las mismas de
-   Mi Bodega y de Descubrí, y que el mismo vino se vea igual en toda la app es
-   lo que la hace sentir una sola cosa.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* El Sommelier: la pregunta del momento y cuatro sugerencias; después, una conversación. El campo, siempre abajo. */
 .somm {
+  --somm-ancho: 680px;
   display: flex;
   flex-direction: column;
-  padding: 4px var(--page-pad-x) 0;
+  padding: 0 var(--page-pad-x);
 }
 
-@media (min-width: 768px) {
-  .somm {
-    max-width: 780px;
-    margin: 0 auto;
-    width: 100%;
-  }
-}
-
-/* ── La conversación ──────────────────────────────────────────────────────
-   El scroll es el de la página (`.app-content`), no uno propio: dos scrolls
-   anidados en un teléfono es la forma más rápida de que el dedo mueva el que
-   no era. El despeje de abajo lo pone `--somm-pie`, que es lo que mide el
-   compositor fijo. */
+/* El scroll es el de la página. Abajo se reserva lo que mide el compositor fijo, que crece con lo que se escribe
+   (`--somm-pie` lo publica la pantalla). */
 .somm__feed {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  /* Lo que mide el compositor fijo (campo + fila de sugerencias), menos lo que
-     `--page-pad-bottom` ya reserva por encima de la barra (nav + 24px). Sin esto, la última
-     respuesta nace tapada y hay que scrollear para leer lo que acaba de
-     llegar. Sobra un poco a propósito: que la respuesta termine con aire arriba
-     del campo se lee mejor que si le queda justo. */
-  padding-bottom: 72px;
-  /* ...y si el compositor mide más (con la fila de repreguntas), se reserva lo que
-     mide: `--somm-pie` lo publica la pantalla (ver SuggestionsPage.jsx). */
-  padding-bottom: max(72px, calc(var(--somm-pie, 0px) - 8px));
+  gap: 16px;
+  max-width: var(--somm-ancho);
+  padding-bottom: calc(var(--somm-pie, 76px) + 8px);
 }
 
-/* La entrada. Sin el medallón con la copa que iba arriba de todo: un ícono de
-   54px que no se toca, no informa y empujaba todo lo demás hacia abajo. La
-   pantalla ya se llama "Sommelier" en la barra de arriba. */
+/* ── El arranque ── */
 .somm__intro {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 18px 0 8px;
-}
-
-/* ── LAS DOS TIRAS DE CHIPS, JUNTAS ─────────────────────────────────────────
-   Había una arriba, pegada al título, y otra abajo, pegada al compositor, con
-   370px medidos de nada en el medio: la pantalla abría partida en dos y con un
-   hueco. Las dos hacían lo mismo —tocar un chip pregunta algo—, así que la de
-   abajo subió acá. El compositor se queda solo en su borde, que es donde tiene
-   que estar, y lo que se ofrece al arrancar se lee como una sola cosa.
-
-   Siguen siendo dos filas y no una: la primera son comidas y la segunda son
-   preguntas sueltas. Mezcladas, "Asado" y "¿Qué tomo con este clima?" en el
-   mismo renglón no se leen como opciones del mismo tipo. */
-.somm__otras {
-  margin-top: 6px;
-}
-
-.somm__otras-rotulo {
-  display: block;
-  margin-bottom: 8px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-/* El saludo, chico y por encima del título: es un dato de contexto ("sé quién
-   sos"), no el mensaje principal de la pantalla — ése sigue siendo el h2. */
-.somm__saludo {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-muted);
+  /* La pregunta queda a la altura de la vista, no pegada arriba; en una pantalla baja cede. */
+  padding-top: clamp(28px, 25dvh, 220px);
 }
 
 .somm__intro h2 {
-  margin: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--text-2xl);
-  font-weight: 700;
+  margin: 0 0 20px;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
-  color: var(--text);
+  line-height: 1.2;
 }
 
-/* ══ El carrusel de pastillas ══════════════════════════════════════════════
-   Se desliza en vez de envolver: envolviendo, ocho platos ocupan tres renglones
-   y empujan la segunda tarjeta fuera de la primera pantalla.
-
-   ── LOS MÁRGENES NEGATIVOS ────────────────────────────────────────────────
-   Son los 16px de padding de la tarjeta, devueltos, y después repuestos como
-   padding de la tira. Suena a lo mismo pero no lo es: con el padding en la
-   TIRA, la primera y la última pastilla arrancan alineadas con el título de la
-   tarjeta, y al desplazar hasta el final queda ese respiro de 16px en vez de la
-   pastilla pegada al borde. Con el padding en la tarjeta, el scroll terminaría
-   en el borde exacto y la última se leería como cortada.
-
-   ── LA BARRA DE SCROLL ────────────────────────────────────────────────────
-   Oculta en las tres familias de navegador: `scrollbar-width` (Firefox),
-   `-ms-overflow-style` (Edge viejo/IE) y el pseudo-elemento de WebKit. Falta
-   una y aparece una barra gris de 8px debajo de las pastillas en ese navegador
-   solamente — el tipo de detalle que no se ve nunca en la máquina donde se
-   desarrolla. La señal de que hay más es la pastilla asomando en el borde, no
-   una barra.
-   ═══════════════════════════════════════════════════════════════════════════ */
-.somm__rail {
-  display: flex;
-  gap: var(--space-sm);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-  margin: 0 -16px;
-  padding: 2px 16px;
-  /* Sin esto, la última pastilla ("Un tinto para regalar") queda cortada a
-     la mitad contra el borde de la pantalla y se lee como una etiqueta rota,
-     no como una fila que se desliza — se reportó justo así. El degradé en
-     los dos bordes dice "hay más para este lado" sin gastar una flecha.
-     Mismo arreglo que ya lleva la tira de secciones del panel de admin
-     (`.admin-nav-tabs`, AdminLayout.css). */
-  mask-image: linear-gradient(90deg, transparent, var(--ink) 16px, var(--ink) calc(100% - 16px), transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, var(--ink) 16px, var(--ink) calc(100% - 16px), transparent);
+.somm__sugerencias .fila {
+  min-height: 56px;
 }
 
-.somm__rail::-webkit-scrollbar {
-  display: none;
+.somm__sugerencias .fila__titulo {
+  font-weight: var(--weight-regular);
 }
 
-/* `flex: 0 0 auto` + `nowrap`: sin los dos, flexbox le achica el ancho a las
-   pastillas largas para que entren, y "Un tinto para regalar" se parte en dos
-   renglones adentro de una cápsula pensada para uno. */
-/* ── Lo que escribís vos ─────────────────────────────────────────────────
-   Ésta SÍ va en burbuja, y es la única. La burbuja sirve para distinguir dos
-   voces; si las dos la tienen, no distingue nada y la pantalla se convierte en
-   una app de mensajería. Acá lo que necesita separarse del resto es tu
-   pregunta, porque el resto es la app hablando como habla siempre. */
+/* ── La conversación ── */
 .somm__vos {
   align-self: flex-end;
   max-width: 82%;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   padding: 10px 14px;
-  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl);
-  background: var(--accent-fill);
-  color: var(--paper);
-  font-size: var(--text-base);
-  font-weight: 600;
+  border-radius: var(--radius-sheet);
+  background: var(--surface-float);
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-/* ── La respuesta ────────────────────────────────────────────────────────
-   Sin burbuja, sin avatar y sin nombre de asistente. Es texto de la app, del
-   mismo tamaño y color que el de cualquier otra pantalla: la guía no es un
-   personaje que vive adentro de Rincones, es Rincones contestando. */
 .somm__resp {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   animation: rincon-enter-up var(--transition-smooth) both;
+}
+
+.somm__resp.is-regenerando {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .somm__texto {
   margin: 0;
-  font-size: var(--text-lg);
+  max-width: 65ch;
   line-height: 1.55;
-  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .somm__resp.is-error .somm__texto {
   color: var(--danger-text);
 }
 
-/* Reintentar la MISMA pregunta: chico y a la izquierda, como una acción
-   sobre el mensaje de error y no como otra tarjeta de la conversación. */
-.somm__reintentar {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid rgb(var(--wine-rgb) / 0.35);
-  background: none;
-  color: var(--danger-text);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .somm__reintentar:hover:not(:disabled) {
-    background: var(--wine-soft);
-    border-color: rgb(var(--wine-rgb) / 0.6);
-  }
-}
-
-.somm__reintentar:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* "Qué cocinar para acompañarla": el botón que hace mérito al nombre
-   "Sommelier" — un plato concreto, no sólo el nombre de una categoría de
-   comida. Mismo tinte violeta que su equivalente en la ficha del vino
-   (`.wine-plan__cta`, WinePlan.css) para que se sienta la misma acción en
-   los dos lugares donde aparece; `align-self: flex-start` porque acá vive
-   adentro de la respuesta, en fila con el texto, no ocupando el ancho
-   entero como en la ficha. */
-.somm__receta {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: var(--radius-full);
-  border: 0;
-  background: rgb(var(--paper-rgb) / 0.08);
-  color: var(--accent-light);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .somm__receta:hover:not(:disabled) {
-    background: rgb(var(--paper-rgb) / 0.13);
-  }
-}
-
-.somm__receta:disabled {
-  opacity: 0.75;
-  cursor: default;
-}
-
-.somm__receta-error {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-/* El rótulo de cada grupo de vinos. Minúscula y en gris: es una etiqueta que
-   organiza, no un título que compita con la respuesta de arriba. */
-.somm__rotulo {
-  margin: 6px 0 -4px;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
-
-.somm__lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-/* El lugar de las tarjetas, mientras llegan. El texto se pinta apenas
-   responde el modelo y las botellas tardan un poco más (ver el comentario en
-   SuggestionsPage.jsx): sin este hueco reservado, aparecerían de golpe y
-   empujarían hacia abajo el renglón que se está leyendo. */
-.somm__vinos-cargando {
-  display: grid;
-  gap: 10px;
-}
-
-.somm__vinos-cargando span {
-  height: 68px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: linear-gradient(
-    100deg,
-    var(--surface) 30%,
-    var(--surface-hover) 50%,
-    var(--surface) 70%
-  );
-  background-size: 240% 100%;
-  animation: somm-brillo 1.4s var(--ease-out) infinite;
-}
-
-@keyframes somm-brillo {
-  from { background-position: 140% 0; }
-  to { background-position: -40% 0; }
-}
-
-/* Pensando. Un punto que late, no tres puntitos escribiendo: lo segundo imita
-   a una persona tipeando, que es exactamente la ilusión que esta pantalla no
-   quiere vender. */
-.somm__pensando {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.somm__pensando-punto {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent-light);
-  animation: somm-latido 1.3s var(--ease-out) infinite;
-}
-
-@keyframes somm-latido {
-  0%, 100% { opacity: 0.35; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1); }
-}
-
-/* ══ El compositor ═════════════════════════════════════════════════════════
-   Fijo abajo, encima de la barra de navegación. Donde está el pulgar y donde
-   lo espera cualquiera que haya usado un teléfono; arriba —donde estaba el
-   campo de "¿qué vas a comer?"— obligaba a subir la vista para escribir y
-   bajarla para leer, en cada turno.
-
-   En esta pantalla el botón de escanear no se dibuja (ver navigation.js): este
-   lugar es de acá.
-   ═══════════════════════════════════════════════════════════════════════════ */
-.somm__pie {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--nav-height) + var(--nav-safe-bottom));
-  z-index: var(--z-sticky);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  /* El + de la barra sobresale: el campo sube lo mismo para que no lo pise (--nav-fab-rise, 0 en escritorio). */
-  padding: 8px var(--page-pad-x) calc(12px + var(--nav-fab-rise));
-  /* Fondo liso, con la línea fina de una barra de iOS arriba. */
-  background: var(--app-bg-bottom);
-  border-top: 0.5px solid var(--line);
-}
-
-/* La pastilla chica: la usa la tira del arranque (ver `.somm__rail` arriba).
-   Vivía acá porque antes también la usaban las repreguntas que el modelo
-   proponía debajo de cada respuesta (`.somm__chips`, el carrusel que las
-   contenía) — se sacaron para que la pantalla no sume una fila de pastillas
-   nueva después de cada respuesta, y con ellas se fue ese carrusel. */
-/* Mismo motivo que `.somm__comida` arriba: `--line` sobre `--surface` casi
-   no se distinguía del fondo. */
-.somm__chip {
-  /* La forma, el color y el foco los pone Chip.css. Lo propio de acá es que
-     estos viven en una tira que se desliza y no pueden encogerse. */
-  flex: 0 0 auto;
-  min-height: 44px;
-  font-size: var(--text-sm);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .somm__chip:hover:not(:disabled) {
-    border-color: var(--line-accent);
-    color: var(--text);
-  }
-}
-
-/* ── EL CAMPO Y SU BOTÓN, EN LA MISMA CÁPSULA ─────────────────────────────
-   El botón de enviar tiene que quedar ADENTRO del borde del campo, pegado a su
-   extremo derecho. Estaba afuera, y no por el layout: `.somm__campo` siempre
-   fue un flex con el borde envolviendo a los dos hijos.
-
-   Lo que pasaba es que el `<input>` dibujaba ADEMÁS su propio borde, su propio
-   fondo y sus propios 16px de padding, heredados de la regla global de
-   formularios (`input[type="text"]` en App.css). Esa regla tiene especificidad
-   0-1-1 y `.somm__input` tenía 0-1-0, así que ganaba ella: lo que se veía como
-   "el campo" era en realidad el input adentro del campo, y el botón —correcto,
-   adentro de la cápsula de verdad— quedaba a la derecha de ese borde interno,
-   pareciendo suelto.
-
-   Se arregla subiendo la especificidad a 0-2-0 (`.somm__campo .somm__input`),
-   no con `!important`: el problema era una regla más específica, no una regla
-   más fuerte.
-
-   El padding de 5px a la derecha es lo que separa al botón del borde; los 5px
-   de arriba y abajo dejan al botón de 40px centrado en la cápsula de 50. */
-.somm__campo {
-  display: flex;
-  /* `flex-end` y no `center`: con el campo de una sola línea da exactamente
-     lo mismo (las dos alturas coinciden), pero apenas el textarea crece a
-     dos o tres renglones, el botón de enviar tiene que quedarse abajo del
-     todo —pegado a la línea que se está escribiendo—, no flotando en el
-     medio de una cápsula que ya no es chica. */
-  align-items: flex-end;
-  gap: 6px;
-  padding: 5px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-base);
-  background: rgb(var(--paper-rgb) / 0.08);
-  transition: border-color var(--transition-fast);
-}
-
-.somm__campo:focus-within {
-  border-color: var(--accent-light);
-}
-
-.somm__campo .somm__input {
-  flex: 1;
-  min-width: 0;
-  width: auto;
-  min-height: 0;
-  /* El alto real lo pone JS en cada cambio de texto (ver el efecto en
-     SuggestionsPage.jsx); acá sólo el tope y que no se pueda arrastrar a
-     mano —un tirador de resize adentro de una cápsula de chat no pinta
-     nada— y que, pasado el tope, siga siendo legible con su propio scroll
-     en vez de seguir creciendo para siempre. */
-  max-height: 120px;
-  overflow-y: auto;
-  resize: none;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--text);
-  /* 16px exactos: por debajo de eso, iOS hace zoom al enfocar un campo y deja
-     la pantalla corrida, con el compositor fuera de cuadro. */
-  font-size: 16px;
-  line-height: 1.3;
-  /* Aire a la izquierda: el texto no puede pegarse al borde redondeado de la cápsula. */
-  padding: 10px 0 10px 16px;
-  font-family: inherit;
-}
-
-.somm__campo .somm__input::placeholder {
-  color: var(--text-subtle);
-}
-
-.somm__campo .somm__input:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.somm__enviar {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--accent-fill);
-  color: var(--paper);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-/* Área de toque de 44 px sin agrandar el círculo (la cápsula de 50 px no lo admite). */
-.somm__enviar::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-}
-
-.somm__enviar:disabled {
-  background: var(--surface-hover);
-  color: var(--text-subtle);
-}
-
-.somm__spin {
-  width: 17px;
-  height: 17px;
-  border: 2px solid rgb(var(--paper-rgb) / 0.3);
-  border-top-color: var(--paper);
-  border-radius: 50%;
-  animation: rincon-spin 0.8s linear infinite;
-}
-
-/* En escritorio la barra es un sidebar de 240px: el compositor arranca después
-   y se apoya en el borde de abajo, sin nada que despejar. */
-@media (min-width: 1024px) {
-  .somm__pie {
-    left: 240px;
-    bottom: 0;
-    padding-bottom: 20px;
-  }
-
-  .somm__pie > * {
-    max-width: 780px;
-    margin-left: auto;
-    margin-right: auto;
-    width: 100%;
-  }
-}
-
-/* ══ La tarjeta de un vino TUYO ════════════════════════════════════════════ */
-.suggestion-card {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 14px;
-  align-items: center;
-  padding: 12px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--elevated);
-  cursor: pointer;
-  transition: border-color var(--transition-smooth), box-shadow var(--transition-smooth), transform var(--transition-smooth);
-  animation: rincon-enter-up var(--transition-smooth) both;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .suggestion-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--line-accent);
-    box-shadow: var(--shadow-glow);
-  }
-}
-
-.suggestion-card:focus-visible {
-  border-color: var(--accent-light);
-  box-shadow: var(--shadow-md);
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 2px;
-}
-
-.suggestion-card:active {
-  transform: scale(0.99);
-}
-
-.suggestion-card__image {
-  width: 72px;
-  height: 92px;
-  border-radius: var(--radius-md);
-  background: rgb(var(--ink-rgb) / 0.5);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.suggestion-card__image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.suggestion-card__body {
-  min-width: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.suggestion-card__name {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.suggestion-card__winery {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-/* El vino lo escribe `.wine-meta` (index.css); acá sólo conviven esa línea y
-   el stock, que se va al extremo con su `margin-left: auto`. */
-.suggestion-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
-}
-
-/* El stock, como en Mi Bodega: un número en negrita y sin cápsula. Era una
-   pastilla gris con el mismo dato escrito de otra forma ("x3" en vez de "×3"),
-   en la única pantalla donde conviven los vinos que tenés con los que no. */
-.suggestion-card__stock {
-  margin-left: auto;
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--accent-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ══ La tarjeta de un vino que NO tenés ════════════════════════════════════
-   Más chica y más baja en jerarquía que la de arriba, a propósito: primero lo
-   que podés abrir esta noche, después lo que habría que ir a comprar.
-
-   Las reglas del panel desplegable (`__detail`, `__summary`, `__aroma`,
-   `__pair`, `__ia`, `__failed`, `.is-expanded`) se borraron: la tarjeta dejó de
-   desplegarse hace dos tandas —tocarla abre la ficha— y ninguna alcanzaba ya a
-   un elemento. También se fue `__reason`, la línea de "por qué te lo
-   recomendamos": ahora eso lo dice la respuesta escrita, arriba, y decirlo dos
-   veces era el ruido que esta pantalla vino a sacar.
-   ═══════════════════════════════════════════════════════════════════════════ */
-.discover-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--glass);
-  overflow: hidden;
-  transition: border-color var(--transition-fast);
-}
-
-.discover-card__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.discover-card__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.discover-card__thumb {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--line);
-}
-
-.discover-card__body {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.discover-card__name {
-  margin: 0;
-  font-weight: 700;
-  font-size: var(--text-md);
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.discover-card__winery {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.discover-card__meta {
-  margin-top: 2px;
-}
-
-.discover-card__caret {
-  flex-shrink: 0;
-  color: var(--text-subtle);
-}
-
-.discover-card__add {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  border: 1px solid transparent;
-  background: rgb(var(--paper-rgb) / 0.08);
-  color: var(--accent-light);
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .discover-card__add:hover:not(:disabled) {
-    background: var(--accent);
-    color: var(--paper);
-  }
-
-  .discover-card:hover {
-    border-color: var(--line-strong);
-  }
-}
-
-.discover-card__add.is-added {
-  background: rgb(var(--success-rgb) / 0.16);
-  border-color: rgb(var(--success-rgb) / 0.34);
-  color: var(--success-text);
-  cursor: default;
-}
-
-/* ── EL HILO DEL TIPO EN LA RESPUESTA ───────────────────────────────────────
-   Las tarjetas que devuelve el Sommelier son vinos como los de Mi Bodega, así
-   que llevan la misma banda lateral del color de su tipo. Acá rinde el doble:
-   una respuesta de maridaje suele mezclar un tinto, un blanco y un espumante,
-   y la banda deja ver de qué está hablando antes de leer los nombres.
-
-   Al costado y no arriba —al revés que en los resultados de Descubrí— porque
-   estas tarjetas son anchas y bajas: una banda superior de 2px sobre una fila
-   de 72px de alto se lee como un subrayado suelto. */
-.suggestion-card[data-wine-type],
-.discover-card[data-wine-type] {
-  position: relative;
-  border-color: rgb(var(--type-rgb) / 0.18);
-}
-
-.suggestion-card[data-wine-type]::before,
-.discover-card[data-wine-type]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 3px;
-  background: var(--type-rail);
-}
-
-/* El contenido se corre lo que mide la banda, para que el texto no le quede
-   encima. */
-.suggestion-card[data-wine-type] {
-  padding-left: 15px;
-}
-
-.discover-card[data-wine-type] .discover-card__row {
-  padding-left: 3px;
-}
-
-/* El monograma que encabeza cada respuesta. Ver SuggestionsPage.jsx: marca
-   quién habla, no es un avatar de personaje.
-
-   Apagado y chico: tiene que ordenar la conversación, no pedir atención. El
-   texto sigue siendo lo primero que se lee. */
-.somm__marca {
-  display: block;
-  color: var(--text-muted);
-  opacity: 0.85;
-}
-
-.somm__marca .logo__wine {
-  opacity: 0.75;
-}
-
-/* Las dos acciones de mantenimiento de la charla: el archivo y empezar de
-   cero. Alineadas a la derecha y apagadas, para que no compitan con la
-   pregunta de arriba. */
-
-/* ── EL PANEL DE CONVERSACIONES EN ESCRITORIO ────────────────────────────────
-   Desde 1024px las conversaciones son una columna fija de 264px al lado del
-   sidebar (ver SommelierChats.css). El contenido y el compositor se corren lo
-   mismo para no quedar debajo de ella, y las dos acciones del renglón de arriba
-   ("Conversaciones", "Nueva conversación") ya viven dentro del panel.
-
-   La cuenta: la caja pasa a 264 (panel) + 24 (aire) + 780 (columna de lectura),
-   centrada en el área; el compositor arranca después del sidebar (240) más el
-   panel y su aire, y centra su contenido en lo que queda — que es justo el
-   centro de la columna de lectura. */
-@media (min-width: 1024px) {
-  .somm {
-    max-width: calc(264px + 24px + 780px);
-    padding-left: calc(264px + 24px);
-  }
-
-  .somm__pie {
-    left: calc(240px + 264px + 24px);
-  }
-
-}
-
-/* "Otra opción": la respuesta que se está reemplazando queda a la vista pero apagada,
-   para que se entienda que algo está pasando sin que el lugar quede en blanco. */
-.somm__resp.is-regenerando {
-  opacity: 0.45;
-  transition: opacity var(--transition-smooth);
-  pointer-events: none;
-}
-
-/* Los atajos de arranque entran de a uno, desde la derecha (sólo transform y opacity;
-   reduced-motion lo apaga desde index.css). */
-.somm__chip--entra {
-  animation: rincon-entra-lado 420ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 55ms + 120ms);
-}
-
-/* ── LOS ÍCONOS DE LA BARRA SUPERIOR ─────────────────────────────────────────
-   Menú de conversaciones (izquierda) y "nueva conversación" (derecha). 44px de zona
-   táctil, sin marco: son de la barra, no del contenido. En escritorio no se ven: las
-   conversaciones son una columna fija con su propio "Nueva conversación". */
-.somm-icono {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--text);
-  cursor: pointer;
-  transition: background var(--transition-fast), opacity var(--transition-fast);
-}
-
-.somm-icono:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.somm-icono:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: -2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .somm-icono:hover:not(:disabled) {
-    background: rgb(var(--paper-rgb) / 0.08);
-  }
-}
-
-@media (min-width: 1024px) {
-  .somm-icono {
-    display: none;
-  }
-}
-
-/* ── LA RESPUESTA ESCRIBIÉNDOSE ──────────────────────────────────────────────
-   Un cursor al final del texto mientras llegan los pedazos. Parpadea con opacidad (nada
-   que fuerce layout) y prefers-reduced-motion lo deja fijo desde index.css. */
+/* El cursor mientras se escribe la respuesta. */
 .somm__texto.is-escribiendo::after {
   content: "";
   display: inline-block;
@@ -851,8 +81,7 @@
   height: 1.05em;
   margin-left: 3px;
   vertical-align: text-bottom;
-  border-radius: 1px;
-  background: var(--accent-text);
+  background: var(--accent-light);
   animation: somm-cursor 900ms steps(2, start) infinite;
 }
 
@@ -862,150 +91,292 @@
   }
 }
 
-/* "Ver N más": las listas de vinos de una respuesta salen recortadas (ver `recorteDeVinos`). */
+/* Las acciones de una respuesta son texto: ninguna compite con lo que se está leyendo. */
+.somm__reintentar,
+.somm__receta,
 .somm__ver-mas {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   min-height: 44px;
-  margin-top: 8px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-secondary);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
+  text-align: left;
   cursor: pointer;
 }
 
-/* Con el teclado abierto la barra de pestañas se esconde (ver useKeyboardInset): el campo baja al borde. */
-@media (max-width: 767px) {
+.somm__receta .icon,
+.somm__ver-mas .icon {
+  color: var(--text-muted);
+}
+
+.somm__reintentar:disabled,
+.somm__receta:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.somm__receta-error,
+.somm__pensando {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.somm__pensando {
+  animation: somm-latido 1.6s ease-in-out infinite;
+}
+
+@keyframes somm-latido {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ── Los vinos de una respuesta ── */
+.somm__rotulo {
+  margin: 12px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.somm__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.somm-vino {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.somm-vino__abrir {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.somm-vino__foto {
+  flex-shrink: 0;
+  width: 42px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-photo);
+}
+
+.somm-vino__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.somm-vino__nombre,
+.somm-vino__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.somm-vino__nombre {
+  font-weight: var(--weight-medium);
+}
+
+.somm-vino__sub {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.somm-vino__stock {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.somm-vino__fav {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-right: -12px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.somm-vino__fav.is-added {
+  color: var(--accent-light);
+  cursor: default;
+}
+
+.somm__vinos-cargando {
+  display: grid;
+  gap: 16px;
+  padding-top: 12px;
+}
+
+.somm__vinos-cargando span {
+  height: 56px;
+  border-radius: var(--radius-photo);
+  background: var(--surface-overlay);
+  animation: somm-latido 1.6s ease-in-out infinite;
+}
+
+/* ── El campo, fijo abajo ── */
+.somm__pie {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + var(--nav-safe-bottom));
+  z-index: var(--z-sticky);
+  padding: 8px var(--page-pad-x) 16px;
+  background: var(--bg);
+}
+
+.somm__campo {
+  display: flex;
+  /* Abajo y no al centro: con varios renglones, enviar queda junto al que se está escribiendo. */
+  align-items: flex-end;
+  max-width: var(--somm-ancho);
+  padding: 4px 4px 4px 20px;
+  border-radius: 26px;
+  background: var(--surface-overlay);
+}
+
+.somm__campo:focus-within {
+  box-shadow: 0 0 0 1px var(--focus-ring-color);
+}
+
+.somm__campo .somm__input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  /* El alto lo pone la pantalla en cada cambio; pasado el tope, scrollea adentro. */
+  max-height: 120px;
+  padding: 11px 0;
+  overflow-y: auto;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  /* 16px: con menos, iOS hace zoom al enfocar. */
+  font-size: 16px;
+  font-family: inherit;
+  line-height: 22px;
+}
+
+.somm__campo .somm__input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.somm__campo .somm__input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.somm__enviar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--accent-light);
+  cursor: pointer;
+}
+
+.somm__enviar:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.somm__enviar .icon {
+  transform: rotate(-90deg);
+}
+
+.somm__spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(var(--paper-rgb) / 0.2);
+  border-top-color: var(--accent-light);
+  border-radius: 50%;
+  animation: rincon-spin 0.8s linear infinite;
+}
+
+/* Con el teclado abierto la barra de pestañas se esconde y el campo baja al borde. */
+@media (max-width: 1023px) {
   html[data-teclado="abierto"] .somm__pie {
     bottom: 0;
     padding-bottom: 10px;
   }
 }
 
-/* ── Escritorio: esconder la columna de conversaciones ─────────────────────── */
-.somm__chats-abrir {
-  display: none;
+/* ── Los íconos de la barra de arriba ── */
+.somm-icono {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .somm-icono:hover {
+    background: rgb(var(--paper-rgb) / 0.08);
+  }
+}
+
+/* ── Escritorio: la charla en el margen común y la columna de conversaciones a la derecha ── */
 @media (min-width: 1024px) {
+  .somm {
+    padding-right: calc(264px + 32px);
+  }
+
+  .somm__intro {
+    padding-top: 16dvh;
+  }
+
+  .somm__pie {
+    left: var(--sidebar-width);
+    right: 264px;
+    bottom: 0;
+    padding: 8px 32px 24px var(--page-pad-x);
+  }
+
   .somm[data-chats="ocultos"] {
-    max-width: 780px;
-    padding-left: 0;
+    padding-right: var(--page-pad-x);
   }
 
   .somm[data-chats="ocultos"] .somm__pie {
-    left: 240px;
+    right: 0;
   }
-
-  .somm__chats-abrir {
-    position: fixed;
-    top: 84px;
-    left: calc(240px + 16px);
-    z-index: var(--z-sticky);
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-control);
-    border: 1px solid var(--border-base);
-    background: var(--surface-card);
-    color: var(--text-secondary);
-    cursor: pointer;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .somm__chats-abrir:hover {
-    color: var(--text);
-    border-color: var(--line-accent);
-  }
-}
-
-/* Cómo servirlo, dentro de la tarjeta del vino: una línea, con el mismo peso que la bodega. */
-.suggestion-card__servicio {
-  margin: 4px 0 0;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-/* ══ LOS VINOS DE LA RESPUESTA, DENTRO DE LA CONVERSACIÓN ═══════════════════
-   Eran tarjetas con borde, fondo, banda de color y salto al pasar el mouse: bloques que interrumpían el texto y se leían
-   como un panel fijo pegado al chat. En una conversación los vinos son parte de lo que se dice: filas livianas, sin caja,
-   separadas por una línea fina, con el mismo aire y la misma tipografía que el mensaje. El hilo del tipo de vino queda en
-   el punto de color que ya dibuja `WineMeta`. */
-.somm__rotulo {
-  margin: 20px 0 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.somm__lista {
-  gap: 0;
-}
-
-.suggestion-card,
-.discover-card {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  padding: 14px 0;
-}
-
-.suggestion-card[data-wine-type],
-.discover-card[data-wine-type] {
-  border-color: var(--line);
-  padding-left: 0;
-}
-
-.suggestion-card[data-wine-type]::before,
-.discover-card[data-wine-type]::before {
-  display: none;
-}
-
-.discover-card[data-wine-type] .discover-card__row {
-  padding-left: 0;
-}
-
-.somm__lista > li:last-child {
-  border-bottom: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .suggestion-card:hover,
-  .discover-card:hover {
-    transform: none;
-    box-shadow: none;
-    border-color: var(--line);
-  }
-}
-
-.suggestion-card {
-  grid-template-columns: 56px 1fr;
-  gap: 16px;
-}
-
-.suggestion-card__image {
-  width: 56px;
-  height: 76px;
-  border: 0;
-  border-radius: var(--radius-chip);
-  background: rgb(var(--ink-rgb) / 0.5);
-}
-
-.suggestion-card__body {
-  gap: 4px;
-}
-
-.suggestion-card__name {
-  font-size: var(--text-base);
-  font-weight: 600;
 }

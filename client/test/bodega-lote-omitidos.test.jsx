@@ -54,13 +54,19 @@ afterEach(cleanup);
 const filaDe = (nombre) =>
   screen.getAllByRole("button").find((b) => b.classList.contains("wine-row__main") && b.textContent.includes(nombre));
 
+/** «Seleccionar vinos» vive en la hoja de filtros. */
+const entrarEnSeleccion = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: /^Filtros y orden/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Seleccionar vinos" }));
+};
+
 const montarYSeleccionarTodos = async () => {
   render(
     <MemoryRouter>
       <BodyPage />
     </MemoryRouter>
   );
-  fireEvent.click(await screen.findByRole("button", { name: /seleccionar/i }));
+  await entrarEnSeleccion();
   fireEvent.click(screen.getByRole("button", { name: "Todos" }));
   expect(screen.getByText("3 elegidos")).toBeTruthy();
 };
@@ -127,7 +133,7 @@ describe("eliminar en lote con omitidos", () => {
         <BodyPage />
       </MemoryRouter>
     );
-    fireEvent.click(await screen.findByRole("button", { name: /seleccionar/i }));
+    await entrarEnSeleccion();
     fireEvent.click(filaDe("Alfa"));
     expect(screen.getByText("1 elegido")).toBeTruthy();
 

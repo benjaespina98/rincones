@@ -32,25 +32,7 @@ export const decimal = (n, digitos = 1) =>
     maximumFractionDigits: digitos,
   });
 
-/* ── El renglón "este mes" ────────────────────────────────────────────────── */
-
-/**
- * "Tomaste 3 vinos distintos este mes · 9 en 2026". Con cero no se festeja un
- * cero: se dice la verdad sin reproche. Y "1 vino distinto", en singular: la
- * frase vieja decía "1 vino distintos".
- */
-export const fraseDelMes = ({ esteMes = 0, esteAnio = 0, anio }) => {
-  const delAnio = `${esteAnio} en ${anio}`;
-  if (esteMes === 0) return `Este mes todavía no tomaste ninguno · ${delAnio}`;
-  const cuantos = esteMes === 1 ? "1 vino distinto" : `${esteMes} vinos distintos`;
-  return `Tomaste ${cuantos} este mes · ${delAnio}`;
-};
-
 /* ── Uvas y regiones ──────────────────────────────────────────────────────── */
-
-/** Un corte no es una uva: no entra en "las uvas que más elegís". */
-const NO_ES_UVA = /^(blend|corte|assemblage|cuv[eé]e|ensamble)$/i;
-export const esUva = (valor) => Boolean(norm(valor)) && !NO_ES_UVA.test(norm(valor));
 
 const PAISES = /\s+(argentina|chile|uruguay|brasil|espa[nñ]a|italia|francia)$/i;
 

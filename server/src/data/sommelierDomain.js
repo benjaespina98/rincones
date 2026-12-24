@@ -252,6 +252,15 @@ const normalizarPregunta = (texto) =>
     .trim();
 
 /**
+ * ¿La respuesta a esta pregunta se puede compartir con todos?
+ *
+ * `normalizarPregunta` descarta lo que no es a-z0-9, pero al modelo le llega la
+ * pregunta cruda: instrucciones escritas en otro alfabeto no cambiaban la clave y
+ * la respuesta manipulada quedaba guardada para la pregunta limpia.
+ */
+const preguntaCompartible = (texto) => /^[a-z0-9\s¿?¡!.,;:()'"-]+$/.test(fold(String(texto || "")));
+
+/**
  * ¿Contesto esto?
  *
  * @param {string} pregunta
@@ -399,6 +408,7 @@ module.exports = {
   pideVariosUltimos,
   filtroDeInventario,
   normalizarPregunta,
+  preguntaCompartible,
   DEL_DOMINIO,
   DE_OTRO_MUNDO,
 };

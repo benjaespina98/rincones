@@ -118,4 +118,36 @@ const passwordLimiter = rateLimit({
   },
 });
 
-module.exports = { aiLimiter, aiDailyLimiter, sommelierDailyLimiter, passwordLimiter };
+/** Publicar y borrar reseñas: cada una escribe en una colección compartida. */
+const reviewLimiter = rateLimit({
+  store: almacenCompartido("resenas"),
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  keyGenerator: (req) => req.user?.id || req.ip,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({ message: "Estás puntuando muy seguido. Probá en un rato." });
+  },
+});
+
+/**
+ * Cupo por casilla destinataria en la recuperación de contraseña: sin esto, cambiando de IP se
+ * podía llenar de mails a cualquiera. Cuenta igual exista o no la cuenta.
+ */
+const forgotEmailLimiter = rateLimit({
+  store: almacenCompartido("olvido-email"),
+  windowMs: 60 * 60 * 1000,
+  max: 6,
+  keyGenerator: (req) =>
+    typeof req.body?.email === "string" && req.body.email.trim()
+      ? req.body.email.trim().toLowerCase().slice(0, 254)
+      : req.ip,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({ message: "Demasiadas solicitudes de restablecimiento, intentá más tarde" });
+  },
+});
+
+module.exports = { aiLimiter, aiDailyLimiter, sommelierDailyLimiter, passwordLimiter, reviewLimiter, forgotEmailLimiter };

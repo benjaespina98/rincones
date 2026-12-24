@@ -18,7 +18,7 @@
   min-height: 48px;
   border: 0;
   border-radius: var(--radius-control);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .guest-pasar__si {

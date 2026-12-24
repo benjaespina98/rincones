@@ -8,7 +8,6 @@ import {
   ordenarVinos,
   resultadosDe,
 } from "../src/utils/bodegaFiltros";
-import { resumenDeBodega, frasesDelResumen } from "../src/utils/bodegaResumen";
 
 /**
  * Estas reglas salieron de bugs reportados desde la app, no de un diseño. Vivían
@@ -185,98 +184,6 @@ describe("buscar mira toda la bodega, no la pestaña abierta", () => {
   });
 });
 
-describe("resumen de la cabecera", () => {
-  it("el promedio sale solo de los puntuados", () => {
-    // Promediando todos, cada vino sin puntuar entra como un cero: con 3 vinos
-    // y 1 puntuado en 4, daría 1.3 en vez de 4.
-    const r = resumenDeBodega([vino({ rating: 4 }), vino({ rating: 0 }), vino({ rating: 0 })]);
-    expect(r.promedio).toBe(4);
-    expect(r.puntuados).toBe(1);
-  });
-
-  it("sin ningún puntuado el promedio es null, no cero", () => {
-    // Un cero se lee como "mis vinos son malos"; null hace que la cabecera no
-    // muestre la métrica.
-    expect(resumenDeBodega([vino({ rating: 0 })]).promedio).toBeNull();
-  });
-
-  it("cuenta botellas y vinos con stock por separado", () => {
-    const r = resumenDeBodega([vino({ quantity: 6 }), vino({ quantity: 0 })]);
-    expect(r.botellas).toBe(6);
-    expect(r.vinosConStock).toBe(1);
-    expect(r.total).toBe(2);
-  });
-
-  it("probado se cuenta por el campo, no por el stock", () => {
-    const r = resumenDeBodega([vino({ tasted: true, quantity: 3 }), vino({ tasted: false })]);
-    expect(r.probados).toBe(1);
-  });
-
-  it("uvas distintas y región más frecuente", () => {
-    const r = resumenDeBodega([
-      vino({ varietal: "Malbec", region: "Mendoza" }),
-      vino({ varietal: "Malbec", region: "Mendoza" }),
-      vino({ varietal: "Bonarda", region: "Salta" }),
-    ]);
-    expect(r.uvasDistintas).toBe(2);
-    expect(r.regionFrecuente).toBe("Mendoza");
-    expect(r.regionFrecuenteVeces).toBe(2);
-  });
-
-  it("con la bodega vacía no inventa nada", () => {
-    const r = resumenDeBodega([]);
-    expect(r).toMatchObject({ total: 0, botellas: 0, promedio: null, regionFrecuente: null });
-  });
-});
-
-describe("la línea de resumen", () => {
-  const frases = (vinos) => frasesDelResumen(resumenDeBodega(vinos));
-
-  it("con botellas dice cuántas, en cuántos vinos y cuántas uvas", () => {
-    expect(
-      frases([
-        vino({ quantity: 3, varietal: "Malbec" }),
-        vino({ quantity: 1, varietal: "Bonarda" }),
-      ])
-    ).toEqual(["4 botellas en 2 vinos", "2 uvas"]);
-  });
-
-  it("con una botella por vino no repite el número", () => {
-    expect(frases([vino({ quantity: 1, varietal: "Malbec" }), vino({ quantity: 1, varietal: "Malbec" })])[0]).toBe(
-      "2 botellas"
-    );
-  });
-
-  it("sin botellas (los ya tomados) cuenta vinos, no botellas", () => {
-    expect(frases([vino({ quantity: 0, tasted: true }), vino({ quantity: 0, tasted: true })])).toEqual([
-      "2 vinos ya tomados",
-      "1 uva",
-    ]);
-  });
-
-  it("no mete el promedio: la línea tiene que entrar en un renglón del teléfono", () => {
-    expect(frases([vino({ quantity: 1, rating: 4.4 })]).some((f) => f.includes("★"))).toBe(false);
-  });
-
-  it("sin nada que contar no dice nada", () => {
-    expect(frases([])).toEqual([]);
-  });
-});
-
-describe("frasesDelResumen: números grandes", () => {
-  it("lleva separador de miles (es-AR) para que no se pegue ni se corte", async () => {
-    const { frasesDelResumen } = await import("../src/utils/bodegaResumen");
-    const frases = frasesDelResumen({ botellas: 1000100051, vinosConStock: 41, probados: 0, uvasDistintas: 3 });
-    expect(frases[0]).toBe("1.000.100.051 botellas en 41 vinos");
-    expect(frases[1]).toBe("3 uvas");
-  });
-
-  it("singular sin separador", async () => {
-    const { frasesDelResumen } = await import("../src/utils/bodegaResumen");
-    expect(frasesDelResumen({ botellas: 1, vinosConStock: 1, probados: 0, uvasDistintas: 1 })).toEqual(["1 botella", "1 uva"]);
-  });
-});
-
 describe("filtros por bodega y puntaje, y fichas rápidas por dimensión", () => {
   it("pasaBusqueda filtra por bodega exacta y por puntaje mínimo (sin puntuar no pasa)", async () => {
     const { pasaBusqueda } = await import("../src/utils/bodegaFiltros");
@@ -358,19 +265,5 @@ describe("orden por defecto: lo más reciente primero", () => {
       { _id: "con-stock", name: "B", quantity: 2, rating: 3 },
     ];
     expect(ordenarVinos(vinos, { sortBy: "rating" }).map((w) => w._id)).toEqual(["con-stock", "sin-stock-mejor"]);
-  });
-});
-
-describe("frasesDelResumen según la vista", () => {
-  const vinos = [
-    { quantity: 1, tasted: true, varietal: "Malbec" },
-    { quantity: 0, tasted: true, varietal: "Merlot" },
-    { quantity: 0, tasted: true, varietal: "Syrah" },
-  ];
-  it("en «En stock» cuenta botellas", () => {
-    expect(frasesDelResumen(resumenDeBodega(vinos), "instock")[0]).toBe("1 botella");
-  });
-  it("en «Ya tomados» cuenta vinos (sin detalle de uvas, eso vive en el perfil), no la botella que sobra", () => {
-    expect(frasesDelResumen(resumenDeBodega(vinos), "probados")).toEqual(["3 vinos"]);
   });
 });

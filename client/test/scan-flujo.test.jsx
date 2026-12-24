@@ -10,8 +10,7 @@ import LabelScanner from "../src/components/LabelScanner";
  * El flujo de escaneo:
  *  · Escanear va directo a la captura, sin una pantalla informativa antes;
  *  · sin permiso de cámara, un estado corto con "Elegir de la galería";
- *  · la confirmación es una lista con un único botón primario ("Agregar a mi bodega") y marca con un punto de
- *    acento lo que el modelo no pudo leer o leyó con poca seguridad.
+ *  · la confirmación es una lista con un único botón primario ("Guardar") y marca lo que el modelo no pudo leer o leyó con poca seguridad.
  */
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
 
@@ -78,27 +77,27 @@ describe("sin permiso de cámara", () => {
 });
 
 describe("la confirmación", () => {
-  it("lista los datos en orden: nombre, bodega, uva, cosecha, región, tipo y botellas", () => {
+  it("lista los datos en orden: nombre, bodega, uva, cosecha, región y tipo; después, las botellas", () => {
     render(<ScanReview reading={LECTURA()} photo="data:image/jpeg;base64,AAAA" onConfirm={vi.fn()} onRescan={vi.fn()} onCancel={vi.fn()} />);
     const rotulos = [...document.querySelectorAll(".scan-review__list .scan-review__rowlabel")].map((e) =>
       e.textContent.replace(/(Revisá|No se leyó)$/, "").replace(/i$/, "").trim()
     );
-    expect(rotulos.slice(0, 7).map((t) => t.replace(/\s+/g, " "))).toEqual([
-      "Nombre del vino",
+    expect(rotulos.map((t) => t.replace(/\s+/g, " "))).toEqual([
+      "Nombre",
       "Bodega",
       "Uva",
       "Cosecha",
       "Región",
       "Tipo",
-      "Botellas",
     ]);
+    expect(screen.getByRole("group", { name: "Botellas" })).toBeInTheDocument();
   });
 
   it("tiene un único botón primario y 'Escanear otra' como secundario", () => {
     const onRescan = vi.fn();
     render(<ScanReview reading={LECTURA()} onConfirm={vi.fn()} onRescan={onRescan} onCancel={vi.fn()} />);
     expect(document.querySelectorAll(".scan-review__save")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /^agregar a mi bodega$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^guardar$/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /escanear otra/i }));
     expect(onRescan).toHaveBeenCalledTimes(1);
   });
@@ -136,7 +135,7 @@ describe("la confirmación", () => {
     const onConfirm = vi.fn();
     render(<ScanReview reading={LECTURA()} onConfirm={onConfirm} onRescan={vi.fn()} />);
     fireEvent.change(document.querySelector(".scan-review__row select"), { target: { value: "white" } });
-    fireEvent.click(screen.getByRole("button", { name: /^agregar a mi bodega$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
     expect(onConfirm.mock.calls[0][0].type).toBe("white");
   });
 
@@ -151,17 +150,49 @@ describe("la confirmación", () => {
 });
 
 describe("estilos de la confirmación", () => {
-  it("los inputs son de 16px (iOS no hace zoom) y los controles de la barra miden 48", () => {
+  it("los inputs son de 16px (iOS no hace zoom) y los controles llegan a 44", () => {
     const hoja = css("src/components/ScanReview.css");
     expect(hoja).toMatch(/\.scan-review__row input,\s*\.scan-review__row select\s*\{[^}]*font-size:\s*16px/);
-    expect(hoja).toMatch(/\.scan-review__save,\s*\.scan-review__secondary\s*\{[^}]*min-height:\s*48px/);
+    expect(hoja).toMatch(/\.scan-review__save\s*\{[^}]*min-height:\s*50px/);
+    expect(hoja).toMatch(/\.scan-review__link\s*\{[^}]*min-height:\s*44px/);
   });
 
-  it("la barra de Guardar queda fija arriba de la navegación", () => {
+  it("la barra de Guardar queda fija abajo y, con el teclado abierto, vuelve al flujo", () => {
     expect(css("src/components/ScanReview.css")).toMatch(/\.scan-review__bar\s*\{[^}]*position:\s*sticky/);
+    expect(css("src/components/ScanReview.css")).toMatch(/html\[data-teclado="abierto"\] \.scan-review__bar\s*\{[^}]*position:\s*static/);
   });
 
-  it("el visor tiene margen lateral (antes iba pegado a los bordes)", () => {
-    expect(css("src/pages/ScanWinePage.css")).toMatch(/\.scanner-shell\s*\{[^}]*padding:[^;]*var\(--page-pad-x\)/);
+  it("la cámara ocupa toda la pantalla y lo de atrás no se puede tocar", () => {
+    const hoja = css("src/components/LabelScanner.css");
+    expect(hoja).toMatch(/\.label-scanner\s*\{[^}]*position:\s*fixed;\s*inset:\s*0/);
+    expect(hoja).toMatch(/:root:has\(\.label-scanner\)[^{]*\.app-content[^{]*\{\s*visibility:\s*hidden/);
+  });
+});
+
+describe("la cámara prendida", () => {
+  it("ofrece Cerrar, obturador, Galería y A mano; el obturador espera el primer cuadro", async () => {
+    const parar = vi.fn();
+    const onCancel = vi.fn();
+    vi.stubGlobal("isSecureContext", true);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop: parar }] }) },
+    });
+    try {
+      render(<LabelScanner onCapture={vi.fn()} onCancel={onCancel} onManual={vi.fn()} />);
+      await vi.waitFor(() => expect(document.querySelector("video")).not.toBeNull());
+      const obturador = screen.getByRole("button", { name: "Sacar foto" });
+      expect(obturador).toBeDisabled();
+      fireEvent.loadedData(document.querySelector("video"));
+      expect(obturador).not.toBeDisabled();
+      expect(screen.getByRole("button", { name: "Elegir de la galería" })).toHaveTextContent("Galería");
+      expect(screen.getByRole("button", { name: "Cargar a mano" })).toHaveTextContent("A mano");
+      fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(parar).toHaveBeenCalled();
+    } finally {
+      delete navigator.mediaDevices;
+      vi.unstubAllGlobals();
+    }
   });
 });

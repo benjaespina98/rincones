@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Icon from "./Icon";
-import StarRating from "./StarRating";
+import EmptyState from "./EmptyState";
+import Puntaje from "./Puntaje";
 import WinePhoto from "./WinePhoto";
 import LoadingSkeleton from "./LoadingSkeleton";
 import ErrorState from "./ErrorState";
@@ -9,20 +9,9 @@ import { getAllMoments } from "../services/wineApi";
 import { OCCASION_LABELS, EMOTION_LABELS } from "../data/momentOptions";
 import "./MomentsDiary.css";
 
-/**
- * Tu diario: todos los momentos, de todos los vinos, en orden.
- *
- * Los momentos existían desde siempre pero sólo se podían ver vino por vino, y
- * abriendo su ficha. Así, la pregunta que uno le hace a un diario —"¿qué tomé
- * este verano?", "¿cuál fue la cena de agosto?"— no tenía dónde responderse:
- * había que acordarse primero de qué botella era, que es exactamente el dato
- * que uno no recuerda.
- *
- * Es privado y lo dice. No hay ninguna ruta en el server que devuelva los
- * momentos de otra persona: se filtran por usuario en la consulta.
- */
+/** Tu diario: los momentos de todos tus vinos, en orden. Es privado, y lo dice. */
 
-const MAX_VISIBLES = 6;
+const MAX_VISIBLES = 20;
 
 /** Desde cuántos momentos vale la pena sacar conclusiones. */
 const MINIMO_PARA_RESUMIR = 3;
@@ -73,7 +62,7 @@ const fecha = (d) =>
     ? new Date(d).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" })
     : "";
 
-export default function MomentsDiary({ probados = 0 }) {
+export default function MomentsDiary() {
   const navigate = useNavigate();
   const [moments, setMoments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,45 +83,17 @@ export default function MomentsDiary({ probados = 0 }) {
 
   useEffect(() => { load(); }, [load]);
 
-  /**
-   * ── EL VACÍO QUE SÍ VALE LA PENA MOSTRAR ──────────────────────────────────
-   *
-   * Acá no se mostraba nada con cero momentos, y el razonamiento era bueno para
-   * un perfil recién creado: nadie necesita una tarjeta vacía explicándole lo
-   * que se está perdiendo.
-   *
-   * Pero deja afuera a la persona para la que esto importa más: la que YA tomó
-   * vinos —los tiene marcados como probados— y nunca escribió un momento, casi
-   * seguro porque no sabe que puede. El diario es lo que distingue a Rincones de
-   * una planilla de inventario, y era invisible hasta que alguien lo usaba por
-   * primera vez: el clásico caso de una función que sólo descubre quien ya la
-   * conocía.
-   *
-   * Así que el vacío aparece sólo ahí: con botellas probadas y sin una sola
-   * anotación. Sin vinos probados sigue sin ocupar lugar, como antes.
-   */
-  if (!loading && !failed && moments.length === 0) {
-    if (probados === 0) return null;
-
+  if (loading) return <LoadingSkeleton type="inline" count={4} />;
+  if (failed) return <ErrorState title="No se pudo cargar tu diario" onRetry={load} compact />;
+  if (moments.length === 0) {
     return (
-      <section className="diary" aria-label="Tu diario de momentos">
-        <div className="diary__head">
-          <h3 className="diary__title">
-            <Icon name="calendar" size={16} /> Tu diario
-            <span className="diary__private" title="Nadie más puede verlos">
-              <Icon name="lock" size={11} /> Sólo vos
-            </span>
-          </h3>
-        </div>
-        <p className="diary__invite">
-          Ya probaste {probados === 1 ? "un vino" : `${probados} vinos`}, pero todavía no
-          escribiste ninguna noche. Cuando abrís una botella podés anotar con quién estabas,
-          dónde y qué comieron. Eso queda para siempre, sólo para vos.
-        </p>
-        <button type="button" className="diary__more" onClick={() => navigate("/bodega?filter=probados")}>
-          Empezar por un vino que ya tomaste <Icon name="arrow-right" size={15} />
-        </button>
-      </section>
+      <EmptyState
+        illustration="diario"
+        title="Todavía no anotaste ninguna noche"
+        hint="En la ficha de un vino podés anotar con quién lo tomaste, dónde y con qué. Sólo lo ves vos."
+        actionLabel="Ver los que ya tomaste"
+        onAction={() => navigate("/bodega?filter=probados")}
+      />
     );
   }
 
@@ -141,116 +102,58 @@ export default function MomentsDiary({ probados = 0 }) {
 
   return (
     <section className="diary" aria-label="Tu diario de momentos">
-      <div className="diary__head">
-        <h3>
-          <Icon name="calendar" size={15} /> Tu diario
-        </h3>
-        {/* El mismo cartelito que en la ficha del vino, y el opuesto exacto del
-            "Se publica" de tu opinión: acá se ve de un vistazo que esto no sale
-            de tu cuenta. */}
-        <span className="diary__private" title="Nadie más puede ver tus momentos">
-          <Icon name="lock" size={12} /> Sólo vos
-        </span>
-      </div>
+      <p className="diary__private">Sólo lo ves vos.</p>
+      {resumen && <p className="diary__resumen">{resumen}</p>}
 
-      {loading && <LoadingSkeleton type="inline" count={3} />}
-
-      {failed && !loading && (
-        <ErrorState title="No se pudo cargar tu diario" onRetry={load} compact />
-      )}
-
-      {!loading && !failed && resumen && (
-        /**
-         * ── UNA LECTURA DE CONJUNTO, NO SÓLO LA PILA ──────────────────────────
-         *
-         * El diario era una lista cronológica y nada más: para saber "¿cuánto
-         * tomé este año?" o "¿con quién?" había que contar a ojo, que es
-         * exactamente lo que una lista no puede contestar. Estas tres frases
-         * salen de los momentos que YA están cargados —no hay una consulta más—
-         * y son las tres preguntas que uno le hace a un diario cuando lo abre.
-         *
-         * Se muestran recién con tres momentos: con uno o dos, "tu ocasión más
-         * frecuente" describe una casualidad, no una costumbre.
-         */
-        <p className="diary__resumen">{resumen}</p>
-      )}
-
-      {!loading && !failed && (
-        <>
-          <ul className="diary__list">
-            {visibles.map((m) => (
-              <li key={m._id} className="diary-entry">
-                {/* El vino puede haber sido eliminado de la bodega. El momento
-                    sigue siendo tuyo Y sigue diciendo qué tomaste: el nombre
-                    viene del snapshot que se guardó al escribirlo (ver
-                    wineMoment.model.js). Lo único que se pierde es el link a la
-                    ficha, porque esa ficha ya no existe.
-
-                    Antes decía "Un vino que ya no tenés", que es la respuesta
-                    equivocada a la única pregunta que un diario tiene que poder
-                    contestar. */}
-                <button
-                  type="button"
-                  className="diary-entry__main"
-                  onClick={() => m.enBodega && m.wine?._id && navigate(`/vino/${m.wine._id}`)}
-                  disabled={!m.enBodega || !m.wine?._id}
-                >
-                  <span className="diary-entry__thumb">
-                    <WinePhoto
-                      src={m.wine?.image}
-                      type={m.wine?.type || "unknown"}
-                      alt={m.wine?.name || "Vino"}
-                      artSize={40}
-                      marca={m.wine?.winery || m.wine?.name}
-                    />
+      <ul className="diary__list">
+        {visibles.map((m) => {
+          const dato = [
+            OCCASION_LABELS[m.occasion] || m.occasion,
+            m.companions,
+            m.place,
+            EMOTION_LABELS[m.emotion] || m.emotion,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <li key={m._id}>
+              {/* Si el vino ya no está en la bodega el momento se lee igual (el nombre viene guardado): sólo no
+                  tiene ficha adonde ir. */}
+              <button
+                type="button"
+                className="diary-entry"
+                onClick={() => navigate(`/vino/${m.wine._id}`)}
+                disabled={!m.enBodega || !m.wine?._id}
+              >
+                <span className="diary-entry__foto">
+                  <WinePhoto
+                    src={m.wine?.image}
+                    type={m.wine?.type || "unknown"}
+                    alt=""
+                    artSize={48}
+                    marca={m.wine?.winery || m.wine?.name}
+                  />
+                </span>
+                <span className="diary-entry__texto">
+                  <span className="diary-entry__nombre">{m.wine?.name || "Vino sin nombre"}</span>
+                  <span className="diary-entry__dato">
+                    {fecha(m.consumedAt)}
+                    {!m.enBodega && " · ya no está en tu bodega"}
                   </span>
+                  {dato && <span className="diary-entry__dato">{dato}</span>}
+                  {m.notes && <span className="diary-entry__notas">{m.notes}</span>}
+                </span>
+                {m.rating > 0 && <Puntaje valor={m.rating} />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
 
-                  <span className="diary-entry__body">
-                    <span className="diary-entry__top">
-                      <strong>{m.wine?.name || "Vino sin nombre"}</strong>
-                      <span className="diary-entry__date">{fecha(m.consumedAt)}</span>
-                    </span>
-
-                    {/* Que ya no esté en tu bodega es un dato del vino, no del
-                        recuerdo: se dice en chico y al costado, sin teñir la
-                        entrada de "esto está roto". */}
-                    {!m.enBodega && (
-                      <span className="diary-entry__gone">
-                        {m.wine?.winery ? `${m.wine.winery} · ` : ""}ya no está en tu bodega
-                      </span>
-                    )}
-
-                    {!!m.rating && <StarRating value={m.rating} size="sm" />}
-
-                    <span className="diary-entry__meta">
-                      {m.occasion && <span>{OCCASION_LABELS[m.occasion] || m.occasion}</span>}
-                      {m.companions && (
-                        <span><Icon name="users" size={11} /> {m.companions}</span>
-                      )}
-                      {m.place && <span><Icon name="map-pin" size={11} /> {m.place}</span>}
-                      {m.emotion && (
-                        <span>{EMOTION_LABELS[m.emotion] || m.emotion}</span>
-                      )}
-                    </span>
-
-                    {m.notes && <span className="diary-entry__notes">{m.notes}</span>}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          {moments.length > MAX_VISIBLES && (
-            <button
-              type="button"
-              className="diary__more"
-              onClick={() => setVerTodos((v) => !v)}
-              aria-expanded={verTodos}
-            >
-              {verTodos ? "Ver menos" : `Ver los ${moments.length}`}
-            </button>
-          )}
-        </>
+      {moments.length > MAX_VISIBLES && (
+        <button type="button" className="diary__mas" onClick={() => setVerTodos((v) => !v)} aria-expanded={verTodos}>
+          {verTodos ? "Ver menos" : `Ver los ${moments.length}`}
+        </button>
       )}
     </section>
   );
