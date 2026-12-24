@@ -41,7 +41,9 @@ app.use(errorShape);
 // varios usuarios comparten IP, así que un límite muy bajo cortaría a gente real.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 600,
+  // La suite E2E hace más de 600 pedidos desde una sola IP: su servidor lo sube con API_RATE_LIMIT (nunca se define
+  // en producción).
+  max: Number.parseInt(process.env.API_RATE_LIMIT, 10) || 600,
   message: "Demasiadas solicitudes, intenta más tarde",
   standardHeaders: true,
   legacyHeaders: false,
