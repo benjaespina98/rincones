@@ -14,7 +14,12 @@
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: var(--surface-overlay);
+  background: none;
+}
+
+/* Sin bloque de color detrás, igual que en Descubrí: la botella recortada va sobre el fondo de la pantalla. */
+.ficha-foto .wine-artwork {
+  background: none;
 }
 
 button.ficha-foto {

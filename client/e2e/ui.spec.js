@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { crearUsuario } from "./helpers";
+import { API, con, crearUsuario, crearUsuarioListo, entrar } from "./helpers";
 
 test("login por la pantalla, sin errores de consola ni respuestas 5xx", async ({ page, request }) => {
   const u = await crearUsuario(request, "ui");
@@ -31,4 +31,17 @@ test("las páginas legales muestran a 200ok.dev y no un nombre personal", async 
     expect(texto).toContain("200ok.dev");
     expect(texto).not.toMatch(/Benjam[ií]n|Espina/i);
   }
+});
+
+test("al bajar en Mi Bodega el título se ve una sola vez", async ({ page, request }) => {
+  const u = await crearUsuarioListo(request, "titulo");
+  for (let i = 0; i < 24; i += 1) {
+    await request.post(`${API}/wines`, { ...con(u.token), data: { name: `Vino ${i}`, winery: `Bodega ${i}`, type: "red", quantity: 1 } });
+  }
+  await entrar(page, u);
+  await page.goto("/bodega");
+  await page.locator(".wine-row").last().scrollIntoViewIfNeeded();
+  await expect(page.locator(".app-topbar")).toHaveClass(/is-compacto/);
+  await expect(page.locator(".app-hero-title")).toBeInViewport();
+  await expect(page.locator(".app-topbar__title")).toBeHidden();
 });
