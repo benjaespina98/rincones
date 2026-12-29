@@ -111,3 +111,12 @@ test("sin vinos cargados, los resultados salen tal cual entraron", () => {
   assert.equal(salida[0].owned, undefined);
   assert.equal(salida[0].name, "Saint Felicien");
 });
+
+test("con varias cosechas manda el id de todas, no sólo el de la que se abre", () => {
+  const vinos = [mio({ _id: "v19", vintage: 2019, quantity: 3 }), mio({ _id: "v21", vintage: 2021, quantity: 1 })];
+  const [r] = anotarLoQueTenes([resultado()], vinos);
+
+  assert.equal(r.owned.id, "v21");
+  assert.deepEqual(r.owned.ids, ["v19", "v21"]);
+  assert.equal(r.owned.bottles, 4);
+});

@@ -4,26 +4,26 @@ import { useAuth } from "../hooks/useAuth";
 import { useWineStats } from "../hooks/useWineStats";
 import { useWishlist } from "../hooks/useWishlist";
 import { useAddToCellar } from "../hooks/useAddToCellar";
+import { useEstadoDeEntrada } from "../hooks/useRestaurarScroll";
 import AddToCellarSheet from "../components/AddToCellarSheet";
 import { useToast } from "../context/ToastContext";
 import { getFeaturedWines, searchWines } from "../services/wineSearchApi";
 import { visibleContent, mergeIntoGroups } from "../data/discoverContent";
 import { fromPromotion, deservesHero } from "../data/contentTypes";
-import { WINE_TYPE_LABELS } from "../data/wineReference";
 import WineShops from "../components/WineShops";
 import CellarReady from "../components/CellarReady";
 import ParaRepetir from "../components/ParaRepetir";
 import FeaturedEvent from "../components/FeaturedEvent";
 import ExploreFeed from "../components/ExploreFeed";
-import Puntaje from "../components/Puntaje";
+import CampoBusqueda from "../components/CampoBusqueda";
+import ResultadosBusqueda from "../components/ResultadosBusqueda";
 import { successHaptic, tapHaptic } from "../utils/haptics";
 import { elegirOtroDistinto, soloConFoto, topDeEntrada, elegirEntrada, leerUltimoVisto, guardarUltimoVisto } from "../utils/discovery";
 import { esElMismoVino } from "../utils/catalogWine";
 import { sugerenciasDeBusqueda } from "../utils/sugerenciasBusqueda";
-import Icon from "../components/Icon";
+import { tipoYUva } from "../utils/tipoYUva";
 import Chip from "../components/Chip";
 import WinePhoto from "../components/WinePhoto";
-import LoadingSkeleton from "../components/LoadingSkeleton";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import { getPromotions } from "../services/promotionsApi";
@@ -44,18 +44,6 @@ const metaDelVino = ({ name = "", winery = "", region = "" }) => {
   return [yaLaTrae ? "" : winery, region].filter(Boolean).join(" · ");
 };
 
-const tipoYUva = ({ type, varietal }, ...resto) =>
-  [type === "unknown" ? "" : WINE_TYPE_LABELS[type], varietal, ...resto].filter(Boolean).join(" · ");
-
-/** Qué relación tenés ya con un resultado de búsqueda, en dos o tres palabras. */
-const estadoPropio = (owned, agregado) => {
-  if (agregado) {
-    return agregado.bottles > 0 ? `${agregado.bottles} agregada${agregado.bottles === 1 ? "" : "s"}` : "Anotado como tomado";
-  }
-  if (owned.bottles > 0) return `${owned.bottles} en tu bodega`;
-  return owned.tasted ? "Ya lo tomaste" : "Ya está en tu bodega";
-};
-
 export default function DiscoverPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -72,7 +60,14 @@ export default function DiscoverPage() {
   const [promos, setPromos] = useState([]);
 
   const [searchParams] = useSearchParams();
-  const [query, setQuery] = useState(() => searchParams.get("q") || "");
+  // Al volver de una ficha, la misma búsqueda (y «Ver los N» como estaba).
+  const [recordado, recordar] = useEstadoDeEntrada();
+  const [query, setQuery] = useState(() => recordado?.query ?? (searchParams.get("q") || ""));
+  // Para qué búsqueda se pidió ver todos los propios: con otra, la lista vuelve a arrancar corta.
+  const [todosPara, setTodosPara] = useState(() => recordado?.todosPara || "");
+  useEffect(() => {
+    recordar({ query, todosPara });
+  }, [recordar, query, todosPara]);
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -85,13 +80,16 @@ export default function DiscoverPage() {
   // Los que se sumaron a la bodega desde los resultados, con cuántas botellas.
   const [agregados, setAgregados] = useState({});
   const agregar = useAddToCellar({
-    alAgregar: (wine, { quantity, deshecho }) =>
+    alAgregar: (wine, { quantity, merged, wineId, deshecho }) => {
       setAgregados((prev) => {
         const next = { ...prev };
         if (deshecho) delete next[wine.id];
-        else next[wine.id] = { bottles: quantity };
+        else next[wine.id] = { bottles: quantity, nuevoId: merged ? null : wineId };
         return next;
-      }),
+      });
+      // Si entre medio se cambió la búsqueda, los resultados ya lo daban por tuyo: se piden de nuevo.
+      if (deshecho) setRetryToken((t) => t + 1);
+    },
   });
   // El vino que se ve, por id (no por posición): si se descarta uno, la posición se corre sola.
   const [spotlightElegido, setSpotlightElegido] = useState(null);
@@ -146,22 +144,28 @@ export default function DiscoverPage() {
       setSearchLoading(false);
       return;
     }
+    // Una respuesta que llega tarde no pisa la de lo que se escribió después.
+    let vigente = true;
     setSearchLoading(true);
     const timer = setTimeout(async () => {
       try {
         const results = await searchWines(q);
+        if (!vigente) return;
         setSearchResults(results);
         setSearchFailed(false);
       } catch {
+        if (!vigente) return;
         // Una falla de red no es "no hay resultados": se dicen distinto.
         setSearchResults([]);
         setSearchFailed(true);
-      } finally {
-        setSearched(true);
-        setSearchLoading(false);
       }
+      setSearched(true);
+      setSearchLoading(false);
     }, 400);
-    return () => clearTimeout(timer);
+    return () => {
+      vigente = false;
+      clearTimeout(timer);
+    };
   }, [query, retryToken]);
 
   /* El contenido del panel llega junto y se reparte según su `type`: una vinoteca en "Dónde conseguirlo", un evento
@@ -238,33 +242,14 @@ export default function DiscoverPage() {
   return (
     <div className="discover-page">
       <div className="discover-top">
-        <form
-          className="discover-search"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            // Con los resultados ya a la vista, "Buscar" en el teclado sólo tiene que correrlo.
-            document.activeElement?.blur?.();
-          }}
-        >
-          <Icon name="search" size={20} className="discover-search__icon" />
-          <input
-            type="search"
-            className="discover-search__input"
-            placeholder="Vino, bodega o uva"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={mostrarAtajos}
-            onBlur={() => setAtajos(null)}
-            aria-label="Buscar un vino"
-            enterKeyHint="search"
-          />
-          {query && (
-            <button type="button" className="discover-search__go" onClick={() => setQuery("")} aria-label="Limpiar búsqueda">
-              <Icon name="x" size={18} />
-            </button>
-          )}
-        </form>
+        <CampoBusqueda
+          value={query}
+          onChange={setQuery}
+          placeholder="Buscá un vino tuyo o nuevo"
+          ariaLabel="Buscá un vino tuyo o nuevo, en tu bodega y en el catálogo"
+          onFocus={mostrarAtajos}
+          onBlur={() => setAtajos(null)}
+        />
 
         {atajos && !query && (
           // Sin este preventDefault, tocar un atajo saca el foco del campo y la fila se va antes del toque.
@@ -287,91 +272,23 @@ export default function DiscoverPage() {
       <AddToCellarSheet wine={agregar.vino} saving={agregar.guardando} onConfirm={agregar.confirmar} onCancel={agregar.cerrar} />
 
       {buscando && (
-        <section className="wine-search" aria-label="Resultados">
-          {searchLoading && <LoadingSkeleton type="list" count={3} />}
-
-          {!searchLoading && searched && searchFailed && (
-            <ErrorState
-              title="No se pudo completar la búsqueda"
-              hint="Revisá tu conexión y probá de nuevo."
-              onRetry={() => setRetryToken((t) => t + 1)}
-              compact
-            />
-          )}
-
-          {!searchLoading && searched && !searchFailed && searchResults.length === 0 && (
-            <EmptyState
-              illustration="busqueda"
-              title={`Sin resultados para “${query.trim()}”`}
-              hint="Probá con el nombre de la bodega."
-              actionLabel="Escanear etiqueta"
-              onAction={() => navigate("/agregar")}
-              secondaryLabel="Preguntale al Sommelier"
-              onSecondary={() => navigate("/sommelier", { state: { pregunta: query.trim() } })}
-              compact
-            />
-          )}
-
-          {searchResults.length > 0 && (
-            <ul className="wine-search__results">
-              {searchResults.map((r) => {
-                const deseado = Boolean(deseoDe(r));
-                const mio = r.owned || agregados[r.id];
-                return (
-                  <li key={r.id} className={`wine-result-card ${r.owned ? "is-owned" : ""}`}>
-                    <button
-                      type="button"
-                      className="wine-result-card__open"
-                      // Un vino que ya es tuyo abre TU ficha; uno del catálogo, la del catálogo.
-                      onClick={() =>
-                        r.owned ? navigate(`/vino/${r.owned.id}`) : navigate("/descubrir/vino", { state: { wine: r } })
-                      }
-                      aria-label={r.owned ? `Ver ${r.name} en mi bodega` : `Ver detalle de ${r.name}`}
-                    >
-                      <span className="wine-result-card__media">
-                        <WinePhoto src={fotoUrl(r.image, ALTO_FOTO.fila)} type={r.type} alt="" artSize={56} fit="auto" marca={r.winery || r.name} />
-                      </span>
-                      <span className="wine-result-card__body">
-                        <span className="wine-result-card__name" title={r.name}>{r.name}</span>
-                        <span className="wine-result-card__datos">{[r.winery, r.region].filter(Boolean).join(" · ")}</span>
-                        <span className="wine-result-card__datos">
-                          {tipoYUva(r, ...(r.owned?.vintages?.length > 0 ? r.owned.vintages : [r.vintage]))}
-                        </span>
-                        {mio ? (
-                          <span className="wine-result-card__owned">{estadoPropio(r.owned, agregados[r.id])}</span>
-                        ) : (
-                          r.rating > 0 && (
-                            <span className="wine-result-card__rating">
-                              <Puntaje valor={r.rating} />
-                              {r.reviewCount > 0 && `(${r.reviewCount})`}
-                            </span>
-                          )
-                        )}
-                      </span>
-                    </button>
-
-                    {!mio && (
-                      <div className="wine-result-card__actions">
-                        <button type="button" className="wine-result-card__add" onClick={() => agregar.abrir(r)}>
-                          Agregar
-                        </button>
-                        <button
-                          type="button"
-                          className="wine-result-card__want"
-                          onClick={() => alternarGuardado(r, "search")}
-                          disabled={guardandoId === r.id}
-                          aria-label={deseado ? `Quitar de Favoritos: ${r.name}` : `Guardar en Favoritos: ${r.name}`}
-                        >
-                          <Icon name="heart" size={20} filled={deseado} />
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        <ResultadosBusqueda
+          query={query}
+          catalogo={{
+            resultados: searchResults,
+            cargando: searchLoading,
+            lista: searched,
+            fallo: searchFailed,
+            reintentar: () => setRetryToken((t) => t + 1),
+          }}
+          agregados={agregados}
+          todosPara={todosPara}
+          onVerTodos={setTodosPara}
+          onAgregar={agregar.abrir}
+          esFavorito={(r) => Boolean(deseoDe(r))}
+          onFavorito={(r) => alternarGuardado(r, "search")}
+          guardandoId={guardandoId}
+        />
       )}
 
       {/* La espera reserva el lugar y dibuja la forma de la recomendación. */}

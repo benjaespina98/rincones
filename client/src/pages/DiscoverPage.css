@@ -10,63 +10,6 @@
   margin-bottom: -4px;
 }
 
-/* ── El buscador ── */
-.discover-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.discover-search__icon {
-  position: absolute;
-  left: 14px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-/* Prefijado con .discover-search para ganarle a la regla global input[type="search"] de App.css. */
-.discover-search .discover-search__input {
-  width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 48px 0 44px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--surface-overlay);
-  color: var(--text);
-  font-size: 16px;
-}
-
-.discover-search .discover-search__input::placeholder {
-  color: var(--text-muted);
-  opacity: 1;
-}
-
-.discover-search .discover-search__input:focus {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-/* La X nativa de type=search chocaría con la nuestra. */
-.discover-search__input::-webkit-search-decoration,
-.discover-search__input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-}
-
-.discover-search__go {
-  position: absolute;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
 /* Los atajos por uva: una fila que se desliza hasta el borde de la pantalla. */
 .discover-atajos {
   display: flex;
@@ -235,125 +178,6 @@
   border-radius: var(--radius-control);
 }
 
-/* ── Los resultados de búsqueda: filas con divisor ── */
-.wine-search__results {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wine-search__results .wine-result-card {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  border-bottom: 1px solid var(--divider);
-  border-radius: 0;
-}
-
-.wine-result-card__open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.wine-result-card__media {
-  flex-shrink: 0;
-  width: 54px;
-  height: 72px;
-  border-radius: var(--radius-photo);
-  overflow: hidden;
-}
-
-.wine-result-card__body {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.wine-result-card__name {
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.wine-result-card__datos,
-.wine-result-card__rating,
-.wine-result-card__owned {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.wine-result-card__datos {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wine-result-card__datos:empty {
-  display: none;
-}
-
-.wine-result-card__rating {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.wine-result-card__owned {
-  font-weight: var(--weight-medium);
-  color: var(--text);
-}
-
-.wine-result-card__actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-}
-
-.wine-result-card__add,
-.wine-result-card__want {
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.wine-result-card__add {
-  padding: 0 8px;
-  color: var(--accent-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.wine-result-card__want {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* El ícono, no la caja de 44, queda sobre el margen. */
-  margin-right: -12px;
-  color: var(--text-muted);
-}
-
-.wine-result-card__want .icon:is([fill="currentColor"]) {
-  color: var(--favorite);
-}
-
 .para-repetir__uva {
   min-width: 0;
   flex: 1;
@@ -364,12 +188,6 @@
 
 .para-repetir__cosecha {
   display: none;
-}
-
-@media (min-width: 768px) {
-  .discover-search {
-    max-width: 400px;
-  }
 }
 
 /* ── Escritorio: la recomendación y "Aprender" lado a lado, el resto debajo a lo ancho ── */

@@ -25,3 +25,9 @@ describe("--star-off", () => {
     expect(contraste(token("gold"), token("star-off"))).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("--border-field", () => {
+  it.each(["bg", "surface-overlay"])("el borde del buscador llega a 3:1 sobre --%s", (fondo) => {
+    expect(contraste(token("border-field"), token(fondo))).toBeGreaterThanOrEqual(3);
+  });
+});

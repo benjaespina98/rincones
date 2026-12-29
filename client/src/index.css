@@ -73,6 +73,8 @@
   --star-off: #6c6c76;
   /* El contorno de una opción con texto (las cajas de «Lo tengo», las preferencias). */
   --border-control: #44444b;
+  /* El borde de un buscador: 3:1 o más sobre el fondo (WCAG 1.4.11), para que se vea que ahí se escribe. */
+  --border-field: #6c6c76;
   --gold-soft: #ffd98a;
   --danger: #e2555f;
   --danger-soft: rgb(var(--danger-rgb) / 0.16);
