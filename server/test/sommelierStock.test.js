@@ -299,3 +299,125 @@ test("en vivo, el cierre corrige una oferta falsa y eso es lo que se guarda", as
   assert.doesNotMatch(final.data.answer, /Quebrada/);
   assert.equal(guardado.data.answer, final.data.answer);
 });
+
+// ── No negar un vino que sí está ────────────────────────────────────────────
+const ZAPATA = { _id: "z1", name: "Angélica Zapata", quantity: 2 };
+const CATENA = { _id: "z2", name: "Catena", quantity: 0, tasted: true };
+const RUTINI = { _id: "r1", name: "Rutini", quantity: 1 };
+
+test("nombrar la bodega o la uva de un vino en stock no es ofrecer otro que está en cero", () => {
+  for (const a of [
+    "Abrí el Angélica Zapata de Catena.",
+    "Tenés el Angélica Zapata 2018 de Catena, ideal para hoy.",
+    "Tenés el Angélica Zapata, un tinto intenso y elegante de Catena.",
+    "Abrí el Catena Angélica Zapata.",
+  ]) assert.equal(ofreceSinStock(a, [ZAPATA, CATENA]), false, a);
+  for (const a of [
+    "Tenés el Rutini, un Malbec con mucho cuerpo.",
+    "Tenés el Rutini, un gran Malbec de Mendoza.",
+    "Abrí el Rutini (Malbec).",
+    "Abrí un Malbec: el Rutini.",
+  ]) {
+    assert.equal(ofreceSinStock(a, [RUTINI, { name: "Malbec", quantity: 0 }]), false, a);
+    assert.equal(ofreceSinStock(a, [RUTINI], [{ name: "Malbec" }]), false, a);
+  }
+  // Sin nombrar cuál: «un Malbec» es cierto si alguno de los que están es Malbec.
+  for (const uva of ["Malbec", "Pinot Noir"]) {
+    assert.equal(ofreceSinStock(`Tenés un ${uva} bárbaro para hoy.`, [{ ...RUTINI, varietal: uva }], [{ name: uva }]), false, uva);
+  }
+  const deCatena = [{ ...ZAPATA, winery: "Catena Zapata", varietal: "Malbec" }, CATENA, RUTINI, { name: "Malbec", quantity: 0 }, { name: "Cabernet Franc", quantity: 0 }];
+  for (const a of [
+    "Abrí el Angélica Zapata, un Catena elegante.",
+    "Abrí el Angélica Zapata, el Malbec de Catena.",
+    "Abrí el Angélica Zapata (Catena).",
+    "Tenés el Rutini y el Angélica Zapata de Catena.",
+    "Tenés el Rutini, un corte de Malbec y Cabernet Franc.",
+    "Tenés un **Malbec** bárbaro: el **Rutini**.",
+  ]) assert.equal(ofreceSinStock(a, deCatena), false, a);
+  assert.equal(ofreceSinStock("Tenés un Malbec bárbaro para hoy.", [{ ...RUTINI, varietal: "Merlot" }], [{ name: "Malbec" }]), true);
+});
+
+test("un vino en stock en la misma oración no tapa a otro que está en cero", () => {
+  const wines = [ZAPATA, CATENA, RUTINI, TOMADO];
+  for (const a of [
+    "Tenés el Angélica Zapata y el Catena.",
+    "Tenés Angélica Zapata, Quebrada Inventada y Rutini.",
+    "Tenés el Rutini, el Quebrada Inventada y el Angélica Zapata.",
+    "Tenés el Quebrada Inventada y el Rutini.",
+    "Tenés el Quebrada Inventada de Rutini.",
+    "Además del Rutini, tenés el Quebrada Inventada.",
+    "Tenés el Rutini y también una botella de Quebrada Inventada.",
+    "Tenés el Rutini, además del Quebrada Inventada.",
+    "Abrí el Rutini o abrí el Quebrada Inventada.",
+    "Tenés el Angélica Zapata de Catena y el Quebrada Inventada.",
+    "Tenés estos vinos:\n- Rutini\n- Quebrada Inventada",
+  ]) assert.equal(ofreceSinStock(a, wines), true, a);
+  // Encontrado al revisar: que la oración nombre uno en stock no alcanza para dejar pasar el otro.
+  const deCatena = [{ ...ZAPATA, winery: "Catena Zapata" }, CATENA, RUTINI, TOMADO, { name: "Malbec", quantity: 0 }];
+  for (const a of [
+    "Tenés el Rutini para el asado y para el postre el Quebrada Inventada.",
+    "Tenés el Rutini para el asado, o bien Quebrada Inventada si querés algo más liviano.",
+    "Abrí el Rutini con la carne, seguido del Quebrada Inventada.",
+    "Abrí el Rutini antes del Quebrada Inventada.",
+    "Tenés el Rutini, como alternativa el Quebrada Inventada.",
+    "Tenés **Rutini**, **Quebrada Inventada** y **Angélica Zapata**.",
+    "Tenés el Rutini, 2 Quebrada Inventada y 1 Angélica Zapata.",
+    "Tenés el Rutini, 2 botellas de Quebrada Inventada y nada más.",
+    "Tenés el Rutini + el Quebrada Inventada.",
+    "Tenés el Angélica Zapata, Catena y Rutini.",
+    "Abrí el Catena antes del Angélica Zapata.",
+    "Abrí el Catena con el Angélica Zapata.",
+    "Abrí el Malbec con el Rutini.",
+  ]) assert.equal(ofreceSinStock(a, deCatena), true, a);
+  // El que está en cero lleva adentro el nombre del que está: sigue siendo otro vino.
+  assert.equal(ofreceSinStock("Abrí el Rutini Reserva.", [RUTINI, { name: "Rutini Reserva", quantity: 0 }]), true);
+  assert.equal(ofreceSinStock("Tenés el Rutini y el Malbec.", [RUTINI], [{ name: "Malbec" }]), true);
+});
+
+test("decir que está guardado en la bodega es ofrecerlo; guardado en la lista, no", () => {
+  const wines = [TOMADO, EN_CASA];
+  for (const a of ["Tenés el Quebrada Inventada guardado en tu bodega.", "Tenés el Quebrada Inventada guardado en casa."]) {
+    assert.equal(ofreceSinStock(a, wines), true, a);
+  }
+  for (const a of ["Tenés el Vino Deseado guardado para comprar.", "Tenés el Vino Deseado guardado en tu lista.", "Tenés el Vino Deseado guardado."]) {
+    assert.equal(ofreceSinStock(a, wines, [{ name: "Vino Deseado" }]), false, a);
+  }
+});
+
+test("la respuesta entera: el vino en stock no se corrige", async () => {
+  const respuesta = "Abrí el Angélica Zapata de Catena.";
+  const { data } = await preguntar("¿Cuál abro hoy?", [ZAPATA, CATENA], { respuesta });
+  assert.equal(data.answer, respuesta);
+});
+
+test("listos para tomar o sin probar es un recorte del stock: lo contesta el modelo, con la bodega", async () => {
+  const probado = { ...EN_CASA, _id: "p", name: "Ya Abierto", tasted: true };
+  for (const q of [
+    "¿Qué vinos tengo listos para tomar?", "¿Qué vinos me quedan por probar?", "¿Qué vinos me quedan sin probar?",
+    "¿Qué vinos tengo sin probar?", "¿Qué vinos tengo en su punto?", "¿Cuántas botellas tengo listas para abrir?", "¿Qué me queda sin probar?",
+    "¿Tengo algún Malbec listo para tomar?",
+  ]) {
+    const { data, args, usoCache } = await preguntar(q, [EN_CASA, probado, TOMADO]);
+    assert.ok(args, `no fue al modelo: ${q}`);
+    assert.equal(data.answer, "Del modelo.", q);
+    assert.equal(args.bodegaCargada, true, q);
+    assert.equal(usoCache, false, `tocó la caché: ${q}`);
+    const prompt = promptDe(args);
+    // Sin este dato el modelo tendría que adivinar cuáles faltan probar.
+    assert.match(prompt, /\nYa Abierto [^\n]*ya lo probó/, q);
+    assert.doesNotMatch(prompt, /\nFinca Prueba Malbec [^\n]*ya lo probó/, q);
+    assert.doesNotMatch(prompt, /Quebrada Inventada/, q);
+  }
+});
+
+test("para lo que falta probar el modelo recibe todo el stock, no sólo las primeras botellas", async () => {
+  const wines = Array.from({ length: 20 }, (_, i) => ({ _id: String(i), name: `Vino Número ${i + 1}`, quantity: 30 - i, tasted: i < 19 }));
+  for (const via of ["preguntar", "preguntarEnVivo"]) {
+    const base = { wines, bodegaCargada: true, conTomados: false };
+    const { prompts } = await conGemini("El último.", () => sommelier[via]({ ...base, question: "¿Qué vinos me quedan sin probar?" }));
+    assert.match(prompts[0], /EN CASA AHORA \(20; la que no dice «ya lo probó», no la probó\)/, via);
+    assert.match(prompts[0], /\nVino Número 20 · x11\n/, via);
+    const otra = await conGemini("Uno.", () => sommelier[via]({ ...base, question: "¿Cuál abro hoy?" }));
+    assert.doesNotMatch(otra.prompts[0], /Vino Número 20/, via);
+  }
+});
