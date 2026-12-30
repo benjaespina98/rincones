@@ -4,75 +4,10 @@
   --fila-alto: 96px;
   display: flex;
   flex-direction: column;
-  padding: 8px var(--page-pad-x) 0;
+  padding: 0 var(--page-pad-x);
 }
 
-/* ── Buscar, lista o fotos, y filtros: en la fila del título ─────────────── */
-.bodega-buscar {
-  position: absolute;
-  z-index: 1;
-  left: var(--page-pad-x);
-  /* Deja libre el botón de filtros. */
-  right: calc(var(--topbar-pad-x) + 44px + 4px);
-  display: flex;
-  align-items: center;
-  height: 44px;
-  padding-left: 12px;
-  border-radius: var(--radius-control);
-  background: var(--surface-overlay);
-  color: var(--text-secondary);
-}
-
-.bodega-buscar:not(.is-open) {
-  display: none;
-}
-
-.bodega-buscar.is-open ~ :is(.bodega-lupa, .bodega-modo) {
-  visibility: hidden;
-}
-
-.bodega-buscar .icon {
-  flex-shrink: 0;
-}
-
-/* `input[type]` por encima de la regla global de campos de App.css. */
-.bodega-buscar input[type="text"],
-.bodega-buscar input[type="text"]:focus {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  min-height: 0;
-  padding: 0 8px;
-  border: 0;
-  outline: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text);
-  font-size: var(--text-md);
-}
-
-.bodega-buscar input::placeholder {
-  color: var(--text-secondary);
-  opacity: 1;
-}
-
-.bodega-buscar:focus-within {
-  box-shadow: var(--focus-ring);
-}
-
-.bodega-buscar__cerrar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-}
-
+/* ── Lista o fotos, y filtros: en la fila del título ─────────────────────── */
 .bodega-filtros {
   position: relative;
 }
@@ -91,36 +26,22 @@
   box-sizing: content-box;
 }
 
-@media (min-width: 1024px) {
-  .bodega-buscar,
-  .bodega-buscar:not(.is-open) {
-    position: static;
-    display: flex;
-    width: 300px;
-    margin-right: 12px;
-  }
-
-  .bodega-buscar.is-open ~ .bodega-modo {
-    visibility: visible;
-  }
-
-  .bodega-lupa {
-    display: none;
-  }
-
-  /* La ✕ sólo tiene algo que borrar si hay texto. */
-  .bodega-buscar:not(.is-open) .bodega-buscar__cerrar {
-    display: none;
-  }
-}
-
-/* ── Las pestañas, fijas debajo del título ───────────────────────────────── */
-.bodega-vista {
+/* ── El buscador y las pestañas, fijos debajo del título ─────────────────── */
+.bodega-cabecera {
+  /* Adentro de lo fijo: al bajar, el anillo de foco del campo no queda tapado por el título. */
+  padding-top: 8px;
   position: sticky;
   top: calc(var(--topbar-aire) + var(--topbar-safe-top) + 44px);
   z-index: 2;
   flex-shrink: 0;
   background: var(--bg);
+}
+
+/* Con el teléfono acostado, lo fijo se llevaría casi media pantalla. */
+@media (max-height: 480px) {
+  .bodega-cabecera {
+    position: static;
+  }
 }
 
 /* ── Filtros puestos ─────────────────────────────────────────────────────── */

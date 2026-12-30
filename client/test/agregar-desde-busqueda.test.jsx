@@ -102,7 +102,7 @@ describe("useAddToCellar", () => {
     });
     expect(createWine).toHaveBeenCalledTimes(1);
     expect(createWine.mock.calls[0][0]).toMatchObject({ name: "Alamos", quantity: 2 });
-    expect(alAgregar).toHaveBeenCalledWith(VINO, { quantity: 2, merged: false });
+    expect(alAgregar).toHaveBeenCalledWith(VINO, { quantity: 2, merged: false, wineId: "w1" });
     expect(toasts.addToast.mock.calls[0][0]).toMatch(/agregado a tu bodega/);
     expect(toasts.addToast.mock.calls[0][3].label).toBe("Deshacer");
     expect(result.current.vino).toBeNull();

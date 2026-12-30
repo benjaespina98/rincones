@@ -51,19 +51,16 @@ describe("volver a Mi Bodega", () => {
     );
     await screen.findByText("Alfa", {}, { timeout: 5000 });
     fireEvent.click(pestana("Tomados"));
-    fireEvent.click(screen.getByRole("button", { name: "Buscar en tu bodega" }));
-    fireEvent.change(screen.getByRole("textbox", { name: /^Buscar por nombre/ }), { target: { value: "beta" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: /^Buscá en tu bodega/ }), { target: { value: "beta" } });
 
     act(() => ir("/ficha"));
     fireEvent.click(screen.getByText("volver"));
     expect(pestana("Tomados")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("textbox", { name: /^Buscar por nombre/ })).toHaveValue("beta");
+    expect(screen.getByRole("searchbox", { name: /^Buscá en tu bodega/ })).toHaveValue("beta");
 
     act(() => ir("/ficha"));
     fireEvent.click(screen.getByText("entrar de nuevo"));
     expect(pestana("En stock")).toHaveAttribute("aria-pressed", "true");
-    // Sin búsqueda en curso el campo está cerrado.
-    fireEvent.click(await screen.findByRole("button", { name: "Buscar en tu bodega" }));
-    expect(screen.getByRole("textbox", { name: /^Buscar por nombre/ })).toHaveValue("");
+    expect(screen.getByRole("searchbox", { name: /^Buscá en tu bodega/ })).toHaveValue("");
   });
 });

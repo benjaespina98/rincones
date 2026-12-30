@@ -31,9 +31,7 @@ const { pasaFiltros } = await import("../src/utils/bodegaFiltros");
 const vino = (_id, name, extra = {}) => ({ _id, name, quantity: 2, tasted: false, favorite: false, type: "red", ...extra });
 const pestana = (nombre) => screen.getByRole("button", { name: new RegExp(`^${nombre}`) });
 const buscar = (texto) => {
-  const abrir = screen.queryByRole("button", { name: "Buscar en tu bodega" });
-  if (abrir) fireEvent.click(abrir);
-  fireEvent.change(screen.getByRole("textbox", { name: /^Buscar por nombre/ }), { target: { value: texto } });
+  fireEvent.change(screen.getByRole("searchbox", { name: /^Buscá en tu bodega/ }), { target: { value: texto } });
 };
 const montar = (entrada, ruta, elemento) =>
   render(

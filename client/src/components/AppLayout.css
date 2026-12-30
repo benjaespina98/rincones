@@ -146,7 +146,8 @@
   padding-top: calc(var(--topbar-aire) + var(--topbar-safe-top));
 }
 
-.app-layout--titulo-en-barra .app-topbar__title {
+/* El título grande queda fijo: el eco no aparece nunca. `.app-topbar` está para ganarle a `.is-compacto`. */
+.app-layout--titulo-en-barra .app-topbar .app-topbar__title {
   visibility: hidden;
 }
 

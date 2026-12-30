@@ -1,0 +1,151 @@
+/* Lo que encuentra el buscador de Descubrí: tus vinos y el catálogo, en filas con divisor. */
+.wine-search {
+  display: grid;
+  gap: 32px;
+}
+
+/* `min-width: 0`: un nombre largo se corta en vez de ensanchar la grilla. */
+.wine-search__grupo {
+  min-width: 0;
+}
+
+.wine-search__grupo > .titulo-seccion + .skeleton-list {
+  margin-top: 14px;
+}
+
+.wine-search__mas {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wine-search__results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wine-search__results .wine-result-card {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+}
+
+.wine-result-card__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wine-result-card__media {
+  flex-shrink: 0;
+  width: 54px;
+  height: 72px;
+  border-radius: var(--radius-photo);
+  overflow: hidden;
+}
+
+.wine-result-card__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wine-result-card__name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wine-result-card__datos,
+.wine-result-card__rating,
+.wine-result-card__owned {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.wine-result-card__datos {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wine-result-card__datos:empty {
+  display: none;
+}
+
+.wine-result-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wine-result-card__owned {
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+/* Lo que ya no está en casa pierde protagonismo; el texto lo dice igual. */
+.wine-result-card__owned.is-sin-stock {
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+.wine-result-card__actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.wine-result-card__add,
+.wine-result-card__want {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.wine-result-card__add {
+  padding: 0 8px;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.wine-result-card__want {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* El ícono, no la caja de 44, queda sobre el margen. */
+  margin-right: -12px;
+  color: var(--text-muted);
+}
+
+.wine-result-card__want .icon:is([fill="currentColor"]) {
+  color: var(--favorite);
+}

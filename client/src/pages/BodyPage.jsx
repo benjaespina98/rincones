@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import ConfirmModal from "../components/ConfirmModal";
 import EnLaBarra from "../components/EnLaBarra";
+import CampoBusqueda from "../components/CampoBusqueda";
 import ComprarSheet from "../components/ComprarSheet";
 import PuntuarSheet from "../components/PuntuarSheet";
 import StockSheet from "../components/StockSheet";
@@ -903,24 +903,6 @@ export default function BodyPage({ initialFilter = "instock" }) {
       showError("Publicamos tu puntuación, pero no se actualizó en tu bodega.")
     );
 
-  // ── Buscar ─────────────────────────────────────────────────────────────────
-  // En el celular el campo está plegado detrás de la lupa; en escritorio, siempre a la vista (lo decide el CSS).
-  const [buscando, setBuscando] = useState(false);
-  const campoRef = useRef(null);
-  const lupaRef = useRef(null);
-  const abrirBusqueda = () => {
-    // El foco va en el mismo toque: si espera al próximo render, iOS no levanta el teclado.
-    flushSync(() => setBuscando(true));
-    campoRef.current?.focus();
-  };
-  const cerrarBusqueda = () => {
-    flushSync(() => {
-      setSearchTerm("");
-      setBuscando(false);
-    });
-    lupaRef.current?.focus();
-  };
-
   const restaurandoRef = useRef(false);
   const restoreDeletedWine = async (wineToRestore, toastId) => {
     if (!wineToRestore) return;
@@ -979,41 +961,10 @@ export default function BodyPage({ initialFilter = "instock" }) {
   };
 
   const hayAlgo = loading || wines.length > 0 || wishlist.wishes.length > 0;
-  const campoAbierto = buscando || Boolean(searchTerm);
 
-  // Buscar, lista o fotos, y filtros: van en la fila del título (por portal). Sin barra, quedan en el lugar.
+  // Lista o fotos, y filtros: van en la fila del título (por portal). Sin barra, quedan en el lugar.
   const controles = (
     <>
-      <div className={`bodega-buscar ${campoAbierto ? "is-open" : ""}`.trim()} role="search">
-        <Icon name="search" size={20} strokeWidth="1.75" />
-        <input
-          ref={campoRef}
-          type="text"
-          enterKeyHint="search"
-          autoComplete="off"
-          placeholder="Vino, bodega o uva"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") cerrarBusqueda();
-            // Buscar en el teclado del teléfono: la lista ya está filtrada, lo que falta es verla.
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-          aria-label="Buscar por nombre, bodega, varietal o notas"
-        />
-        <button type="button" className="bodega-buscar__cerrar" onClick={cerrarBusqueda} aria-label="Cerrar la búsqueda">
-          <Icon name="x" size={18} />
-        </button>
-      </div>
-      <button
-        ref={lupaRef}
-        type="button"
-        className="app-topbar__nav-btn bodega-lupa"
-        onClick={abrirBusqueda}
-        aria-label="Buscar en tu bodega"
-      >
-        <Icon name="search" size={22} strokeWidth="1.75" />
-      </button>
       <button
         type="button"
         className="app-topbar__nav-btn bodega-modo"
@@ -1044,18 +995,26 @@ export default function BodyPage({ initialFilter = "instock" }) {
       {/* Las pestañas aparecen si hay ALGO que mirar: vinos o deseos guardados. */}
       {hayAlgo && (
         <>
-          <Segmented
-            className="bodega-vista"
-            ariaLabel="Qué parte de tu bodega ver"
-            conteoOculto
-            value={vista}
-            // Si ya eligió pestaña mientras cargaba, no se la cambiamos por «Tomados».
-            onChange={(v) => {
-              vistaLibre.current = false;
-              setVista(v);
-            }}
-            options={opcionesDeVista}
-          />
+          <div className="bodega-cabecera">
+            <CampoBusqueda
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Buscá en tu bodega"
+              ariaLabel="Buscá en tu bodega por nombre, bodega, uva o notas"
+            />
+            <Segmented
+              className="bodega-vista"
+              ariaLabel="Qué parte de tu bodega ver"
+              conteoOculto
+              value={vista}
+              // Si ya eligió pestaña mientras cargaba, no se la cambiamos por «Tomados».
+              onChange={(v) => {
+                vistaLibre.current = false;
+                setVista(v);
+              }}
+              options={opcionesDeVista}
+            />
+          </div>
 
       {/* Las fichas de lo que está filtrando. Cada una es el botón para sacarla. */}
       {filtrosActivos.length > 0 && (

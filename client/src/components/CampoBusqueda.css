@@ -1,0 +1,63 @@
+/* El buscador compartido por Descubrí y Mi Bodega. */
+.campo-busqueda {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo-busqueda__icono {
+  position: absolute;
+  left: 14px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* Prefijado con .campo-busqueda para ganarle a la regla global input[type="search"] de App.css. */
+.campo-busqueda .campo-busqueda__input {
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 48px 0 44px;
+  border: 1px solid var(--border-field);
+  border-radius: var(--radius-control);
+  background: var(--surface-overlay);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.campo-busqueda .campo-busqueda__input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.campo-busqueda .campo-busqueda__input:focus {
+  outline: none;
+  border-color: transparent;
+  box-shadow: var(--focus-ring);
+}
+
+/* La X nativa de type=search chocaría con la nuestra. */
+.campo-busqueda__input::-webkit-search-decoration,
+.campo-busqueda__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.campo-busqueda__limpiar {
+  position: absolute;
+  right: 2px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .campo-busqueda {
+    max-width: 400px;
+  }
+}

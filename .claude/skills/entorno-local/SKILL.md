@@ -10,7 +10,7 @@ No hay identidad configurada. Commits con la que firma el historial:
 ```bash
 git -c user.name=benjaespina98 -c user.email=83318957+benjaespina98@users.noreply.github.com commit ...
 ```
-"Dubious ownership": `git -c safe.directory=D:/Win10/Desktop/UTN/z/Proyectos/rincones ...` (o una vez: `git config --global --add safe.directory <ruta>`).
+"Dubious ownership": `git -c safe.directory=D:/Win10/Desktop/UTN/z/Proyectos/200ok/rincones ...` (o una vez: `git config --global --add safe.directory <ruta>`).
 
 ## gh
 No está en el PATH. Ruta completa:
@@ -18,7 +18,7 @@ No está en el PATH. Ruta completa:
 
 `gh` llama a git por dentro, así que también tropieza con "dubious ownership" y `-c safe.directory` no le llega. Excepción sólo para ese proceso, sin tocar la config global (PowerShell):
 ```powershell
-$env:GIT_CONFIG_COUNT="1"; $env:GIT_CONFIG_KEY_0="safe.directory"; $env:GIT_CONFIG_VALUE_0="D:/Win10/Desktop/UTN/z/Proyectos/rincones"
+$env:GIT_CONFIG_COUNT="1"; $env:GIT_CONFIG_KEY_0="safe.directory"; $env:GIT_CONFIG_VALUE_0="D:/Win10/Desktop/UTN/z/Proyectos/200ok/rincones"
 ```
 Un PR con cuerpo multilínea se arma en PowerShell con here-string `@'...'@` (en bash los saltos se complican).
 

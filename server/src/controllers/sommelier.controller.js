@@ -7,7 +7,7 @@ const historial = require("../services/sommelierHistory.service");
 const sommelier = require("../services/sommelier.service");
 const {
   esDelDominio,
-  usaTuBodega,
+  contextoDePregunta,
   esPreguntaDeInventario,
   esPreguntaDeUltimoTomado,
   filtroDeInventario,
@@ -119,6 +119,46 @@ const atarPicks = (picks = [], wines = []) => {
   }
 
   return elegidos;
+};
+
+/** Una afirmación de que la botella está, pegada al nombre: «tenés un gran X», «en tu bodega está X», «abrí el X». */
+const AFIRMA_ANTES =
+  /\b(tenes|te queda|te quedan|en (?:casa|tu bodega|tu cava) (?:tenes|esta|hay|te espera)|abri|abrite|podes abrir|descorcha|descorchate|destapa)\b([\s\S]{0,120})$/;
+/** Lo que corta esa afirmación antes de llegar al nombre: ya se está hablando de otra cosa. */
+const CORTA = /\b(no|ganas|pero|aunque|que|va|van|mejor|busca\w*|compra\w*|consegui\w*|tomaste|probaste)\b/;
+const NIEGA = /\b(no|ni|nunca)( \w+)?\s*$|\b(deseos|lista|favoritos|guardados)\b/;
+/** Después del nombre: está anotado para conseguir, o es un consejo de cuánto antes abrirlo. */
+const ACLARA_DESPUES = /^[\s,]*(?:\w+ ){0,3}(anotad|guardad|pendiente|en favoritos|para (?:conseguir|comprar)|hora|minutos)/;
+
+/**
+ * ¿El TEXTO ofrece como propia una botella que no está? `atarPicks` protege las tarjetas; esto, lo que se lee.
+ *
+ * Es la última red y prefiere dejar pasar una duda a pisar una respuesta buena: sólo salta con una afirmación directa
+ * sobre el nombre de un vino en cero (o guardado para conseguir). La defensa de fondo es no mandarle esos nombres.
+ */
+const ofreceSinStock = (answer, wines = [], wishes = [], question = "") => {
+  const nombre = (w) => fold(limpiarDato(w.name));
+  const enCasa = wines.filter((w) => Number(w.quantity) > 0).map(nombre);
+  const pregunta = fold(question);
+  const texto = fold(answer);
+  return [...wines.filter((w) => !(Number(w.quantity) > 0)), ...wishes].map(nombre).some((n) => {
+    // Un nombre muy corto se confunde con una palabra suelta; si otra cosecha sigue en stock no hay mentira; y si
+    // la persona nombró ese vino, la respuesta habla de él con razón.
+    if (n.length < 5 || enCasa.some((e) => e.includes(n)) || pregunta.includes(n)) return false;
+    for (let k = texto.indexOf(n); k !== -1; k = texto.indexOf(n, k + n.length)) {
+      const oracion = texto.slice(0, k).split(/[.!?;]\s|\n\n/).pop();
+      const afirma = AFIRMA_ANTES.exec(oracion);
+      if (
+        afirma &&
+        !CORTA.test(afirma[2]) &&
+        !NIEGA.test(oracion.slice(0, afirma.index)) &&
+        !ACLARA_DESPUES.test(texto.slice(k + n.length))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
 };
 
 /** Cuántos nombres se listan antes de resumir el resto como "y N más". */
@@ -313,9 +353,22 @@ const armarRespuesta = async ({
   question,
   cacheKey = null,
   reemplazaMensajeId = "",
+  stockCompleto = false,
 }) => {
   if (resultado.offTopic) {
     return { data: { ...FUERA_DE_TEMA, answer: resultado.answer || fueraDeTemaPara(question).answer }, cached: false };
+  }
+
+  // La última red: si igual ofreció una botella que no está, sale el stock real en su lugar (ver `ofreceSinStock`).
+  // Sólo con el stock bien cargado: si esa consulta falló, «no tenés nada» también sería falso.
+  if (stockCompleto && ofreceSinStock(resultado.answer, wines, wishes, question)) {
+    const { answer, wines: enStock, followups } = armarInventario(wines, "");
+    resultado = {
+      // Se dice que es una corrección: con la respuesta en vivo, la persona ya leyó la otra.
+      answer: `Me corrijo: ese vino no lo tenés en stock. ${enStock.length ? answer : "Ahora no tenés ninguna botella."}`,
+      picks: enStock.map((w) => w.name),
+      followups: followups.filter((f) => normalizarPregunta(f) !== normalizarPregunta(question)),
+    };
   }
 
   const data = {
@@ -409,7 +462,7 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
      *
      * Las dos salen de lo mismo: una respuesta que miró tu cava es tuya.
      */
-    const personal = usaTuBodega(question);
+    const { personal, conTomados } = contextoDePregunta(question, history);
     const key = normalizarPregunta(question);
 
     /**
@@ -543,6 +596,8 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
         evitar,
         // Para que el prompt distinga "no te pasé su historial" de "no tiene tomados".
         bodegaCargada,
+        // Los nombres de lo ya tomado, sólo si preguntó por eso (ver `resumirBodega`).
+        conTomados,
       });
     } catch (error) {
       // Gemini sin cuota, caído o lento. Se dice lo que pasó y qué hacer, en
@@ -571,7 +626,9 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
     // Con "otra opción" NO: la respuesta anterior, que era buena, no se pisa con una genérica. Ahí falla como siempre (503) y queda
     // lo que ya estaba. Y un fuera de tema legítimo sin texto se contesta como fuera de tema (ver `armarRespuesta`).
     // Una respuesta rescatada de un corte (sin picks ni repreguntas) no reemplaza a la anterior buena.
-    if ((!resultado || resultado.parcial) && regenerar) {
+    // Tampoco la pisa una alternativa que ofrece un vino que no está.
+    const alternativaFalsa = () => bodegaCargada && ofreceSinStock(resultado.answer, wines, wishes, question);
+    if (regenerar && (!resultado || resultado.parcial || alternativaFalsa())) {
       return enviar(503, { message: "No se pudo generar otra opción. Probá de nuevo." });
     }
     if (!resultado || (!resultado.offTopic && !String(resultado.answer || "").trim())) {
@@ -600,6 +657,7 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
         // Una respuesta cortada no se cachea: se serviría a todos sin tarjetas ni repreguntas.
         cacheKey: cacheable && !resultado.parcial ? key : null,
         reemplazaMensajeId,
+        stockCompleto: bodegaCargada,
       })
     );
   } catch (error) {
@@ -765,6 +823,7 @@ const askPhoto = async (req, res, next) => {
         wishes,
         preferences: user?.preferences || {},
         bodegaCargada: historialCompleto,
+        conTomados: contextoDePregunta(texto, history).conTomados,
       });
     } catch (error) {
       console.error("[sommelier:foto]", error?.message || error);
@@ -788,6 +847,7 @@ const askPhoto = async (req, res, next) => {
         wines,
         wishes,
         question: texto || "Foto de un menú o plato",
+        stockCompleto: historialCompleto,
       })
     );
   } catch (error) {
@@ -800,6 +860,7 @@ module.exports = {
   askStream,
   askPhoto,
   atarPicks,
+  ofreceSinStock,
   encontrarVino,
   recipeWineDe,
   armarInventario,
