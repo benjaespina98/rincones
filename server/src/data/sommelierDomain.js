@@ -277,15 +277,65 @@ const esDelDominio = (pregunta, hayConversacion = false) => {
   // Preguntar por lo que tenés guardado ES preguntar por vino, aunque no
   // aparezca la palabra: "¿cuál abro hoy?" no nombra ninguna, y es de las
   // consultas más frecuentes que va a recibir esta pantalla.
-  if (hablaDeTuBodega(texto)) return true;
+  if (hablaDeTuBodega(texto) || preguntaPorElStock(pregunta)) return true;
   // Un repregunte adentro de una charla que ya es del dominio. El tope de largo
   // importa: sin él, cualquier pregunta sobre cualquier cosa entraría gratis con
   // sólo haber saludado antes.
   return hayConversacion && texto.length <= 60;
 };
 
-/** ¿Le mando el resumen de su bodega al modelo? */
-const usaTuBodega = (pregunta) => hablaDeTuBodega(normalizarPregunta(pregunta)) || esPreguntaDeUltimoTomado(pregunta);
+/** Con qué se nombra un vino al preguntar si queda: el genérico, el tipo o la uva. */
+const UN_VINO =
+  "(?:vinos?|botellas?|tintos?|blancos?|rosados?|espumantes?|champagne|malbecs?|cabernets?|merlots?|syrahs?|bonardas?|pinots?|chardonnays?|torrontes|sauvignon|semillon|tannat)";
+const NOMBRA_VINO = new RegExp(`\\b${UN_VINO}\\b`);
+/** «tengo», «me quedaron», «hay en casa»: habla de lo que tiene. Con un vino al lado, necesita la bodega. */
+const HABLA_DE_TENER = /\b(tengo|tenemos|quedan?|quedaron|hay en (?:casa|la bodega|la cava|stock))\b/;
+const YA_TOMO =
+  /\b(tome|probe|probamos|abri|descorche|bebi|bebimos|tomad[oa]s?|probad[oa]s?|me gusto|me gustaron|puntue|se me (?:termin|acab)\w+|consumi\w*)\b/;
+
+/**
+ * ¿Le mando el resumen de su bodega al modelo?
+ *
+ * Incluye toda pregunta de inventario, y es a propósito más ancha que ella: «¿qué vinos de Mendoza tengo?» la contesta
+ * el modelo, pero con la bodega a la vista. Sin cargarla contestaba a ciegas, y encima se guardaba en la caché común.
+ */
+const usaTuBodega = (pregunta) => {
+  const texto = normalizarPregunta(pregunta);
+  return (
+    hablaDeTuBodega(texto) ||
+    esPreguntaDeUltimoTomado(pregunta) ||
+    preguntaPorElStock(pregunta) ||
+    YA_TOMO.test(texto) ||
+    (HABLA_DE_TENER.test(texto) && NOMBRA_VINO.test(texto)) ||
+    /^tengo( \w+){1,3}$/.test(texto)
+  );
+};
+
+/**
+ * ¿Pregunta por lo que YA tomó? Sólo entonces viajan al modelo los nombres de los vinos tomados: en cualquier otra
+ * pregunta los que están en cero no se le mandan, así no puede ofrecerlos como si los tuviera.
+ */
+const PREGUNTA_POR_TOMADOS =
+  /\b(historial|puntuad[oa]s?|puntaje|calificad[oa]s?|calificacion|favorit[oa]s?|preferid[oa]s?|mis mejores|ultim[oa]s? (?:vez|vinos?|botellas?)|repetir)\b/;
+const preguntaPorTomados = (pregunta) => {
+  const texto = normalizarPregunta(pregunta);
+  if (YA_TOMO.test(texto) || PREGUNTA_POR_TOMADOS.test(texto)) return true;
+  // «Tomamos» y «abrimos» son presente y pasado: «¿qué abrimos hoy?» pide una botella de las que hay.
+  return /\b(tomamos|abrimos|descorchamos)\b/.test(texto) && !/\b(hoy|esta noche|ahora|con)\b/.test(texto);
+};
+
+/**
+ * Qué datos necesita la pregunta, mirando también la charla: «¿y blancos?» después de «¿qué vinos tengo?» sigue
+ * hablando de la bodega, y sin cargarla el modelo contestaría con lo que quedó dicho, que puede ser viejo.
+ */
+const contextoDePregunta = (pregunta, history = []) => {
+  const anteriores = history.filter((m) => m?.role === "user").map((m) => m.text);
+  const propia = usaTuBodega(pregunta);
+  return {
+    personal: propia || anteriores.some(usaTuBodega),
+    conTomados: preguntaPorTomados(pregunta) || (!propia && anteriores.some(preguntaPorTomados)),
+  };
+};
 
 /**
  * ── "¿QUÉ VINOS TENGO?": UNA LISTA, NO UNA REDACCIÓN ────────────────────────
@@ -317,32 +367,64 @@ const VERBOS_DE_RECOMENDACION = [
 ];
 
 const PATRONES_INVENTARIO = [
-  // "qué (vinos|Malbec|...) tengo", con hasta dos palabras en el medio.
-  /\bque\b(?:\s+\w+){0,2}\s+tengo\b/,
+  // "qué (vinos|Malbec|tintos de Mendoza|...) tengo", con hasta cuatro palabras en el medio.
+  /\bque\b(?:\s+\w+){0,4}\s+(tengo|tenemos)\b/,
   // "cuántos/cuántas ... tengo / me queda(n) / quedan"
-  /\bcuant[oa]s?\b(?:\s+\w+){0,2}\s+(tengo|me queda|me quedan|quedan)\b/,
-  /\bque\s+me\s+(queda|quedan)\b/,
-  /\bque\s+(tengo|hay)\s+en\s+(mi\s+)?(bodega|cava|casa)\b/,
-  // "¿Tengo algún otro Malbec?", "¿Tengo más tintos?", "¿Tengo un Syrah?": arranca con «tengo» y pregunta por lo que hay AHORA.
-  // Sin esto iba al modelo, que veía «YA TOMÓ» y contestaba con un vino que ya no está en stock.
-  /^(tengo|me queda|me quedan)\b/,
-  /\bhay\s+(algun|alguna|algunos|algunas|otro|otra|otros|otras|mas)\b.*\b(bodega|cava|stock)\b/,
+  /\bcuant[oa]s?\b(?:\s+\w+){0,2}\s+(tengo|tenemos|me queda|me quedan|nos quedan|quedan)\b/,
+  // "qué me queda", "qué vinos me quedan"
+  /\bque\b(?:\s+\w+){0,2}\s+(me|nos)\s+(queda|quedan)\b/,
+  // "qué hay en la bodega", "qué vinos hay en stock"
+  /\bque\b(?:\s+\w+){0,2}\s+(tengo|hay|tenes)\s+(en|de)\s+((mi|la)\s+)?(bodega|cava|casa|stock)\b/,
+  /^cuales\s+(tengo|me quedan)\b/,
+  /^cuales\s+son\s+mis\s+(vinos|botellas)(\s+(ahora|hoy|actuales|disponibles|en stock))?$/,
+  /^(mostrame|muestrame|listame|decime|nombrame|pasame|quiero ver|ver)\s+(todos\s+|todas\s+)?(mis|los|las)\s+(vinos|botellas)$/,
+  /^(mis\s+(vinos|botellas)|mi\s+(bodega|cava))$/,
+  // "¿Tengo algún otro Malbec?", "¿Tengo más tintos?", "¿Tengo un Syrah?": arranca con «tengo» y nombra un vino.
+  // Corto y anclado: «tengo una cena con pescado» o «tengo un vino abierto hace dos días» no preguntan por el stock.
+  new RegExp(`^(tengo|me queda|me quedan)(\\s+(algun|alguno|alguna|algunos|otro|otra|otros|mas|un|una|de))*\\s+${UN_VINO}(\\s+\\w+){0,2}$`),
+  /\bhay\s+(algun|alguna|algunos|algunas|otro|otra|otros|otras|mas)\b.{0,80}\b(bodega|cava|stock)\b/,
   /\bmi\s+stock\b/,
   /\bmi\s+inventario\b/,
-  /\bque\s+stock\s+tengo\b/,
 ];
 
-const esPreguntaDeInventario = (pregunta) => {
-  const texto = normalizarPregunta(pregunta);
+/** Lo que no cambia la pregunta: el saludo de adelante y «para tomar hoy» de atrás (es para qué se tiene un vino). */
+const sinAdornos = (texto) =>
+  texto
+    .replace(/^((hola|buenas|che|y|a ver|sommelier|gracias)\s+)+/, "")
+    .replace(/\s+(como\s+)?para\s+(tomar|abrir|descorchar|beber)(\s+(hoy|ahora|esta noche))?$/, "");
+
+const PIDE_RECOMENDACION = new RegExp(`\\b(${VERBOS_DE_RECOMENDACION.join("|")})`);
+
+/** «Listos para tomar», «sin probar»: piden una parte del stock que `filtroDeInventario` no sabe separar. */
+const ACOTA_POR_ESTADO = /\b(?:list[oa]s?(?! de)|a punto|en su punto|(?:sin|por) (?:probar|catar|degustar))\b/;
+
+/** ¿Habla del stock, entero o de una parte? Necesita la bodega; que se conteste con la lista lo decide `esPreguntaDeInventario`. */
+const preguntaPorElStock = (pregunta) => {
+  const texto = sinAdornos(normalizarPregunta(pregunta));
   if (!texto) return false;
-  if (VERBOS_DE_RECOMENDACION.some((v) => texto.includes(v))) return false;
+  if (PIDE_RECOMENDACION.test(texto)) return false;
   // «¿Qué me queda bien con pastas?»: "queda" es "va bien", no stock.
   if (/\b(queda|quedan)\s+(bien|mejor|mal|lindo)\b/.test(texto)) return false;
+  // «¿Qué tengo que tener en cuenta?», «tengo un Malbec, ¿con qué va?», «¿qué va con lo que tengo?»: no piden la lista.
+  if (/\b(tengo|tenemos) que (?!ya\b)|\bcon (lo )?que\b|\bvan?\b/.test(texto)) return false;
+  // «¿Qué vinos tengo de Mendoza?»: acota por algo que `filtroDeInventario` no sabe filtrar, y la lista entera sería falsa.
+  if (/\b(de|del) (?!(mi|la) (bodega|cava)\b|(bodega|cava|casa|stock)\b)/.test(texto)) return false;
+  if (/\b(de|del) ((mi|la) )?bodega (?!y\b|hoy\b|ahora\b)\w/.test(texto)) return false;
+  // Favoritos y puntajes son otra lista; «ya no tengo» es lo contrario; y dos tipos a la vez no los filtra.
+  if (/\b(favorit|preferid|punt[ua])|\bno (tengo|tenemos|me queda)/.test(texto)) return false;
+  if (new Set(Object.entries(TIPOS_INVENTARIO).filter(([t]) => texto.split(" ").includes(t)).map(([, v]) => v)).size > 1) return false;
   // «¿Cuántas me quedan del último que tomé?», «¿tengo el que tomé ayer?»: habla de UN vino ya tomado,
   // no de todo el stock; la contesta el modelo con el contexto.
-  if (/\b(tome|probe|abri|descorche|bebi|tomado|probado)\b/.test(texto)) return false;
+  if (/\b(tome|probe|abri|descorche|bebi|tomad[oa]s?|probad[oa]s?)\b/.test(texto)) return false;
   return PATRONES_INVENTARIO.some((re) => re.test(texto));
 };
+
+/** ¿Pide los que están listos o sin probar? La lista entera sería falsa: va al modelo, y con TODO el stock a la vista. */
+const pideParteDelStock = (pregunta) =>
+  preguntaPorElStock(pregunta) && ACOTA_POR_ESTADO.test(normalizarPregunta(pregunta));
+
+/** Se contesta con la lista sólo si la lista ES la respuesta. */
+const esPreguntaDeInventario = (pregunta) => preguntaPorElStock(pregunta) && !pideParteDelStock(pregunta);
 
 /**
  * "¿Cuál fue el ÚLTIMO vino que tomé?": una consulta al historial, no una
@@ -389,6 +471,12 @@ const TIPOS_INVENTARIO = {
   champagne: "sparkling", champan: "sparkling",
 };
 
+/** ¿Es sólo una uva o un tipo («Malbec», «Cabernet Franc», «blanco»)? Un vino puede llamarse así, pero la palabra también describe a otros. */
+const esTipoDeVino = (texto) => {
+  const palabras = normalizarPregunta(texto).split(" ").filter(Boolean);
+  return palabras.length > 0 && palabras.every((p) => UVAS.includes(p) || Object.hasOwn(TIPOS_INVENTARIO, p) || ["pinot", "petit", "verdot"].includes(p));
+};
+
 const filtroDeInventario = (pregunta) => {
   const texto = normalizarPregunta(pregunta);
   for (const uva of UVAS) {
@@ -403,9 +491,13 @@ const filtroDeInventario = (pregunta) => {
 module.exports = {
   esDelDominio,
   usaTuBodega,
+  contextoDePregunta,
+  preguntaPorTomados,
   esPreguntaDeInventario,
+  pideParteDelStock,
   esPreguntaDeUltimoTomado,
   pideVariosUltimos,
+  esTipoDeVino,
   filtroDeInventario,
   normalizarPregunta,
   preguntaCompartible,

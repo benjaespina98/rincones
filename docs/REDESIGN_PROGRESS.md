@@ -657,3 +657,12 @@ Aprobado por el dueño sobre mockups. Celular primero.
 - En Cuenta salieron «este mes», edad, bio, promedio por tipo y aviso de precios. Quedaron botellas en casa y mejor precio-calidad, a pedido del dueño.
 - **Puntuar es público** y se avisa antes, siempre que no haya reseña publicada. El puntaje que se pone al agregar es privado («Sólo lo ves vos»).
 - Pendiente: si el puntaje privado y la reseña pública difieren, la lista muestra uno y la ficha el otro.
+
+## Buscador visible y con tus vinos (2026-12-28)
+
+Elegido por el dueño. La botella destacada queda como está.
+
+- **Un solo campo** (`CampoBusqueda`) en Descubrí y Mi Bodega, con borde `--border-field` (3:1 o más). En Mi Bodega ya no hay lupa: el campo está siempre abierto y fijo junto a las pestañas.
+- **Descubrí** (`ResultadosBusqueda`): primero «En tu bodega», después «En el catálogo», sin repetir. Cada vino propio dice cuántos hay en stock y si ya se tomó. Se ven tres y el resto a pedido.
+- La bodega se pide recién al buscar, no al abrir la app. Si falla una de las dos fuentes, la otra se muestra igual y se avisa.
+- **Retoques (2026-12-29):** la foto de la ficha va sobre el fondo de la pantalla, sin el bloque gris; una botella recortada parecía estar en una caja. Y al bajar en Mi Bodega el título ya no se ve doble: el eco de la barra queda oculto en las pestañas (`e2e/ui.spec.js`).

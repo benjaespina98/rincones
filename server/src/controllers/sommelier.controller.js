@@ -7,9 +7,10 @@ const historial = require("../services/sommelierHistory.service");
 const sommelier = require("../services/sommelier.service");
 const {
   esDelDominio,
-  usaTuBodega,
+  contextoDePregunta,
   esPreguntaDeInventario,
   esPreguntaDeUltimoTomado,
+  esTipoDeVino,
   filtroDeInventario,
   normalizarPregunta,
   preguntaCompartible,
@@ -119,6 +120,100 @@ const atarPicks = (picks = [], wines = []) => {
   }
 
   return elegidos;
+};
+
+/** Una afirmación de que la botella está, pegada al nombre: «tenés un gran X», «en tu bodega está X», «abrí el X». */
+const AFIRMA_ANTES =
+  /\b(tenes|te queda|te quedan|en (?:casa|tu bodega|tu cava) (?:tenes|esta|hay|te espera)|abri|abrite|podes abrir|descorcha|descorchate|destapa)\b([\s\S]{0,120})$/;
+/** Lo que corta esa afirmación antes de llegar al nombre: ya se está hablando de otra cosa. */
+const CORTA = /\b(no|ganas|pero|aunque|que|va|van|mejor|busca\w*|compra\w*|consegui\w*|tomaste|probaste)\b/;
+const NIEGA = /\b(no|ni|nunca)( \w+)?\s*$|\b(deseos|lista|favoritos|guardados)\b/;
+/** Después del nombre: está anotado para conseguir, o es un consejo de cuánto antes abrirlo. «Guardado en tu bodega» no aclara: afirma. */
+const ACLARA_DESPUES =
+  /^[\s,]*(?:\w+ ){0,3}(anotad|guardad(?![oa]s? en (?:(?:tu|la) )?(?:bodega|cava|casa|heladera)\b)|pendiente|en favoritos|para (?:conseguir|comprar)|hora|minutos)/;
+
+/** Entre un vino en stock y el nombre en cero, lo que suma OTRA botella: «y el X», «además del X», «2 botellas de X», un renglón nuevo. */
+const SUMA_OTRO =
+  /[\n+&]|\b(?:ademas|tambien|junto|antes|despues|luego|seguido|botellas|tenes|te quedan?|abri|abrite|descorcha|destapa)\b|\b\d{1,2}\s|\b(?:y|e|o|u|ni|mas)\s+(?:(?:el|la|los|las|un|una|unos|unas|otro|otra|tu|tus|del|al|para|gran|buen)\b|$)/;
+/** Lo único que ata un nombre cualquiera al de adelante: «Angélica Zapata de Catena», «Angélica Zapata (Catena)». */
+const ES_DE = /(?:\b(?:de|del|de la)(?: bodegas?)?\s+|\()$/;
+const COMA_Y_ARTICULO = /[,:;—–-]\s*(?:el|la|los|las|otro|otra|tu)\s+$/;
+const SIGUE_LA_LISTA = /^(?:\s+\d{4})?\s*(?:,|(?:y|e|o)\b)/;
+const UNO_DE_ESE_TIPO = /\b(?:un|unos|algun|algunos|varios|tus|\d+)\s+(?:\w+\s+)?$/;
+const EN_UN_CORTE = /\b(?:corte|blend|mezcla|uvas?)\b[^,.]*$/;
+const PRESENTA = /^[^,:(]{0,25}(?::|\(|,|\bde\b|\bcomo\b)\s*(?:(?:el|la|tu)\s+)?$/;
+
+/**
+ * ¿Ese nombre describe a un vino que SÍ está? En «el Angélica Zapata de Catena» o «el Rutini, un Malbec», «Catena» y
+ * «Malbec» son la bodega y la uva de la botella en stock, aunque además haya un vino en cero que se llame así.
+ *
+ * Que la oración nombre un vino en stock no alcanza: «el Rutini para el asado y para el postre el X» ofrece otro. Un
+ * nombre cualquiera sólo se exime con un vínculo explícito; una uva, o un dato de ese vino, también en una aposición.
+ */
+const describeUnoEnStock = (n, antes, despues, enStock) => {
+  const esTipo = esTipoDeVino(n);
+  if (esTipo && UNO_DE_ESE_TIPO.test(antes) && enStock.some((s) => s.datos.includes(n))) return true;
+
+  const previo = enStock
+    .filter((s) => antes.includes(s.nombre))
+    .map((s) => ({ s, fin: antes.lastIndexOf(s.nombre) + s.nombre.length }))
+    .sort((a, b) => b.fin - a.fin)[0];
+  if (previo) {
+    const tramo = antes.slice(previo.fin);
+    const esSuyo = previo.s.datos.includes(n);
+    if (esTipo && EN_UN_CORTE.test(tramo)) return true;
+    if (!SUMA_OTRO.test(tramo)) {
+      if (!tramo.trim() || ES_DE.test(tramo) || (esTipo && esSuyo)) return true;
+      const enumera = COMA_Y_ARTICULO.test(tramo) || (!esTipo && SIGUE_LA_LISTA.test(despues));
+      if ((esTipo || esSuyo) && !enumera) return true;
+    }
+  }
+
+  const siguiente = enStock
+    .filter((s) => despues.includes(s.nombre))
+    .map((s) => despues.slice(0, despues.indexOf(s.nombre)))
+    .sort((a, b) => a.length - b.length)[0];
+  if (siguiente === undefined) return false;
+  // Pegados son un solo nombre («Catena Angélica Zapata»); «el X de Rutini», en cambio, puede ser otro vino de esa bodega.
+  if (!siguiente.trim()) return true;
+  return esTipo && !SUMA_OTRO.test(siguiente) && PRESENTA.test(siguiente) && (siguiente.includes(":") || UNO_DE_ESE_TIPO.test(antes));
+};
+
+/**
+ * ¿El TEXTO ofrece como propia una botella que no está? `atarPicks` protege las tarjetas; esto, lo que se lee.
+ *
+ * Es la última red y prefiere dejar pasar una duda a pisar una respuesta buena: sólo salta con una afirmación directa
+ * sobre el nombre de un vino en cero (o guardado para conseguir). La defensa de fondo es no mandarle esos nombres.
+ */
+const ofreceSinStock = (answer, wines = [], wishes = [], question = "") => {
+  const nombre = (w) => fold(limpiarDato(w.name));
+  const enStock = wines
+    .filter((w) => Number(w.quantity) > 0)
+    .map((w) => ({ nombre: nombre(w), datos: fold(`${w.winery || ""} · ${w.varietal || ""}`) }))
+    .filter((s) => s.nombre);
+  const pregunta = fold(question);
+  // Sin negritas: «**Rutini**, **X**» escondía la coma de la lista.
+  const texto = fold(answer).replace(/[*_`]/g, "");
+  return [...wines.filter((w) => !(Number(w.quantity) > 0)), ...wishes].map(nombre).some((n) => {
+    // Un nombre muy corto se confunde con una palabra suelta; si otra cosecha sigue en stock no hay mentira; y si
+    // la persona nombró ese vino, la respuesta habla de él con razón.
+    if (n.length < 5 || enStock.some((s) => s.nombre.includes(n)) || pregunta.includes(n)) return false;
+    for (let k = texto.indexOf(n); k !== -1; k = texto.indexOf(n, k + n.length)) {
+      const oracion = texto.slice(0, k).split(/[.!?;]\s|\n\n/).pop();
+      const afirma = AFIRMA_ANTES.exec(oracion);
+      const despues = texto.slice(k + n.length);
+      if (
+        afirma &&
+        !CORTA.test(afirma[2]) &&
+        !NIEGA.test(oracion.slice(0, afirma.index)) &&
+        !ACLARA_DESPUES.test(despues) &&
+        !describeUnoEnStock(n, afirma[2], despues.split(/[.!?;]\s|\n/)[0], enStock)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
 };
 
 /** Cuántos nombres se listan antes de resumir el resto como "y N más". */
@@ -313,9 +408,22 @@ const armarRespuesta = async ({
   question,
   cacheKey = null,
   reemplazaMensajeId = "",
+  stockCompleto = false,
 }) => {
   if (resultado.offTopic) {
     return { data: { ...FUERA_DE_TEMA, answer: resultado.answer || fueraDeTemaPara(question).answer }, cached: false };
+  }
+
+  // La última red: si igual ofreció una botella que no está, sale el stock real en su lugar (ver `ofreceSinStock`).
+  // Sólo con el stock bien cargado: si esa consulta falló, «no tenés nada» también sería falso.
+  if (stockCompleto && ofreceSinStock(resultado.answer, wines, wishes, question)) {
+    const { answer, wines: enStock, followups } = armarInventario(wines, "");
+    resultado = {
+      // Se dice que es una corrección: con la respuesta en vivo, la persona ya leyó la otra.
+      answer: `Me corrijo: ese vino no lo tenés en stock. ${enStock.length ? answer : "Ahora no tenés ninguna botella."}`,
+      picks: enStock.map((w) => w.name),
+      followups: followups.filter((f) => normalizarPregunta(f) !== normalizarPregunta(question)),
+    };
   }
 
   const data = {
@@ -409,7 +517,7 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
      *
      * Las dos salen de lo mismo: una respuesta que miró tu cava es tuya.
      */
-    const personal = usaTuBodega(question);
+    const { personal, conTomados } = contextoDePregunta(question, history);
     const key = normalizarPregunta(question);
 
     /**
@@ -543,6 +651,8 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
         evitar,
         // Para que el prompt distinga "no te pasé su historial" de "no tiene tomados".
         bodegaCargada,
+        // Los nombres de lo ya tomado, sólo si preguntó por eso (ver `resumirBodega`).
+        conTomados,
       });
     } catch (error) {
       // Gemini sin cuota, caído o lento. Se dice lo que pasó y qué hacer, en
@@ -571,7 +681,9 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
     // Con "otra opción" NO: la respuesta anterior, que era buena, no se pisa con una genérica. Ahí falla como siempre (503) y queda
     // lo que ya estaba. Y un fuera de tema legítimo sin texto se contesta como fuera de tema (ver `armarRespuesta`).
     // Una respuesta rescatada de un corte (sin picks ni repreguntas) no reemplaza a la anterior buena.
-    if ((!resultado || resultado.parcial) && regenerar) {
+    // Tampoco la pisa una alternativa que ofrece un vino que no está.
+    const alternativaFalsa = () => bodegaCargada && ofreceSinStock(resultado.answer, wines, wishes, question);
+    if (regenerar && (!resultado || resultado.parcial || alternativaFalsa())) {
       return enviar(503, { message: "No se pudo generar otra opción. Probá de nuevo." });
     }
     if (!resultado || (!resultado.offTopic && !String(resultado.answer || "").trim())) {
@@ -600,6 +712,7 @@ const resolverPregunta = async (req, { enviar, llamarModelo, next, cancelada }) 
         // Una respuesta cortada no se cachea: se serviría a todos sin tarjetas ni repreguntas.
         cacheKey: cacheable && !resultado.parcial ? key : null,
         reemplazaMensajeId,
+        stockCompleto: bodegaCargada,
       })
     );
   } catch (error) {
@@ -765,6 +878,7 @@ const askPhoto = async (req, res, next) => {
         wishes,
         preferences: user?.preferences || {},
         bodegaCargada: historialCompleto,
+        conTomados: contextoDePregunta(texto, history).conTomados,
       });
     } catch (error) {
       console.error("[sommelier:foto]", error?.message || error);
@@ -788,6 +902,7 @@ const askPhoto = async (req, res, next) => {
         wines,
         wishes,
         question: texto || "Foto de un menú o plato",
+        stockCompleto: historialCompleto,
       })
     );
   } catch (error) {
@@ -800,6 +915,7 @@ module.exports = {
   askStream,
   askPhoto,
   atarPicks,
+  ofreceSinStock,
   encontrarVino,
   recipeWineDe,
   armarInventario,

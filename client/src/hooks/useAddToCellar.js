@@ -189,7 +189,7 @@ export function useAddToCellar({ alAgregar, source = "busqueda" } = {}) {
           trackEvent("wine_added", { source, destino: cantidad === 0 ? "afuera" : "bodega" })
         );
         setVino(null);
-        alAgregar?.(elegido, { quantity: cantidad, merged });
+        alAgregar?.(elegido, { quantity: cantidad, merged, wineId: creado._id });
         // Fuera de la espera del alta, y sin que un fallo la afecte: el corazón y las notas del deseo pasan al vino.
         const deseosQuitados = quitarDeGuardados(elegido);
         // Lo que se heredó queda a mano para poder deshacerlo.

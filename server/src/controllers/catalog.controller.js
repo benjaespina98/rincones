@@ -171,6 +171,8 @@ const anotarLoQueTenes = (results, mios) => {
       ...r,
       owned: {
         id: String(elegido._id),
+        // Todas las cosechas: con sólo la elegida, la pantalla daría por mostradas las que no muestra.
+        ids: tuyos.map((w) => String(w._id)),
         // Las añadas que tenés, de la más nueva a la más vieja. Es lo que la
         // tarjeta muestra en lugar de la cosecha vacía del catálogo.
         vintages: [...new Set(tuyos.map((w) => w.vintage).filter(Boolean))].sort(

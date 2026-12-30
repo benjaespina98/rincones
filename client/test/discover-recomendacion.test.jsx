@@ -37,6 +37,7 @@ vi.mock("../src/components/FeaturedEvent", () => ({ default: () => null }));
 vi.mock("../src/components/ExploreFeed", () => ({ default: () => null }));
 
 const { default: DiscoverPage } = await import("../src/pages/DiscoverPage");
+const { olvidarNavegacion } = await import("../src/hooks/useRestaurarScroll");
 
 const FOTO = (n) => `https://res.cloudinary.com/x/image/upload/${n}.jpg`;
 const vino = (id, image = FOTO(id)) => ({ id, name: `Vino ${id}`, winery: "Bodega", varietal: "Malbec", type: "red", region: "Mendoza", image, fotoConfiable: Boolean(image) });
@@ -58,6 +59,7 @@ class ImagenFalsa {
 }
 
 beforeEach(() => {
+  olvidarNavegacion();
   imagenes.modo = "carga";
   imagenes.pendientes = [];
   vi.stubGlobal("Image", ImagenFalsa);
