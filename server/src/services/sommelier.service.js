@@ -32,6 +32,7 @@ const { generateJson, streamJson, isGeminiConfigured } = require("./gemini.servi
 const { extraerRespuestaParcial } = require("../utils/respuestaParcial");
 const { limpiarDato } = require("../utils/promptSeguro");
 const { fold } = require("../data/argentineWines");
+const { pideParteDelStock } = require("../data/sommelierDomain");
 
 /**
  * ── ACÁ LA VELOCIDAD ES UNA FUNCIONALIDAD ───────────────────────────────────
@@ -179,10 +180,11 @@ const resumirGustoTomado = (probados) => {
 };
 
 /**
+ * `stockEntero`: sin el tope de botellas. Para «¿qué me queda sin probar?», las que faltan pueden ser justo las recortadas.
  * `conTomados` en false (la pregunta no es sobre lo que tomó) deja afuera los nombres de los vinos tomados.
  * Reportado en vivo: a «¿qué vinos tengo?», dicho de otra forma, contestaba con vinos tomados y ya en cero.
  */
-const resumirBodega = (wines = [], hoy = new Date(), { bodegaCargada = false, conTomados = true } = {}) => {
+const resumirBodega = (wines = [], hoy = new Date(), { bodegaCargada = false, conTomados = true, stockEntero = false } = {}) => {
   if (!wines.length && !bodegaCargada) return "";
 
   const linea = (w) =>
@@ -193,6 +195,8 @@ const resumirBodega = (wines = [], hoy = new Date(), { bodegaCargada = false, co
       limpiarDato(w.vintage, 10),
       Number(w.quantity) > 0 ? `x${w.quantity}` : "sin stock",
       w.rating > 0 ? `${w.rating}/5` : "",
+      // Sin esto, «¿qué me queda sin probar?» sólo se podía contestar adivinando.
+      w.tasted ? "ya lo probó" : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -212,8 +216,8 @@ const resumirBodega = (wines = [], hoy = new Date(), { bodegaCargada = false, co
   const partes = [];
   if (conStock.length) {
     partes.push(
-      `EN CASA AHORA (${conStock.length}):\n${conStock
-        .slice(0, BOTELLAS_DE_CONTEXTO)
+      `EN CASA AHORA (${conStock.length}${stockEntero ? "; la que no dice «ya lo probó», no la probó" : ""}):\n${conStock
+        .slice(0, stockEntero ? undefined : BOTELLAS_DE_CONTEXTO)
         .map(linea)
         .join("\n")}`
     );
@@ -535,7 +539,7 @@ const preguntar = async ({
         text: armarPrompt({
           question,
           history: recortarHistorial(history),
-          cellar: resumirBodega(wines, new Date(), { bodegaCargada, conTomados }),
+          cellar: resumirBodega(wines, new Date(), { bodegaCargada, conTomados, stockEntero: pideParteDelStock(question) }),
           conBodega: bodegaCargada,
           conTomados,
           wines,
@@ -599,7 +603,7 @@ const preguntarEnVivo = async ({
           text: armarPrompt({
             question,
             history: recortarHistorial(history),
-            cellar: resumirBodega(wines, new Date(), { bodegaCargada, conTomados }),
+            cellar: resumirBodega(wines, new Date(), { bodegaCargada, conTomados, stockEntero: pideParteDelStock(question) }),
             conBodega: bodegaCargada,
             conTomados,
             wines,

@@ -10,6 +10,7 @@ const {
   contextoDePregunta,
   esPreguntaDeInventario,
   esPreguntaDeUltimoTomado,
+  esTipoDeVino,
   filtroDeInventario,
   normalizarPregunta,
   preguntaCompartible,
@@ -127,8 +128,56 @@ const AFIRMA_ANTES =
 /** Lo que corta esa afirmación antes de llegar al nombre: ya se está hablando de otra cosa. */
 const CORTA = /\b(no|ganas|pero|aunque|que|va|van|mejor|busca\w*|compra\w*|consegui\w*|tomaste|probaste)\b/;
 const NIEGA = /\b(no|ni|nunca)( \w+)?\s*$|\b(deseos|lista|favoritos|guardados)\b/;
-/** Después del nombre: está anotado para conseguir, o es un consejo de cuánto antes abrirlo. */
-const ACLARA_DESPUES = /^[\s,]*(?:\w+ ){0,3}(anotad|guardad|pendiente|en favoritos|para (?:conseguir|comprar)|hora|minutos)/;
+/** Después del nombre: está anotado para conseguir, o es un consejo de cuánto antes abrirlo. «Guardado en tu bodega» no aclara: afirma. */
+const ACLARA_DESPUES =
+  /^[\s,]*(?:\w+ ){0,3}(anotad|guardad(?![oa]s? en (?:(?:tu|la) )?(?:bodega|cava|casa|heladera)\b)|pendiente|en favoritos|para (?:conseguir|comprar)|hora|minutos)/;
+
+/** Entre un vino en stock y el nombre en cero, lo que suma OTRA botella: «y el X», «además del X», «2 botellas de X», un renglón nuevo. */
+const SUMA_OTRO =
+  /[\n+&]|\b(?:ademas|tambien|junto|antes|despues|luego|seguido|botellas|tenes|te quedan?|abri|abrite|descorcha|destapa)\b|\b\d{1,2}\s|\b(?:y|e|o|u|ni|mas)\s+(?:(?:el|la|los|las|un|una|unos|unas|otro|otra|tu|tus|del|al|para|gran|buen)\b|$)/;
+/** Lo único que ata un nombre cualquiera al de adelante: «Angélica Zapata de Catena», «Angélica Zapata (Catena)». */
+const ES_DE = /(?:\b(?:de|del|de la)(?: bodegas?)?\s+|\()$/;
+const COMA_Y_ARTICULO = /[,:;—–-]\s*(?:el|la|los|las|otro|otra|tu)\s+$/;
+const SIGUE_LA_LISTA = /^(?:\s+\d{4})?\s*(?:,|(?:y|e|o)\b)/;
+const UNO_DE_ESE_TIPO = /\b(?:un|unos|algun|algunos|varios|tus|\d+)\s+(?:\w+\s+)?$/;
+const EN_UN_CORTE = /\b(?:corte|blend|mezcla|uvas?)\b[^,.]*$/;
+const PRESENTA = /^[^,:(]{0,25}(?::|\(|,|\bde\b|\bcomo\b)\s*(?:(?:el|la|tu)\s+)?$/;
+
+/**
+ * ¿Ese nombre describe a un vino que SÍ está? En «el Angélica Zapata de Catena» o «el Rutini, un Malbec», «Catena» y
+ * «Malbec» son la bodega y la uva de la botella en stock, aunque además haya un vino en cero que se llame así.
+ *
+ * Que la oración nombre un vino en stock no alcanza: «el Rutini para el asado y para el postre el X» ofrece otro. Un
+ * nombre cualquiera sólo se exime con un vínculo explícito; una uva, o un dato de ese vino, también en una aposición.
+ */
+const describeUnoEnStock = (n, antes, despues, enStock) => {
+  const esTipo = esTipoDeVino(n);
+  if (esTipo && UNO_DE_ESE_TIPO.test(antes) && enStock.some((s) => s.datos.includes(n))) return true;
+
+  const previo = enStock
+    .filter((s) => antes.includes(s.nombre))
+    .map((s) => ({ s, fin: antes.lastIndexOf(s.nombre) + s.nombre.length }))
+    .sort((a, b) => b.fin - a.fin)[0];
+  if (previo) {
+    const tramo = antes.slice(previo.fin);
+    const esSuyo = previo.s.datos.includes(n);
+    if (esTipo && EN_UN_CORTE.test(tramo)) return true;
+    if (!SUMA_OTRO.test(tramo)) {
+      if (!tramo.trim() || ES_DE.test(tramo) || (esTipo && esSuyo)) return true;
+      const enumera = COMA_Y_ARTICULO.test(tramo) || (!esTipo && SIGUE_LA_LISTA.test(despues));
+      if ((esTipo || esSuyo) && !enumera) return true;
+    }
+  }
+
+  const siguiente = enStock
+    .filter((s) => despues.includes(s.nombre))
+    .map((s) => despues.slice(0, despues.indexOf(s.nombre)))
+    .sort((a, b) => a.length - b.length)[0];
+  if (siguiente === undefined) return false;
+  // Pegados son un solo nombre («Catena Angélica Zapata»); «el X de Rutini», en cambio, puede ser otro vino de esa bodega.
+  if (!siguiente.trim()) return true;
+  return esTipo && !SUMA_OTRO.test(siguiente) && PRESENTA.test(siguiente) && (siguiente.includes(":") || UNO_DE_ESE_TIPO.test(antes));
+};
 
 /**
  * ¿El TEXTO ofrece como propia una botella que no está? `atarPicks` protege las tarjetas; esto, lo que se lee.
@@ -138,21 +187,27 @@ const ACLARA_DESPUES = /^[\s,]*(?:\w+ ){0,3}(anotad|guardad|pendiente|en favorit
  */
 const ofreceSinStock = (answer, wines = [], wishes = [], question = "") => {
   const nombre = (w) => fold(limpiarDato(w.name));
-  const enCasa = wines.filter((w) => Number(w.quantity) > 0).map(nombre);
+  const enStock = wines
+    .filter((w) => Number(w.quantity) > 0)
+    .map((w) => ({ nombre: nombre(w), datos: fold(`${w.winery || ""} · ${w.varietal || ""}`) }))
+    .filter((s) => s.nombre);
   const pregunta = fold(question);
-  const texto = fold(answer);
+  // Sin negritas: «**Rutini**, **X**» escondía la coma de la lista.
+  const texto = fold(answer).replace(/[*_`]/g, "");
   return [...wines.filter((w) => !(Number(w.quantity) > 0)), ...wishes].map(nombre).some((n) => {
     // Un nombre muy corto se confunde con una palabra suelta; si otra cosecha sigue en stock no hay mentira; y si
     // la persona nombró ese vino, la respuesta habla de él con razón.
-    if (n.length < 5 || enCasa.some((e) => e.includes(n)) || pregunta.includes(n)) return false;
+    if (n.length < 5 || enStock.some((s) => s.nombre.includes(n)) || pregunta.includes(n)) return false;
     for (let k = texto.indexOf(n); k !== -1; k = texto.indexOf(n, k + n.length)) {
       const oracion = texto.slice(0, k).split(/[.!?;]\s|\n\n/).pop();
       const afirma = AFIRMA_ANTES.exec(oracion);
+      const despues = texto.slice(k + n.length);
       if (
         afirma &&
         !CORTA.test(afirma[2]) &&
         !NIEGA.test(oracion.slice(0, afirma.index)) &&
-        !ACLARA_DESPUES.test(texto.slice(k + n.length))
+        !ACLARA_DESPUES.test(despues) &&
+        !describeUnoEnStock(n, afirma[2], despues.split(/[.!?;]\s|\n/)[0], enStock)
       ) {
         return true;
       }

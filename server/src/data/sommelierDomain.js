@@ -277,7 +277,7 @@ const esDelDominio = (pregunta, hayConversacion = false) => {
   // Preguntar por lo que tenés guardado ES preguntar por vino, aunque no
   // aparezca la palabra: "¿cuál abro hoy?" no nombra ninguna, y es de las
   // consultas más frecuentes que va a recibir esta pantalla.
-  if (hablaDeTuBodega(texto) || esPreguntaDeInventario(pregunta)) return true;
+  if (hablaDeTuBodega(texto) || preguntaPorElStock(pregunta)) return true;
   // Un repregunte adentro de una charla que ya es del dominio. El tope de largo
   // importa: sin él, cualquier pregunta sobre cualquier cosa entraría gratis con
   // sólo haber saludado antes.
@@ -304,7 +304,7 @@ const usaTuBodega = (pregunta) => {
   return (
     hablaDeTuBodega(texto) ||
     esPreguntaDeUltimoTomado(pregunta) ||
-    esPreguntaDeInventario(pregunta) ||
+    preguntaPorElStock(pregunta) ||
     YA_TOMO.test(texto) ||
     (HABLA_DE_TENER.test(texto) && NOMBRA_VINO.test(texto)) ||
     /^tengo( \w+){1,3}$/.test(texto)
@@ -395,7 +395,11 @@ const sinAdornos = (texto) =>
 
 const PIDE_RECOMENDACION = new RegExp(`\\b(${VERBOS_DE_RECOMENDACION.join("|")})`);
 
-const esPreguntaDeInventario = (pregunta) => {
+/** «Listos para tomar», «sin probar»: piden una parte del stock que `filtroDeInventario` no sabe separar. */
+const ACOTA_POR_ESTADO = /\b(?:list[oa]s?(?! de)|a punto|en su punto|(?:sin|por) (?:probar|catar|degustar))\b/;
+
+/** ¿Habla del stock, entero o de una parte? Necesita la bodega; que se conteste con la lista lo decide `esPreguntaDeInventario`. */
+const preguntaPorElStock = (pregunta) => {
   const texto = sinAdornos(normalizarPregunta(pregunta));
   if (!texto) return false;
   if (PIDE_RECOMENDACION.test(texto)) return false;
@@ -414,6 +418,13 @@ const esPreguntaDeInventario = (pregunta) => {
   if (/\b(tome|probe|abri|descorche|bebi|tomad[oa]s?|probad[oa]s?)\b/.test(texto)) return false;
   return PATRONES_INVENTARIO.some((re) => re.test(texto));
 };
+
+/** ¿Pide los que están listos o sin probar? La lista entera sería falsa: va al modelo, y con TODO el stock a la vista. */
+const pideParteDelStock = (pregunta) =>
+  preguntaPorElStock(pregunta) && ACOTA_POR_ESTADO.test(normalizarPregunta(pregunta));
+
+/** Se contesta con la lista sólo si la lista ES la respuesta. */
+const esPreguntaDeInventario = (pregunta) => preguntaPorElStock(pregunta) && !pideParteDelStock(pregunta);
 
 /**
  * "¿Cuál fue el ÚLTIMO vino que tomé?": una consulta al historial, no una
@@ -460,6 +471,12 @@ const TIPOS_INVENTARIO = {
   champagne: "sparkling", champan: "sparkling",
 };
 
+/** ¿Es sólo una uva o un tipo («Malbec», «Cabernet Franc», «blanco»)? Un vino puede llamarse así, pero la palabra también describe a otros. */
+const esTipoDeVino = (texto) => {
+  const palabras = normalizarPregunta(texto).split(" ").filter(Boolean);
+  return palabras.length > 0 && palabras.every((p) => UVAS.includes(p) || Object.hasOwn(TIPOS_INVENTARIO, p) || ["pinot", "petit", "verdot"].includes(p));
+};
+
 const filtroDeInventario = (pregunta) => {
   const texto = normalizarPregunta(pregunta);
   for (const uva of UVAS) {
@@ -477,8 +494,10 @@ module.exports = {
   contextoDePregunta,
   preguntaPorTomados,
   esPreguntaDeInventario,
+  pideParteDelStock,
   esPreguntaDeUltimoTomado,
   pideVariosUltimos,
+  esTipoDeVino,
   filtroDeInventario,
   normalizarPregunta,
   preguntaCompartible,
